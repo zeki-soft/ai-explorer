@@ -208,7 +208,7 @@ await agrees('back on the terminal tab');
 console.log('\n4. space switch away and back');
 // ===========================================================================
 await openSpaceMenu();
-await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
+await win.locator('.spacemenu-item', { hasText: '新しい空のワークスペース' }).click();
 await win.waitForSelector('.spacemenu-rename');
 await win.locator('.spacemenu-rename').fill('Beta');
 await win.keyboard.press('Enter');

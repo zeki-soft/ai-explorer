@@ -22,6 +22,13 @@ const strips = (s: Space) =>
     .sort((a, b) => a.row - b.row || a.col - b.col)
     .map((c) => c.tabIds)
 
+describe('emptyWorkspace の初期名', () => {
+  // #21 開始画面で「ワークスペース「メイン」」と表示する。
+  it('最初のワークスペースは「メイン」', () => {
+    expect(emptyWorkspace().spaces.map((s) => s.name)).toEqual(['メイン'])
+  })
+})
+
 describe('sanitize', () => {
   it('passes a well-formed workspace through intact', () => {
     const w = base()

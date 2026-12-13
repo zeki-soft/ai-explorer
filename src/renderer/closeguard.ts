@@ -59,7 +59,7 @@ export function closeReason(risks: readonly CloseRisk[]): string | null {
 /** KAN-66 スペース間移動で確認が必要な場合だけ理由を返す。 */
 export function moveTabReason(grouped: boolean): string | null {
   return grouped
-    ? 'このタブは現在のグループから外され、そのスペースに移動されます。'
+    ? 'このタブは現在のグループから外され、そのワークスペースに移動されます。'
     : null
 }
 
@@ -72,7 +72,7 @@ export function deleteSpaceReason(
   const clauses = [
     ...(p ? [`${p}で、その作業はどこにも保存されません。`] : []),
     ...(pinnedCount > 0
-      ? [`${pinnedCount} 個がピン留めされています — スペースを削除すると、それらも閉じられます。`]
+      ? [`${pinnedCount} 個がピン留めされています — ワークスペースを削除すると、それらも閉じられます。`]
       : []),
   ]
   return clauses.length ? `${base} ${clauses.join(' ')}` : base

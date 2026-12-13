@@ -81,8 +81,9 @@ export function SpaceMenu({
       if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)
         setOpen(true)
     }
-    window.addEventListener('dragover', over)
-    return () => window.removeEventListener('dragover', over)
+    // メニュー自身が伝播を止める前に、ボタン上のドラッグも捕捉する。
+    window.addEventListener('dragover', over, true)
+    return () => window.removeEventListener('dragover', over, true)
   }, [open])
 
   // 外側のクリックで閉じる。
@@ -160,7 +161,7 @@ export function SpaceMenu({
         onClick={() => setOpen((o) => !o)}
         title={active?.name}
       >
-        <span className="spacemenu-name">{active?.name ?? 'Space'}</span> ▾
+        <span className="spacemenu-name">{active?.name ?? 'ワークスペース'}</span> ▾
         {/* 一覧を開かずに他スペースの入力待ちが分かるようにする。 */}
         {otherNeedsInput && <span className="spacemenu-flag" aria-hidden />}
       </button>
@@ -238,7 +239,7 @@ export function SpaceMenu({
                   className="spacemenu-rename"
                   autoFocus
                   value={addDraft}
-                  placeholder="スペース名"
+                  placeholder="ワークスペース名"
                   onChange={(e) => setAddDraft(e.target.value)}
                   onBlur={commitAdd}
                   onKeyDown={(e) => {
@@ -248,7 +249,7 @@ export function SpaceMenu({
                 />
               ) : (
                 <button ref={(el) => registerItem(el)} className="spacemenu-item" onClick={startAdd}>
-                  新しい空のスペース
+                  新しい空のワークスペース
                 </button>
               )}
             </li>
@@ -269,7 +270,7 @@ export function SpaceMenu({
                   className="spacemenu-item"
                   onClick={() => { onTogglePin(active.id, !active.pinned); close() }}
                 >
-                  {active.pinned ? 'スペースのピン留めを解除' : 'スペースをピン留め'}
+                  {active.pinned ? 'ワークスペースのピン留めを解除' : 'ワークスペースをピン留め'}
                 </button>
               </li>
             )}

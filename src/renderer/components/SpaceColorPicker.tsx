@@ -39,7 +39,7 @@ export function SpaceColorPicker({
         ref={boxRef}
         onClick={(e) => e.stopPropagation()}
       >
-        <p>スペースのカスタムカラー</p>
+        <p>ワークスペースのカスタムカラー</p>
         {rows.map((row) => (
           <div className="colorpicker-row" key={row.key}>
             <span className="colorpicker-label">{row.label}</span>
