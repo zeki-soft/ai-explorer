@@ -15,7 +15,7 @@ export interface RecentFolder {
 export interface ClaudeSession {
   id: string // session UUID (jsonl filename without extension)
   folderPath: string // absolute cwd this session belongs to
-  title: string // first user prompt, truncated to 80 chars, or "(untitled)"
+  title: string // first user prompt, truncated to 80 chars, or "(無題)"
   updated: number // epoch ms of newest line's timestamp (fallback: file mtime)
 }
 

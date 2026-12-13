@@ -44,7 +44,7 @@ describe('listDir', () => {
   it('returns a typed reason instead of throwing on a missing folder (D4)', async () => {
     const r = await listDir(join(base, 'does-not-exist'))
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.reason).toBe('No longer exists')
+    if (!r.ok) expect(r.reason).toBe('すでに存在しません')
   })
 })
 
@@ -60,8 +60,8 @@ describe('isHidden', () => {
 
 describe('humanizeFsError', () => {
   it('maps errno codes to plain English', () => {
-    expect(humanizeFsError({ code: 'EACCES' })).toBe('Access denied')
-    expect(humanizeFsError({ code: 'EBUSY' })).toBe('In use by another program')
-    expect(humanizeFsError({})).toMatch(/Could not read/)
+    expect(humanizeFsError({ code: 'EACCES' })).toBe('アクセスが拒否されました')
+    expect(humanizeFsError({ code: 'EBUSY' })).toBe('別のプログラムが使用中です')
+    expect(humanizeFsError({})).toMatch(/読み込めませんでした/)
   })
 })

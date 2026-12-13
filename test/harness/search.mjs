@@ -59,7 +59,7 @@ check('content hits show the matching line', /resolveRg/i.test(preview ?? ''),
   `"${preview?.trim().slice(0, 60)}"`);
 
 const status = await win.locator('.search-status').textContent();
-check('status is not the missing-binary state', !/binary missing/.test(status ?? ''),
+check('status is not the missing-binary state', !/検索ツールが見つかりません/.test(status ?? ''),
   `status "${status?.trim()}"`);
 
 await win.screenshot({ path: path.join(ROOT, 'test/harness/search-shot.png') });

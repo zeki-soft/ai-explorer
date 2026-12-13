@@ -23,12 +23,12 @@ export async function readTextFile(path: string): Promise<ReadResult> {
   let buf: Buffer
   try {
     const st = await stat(path)
-    if (st.isDirectory()) return { ok: false, kind: 'error', reason: 'Not a file' }
+    if (st.isDirectory()) return { ok: false, kind: 'error', reason: 'ファイルではありません' }
     if (st.size > MAX_BYTES) {
       return {
         ok: false,
         kind: 'toolarge',
-        reason: `Too large to preview (${(st.size / 1024 / 1024).toFixed(1)} MB)`,
+        reason: `プレビューするには大きすぎます (${(st.size / 1024 / 1024).toFixed(1)} MB)`,
       }
     }
     // Size is already bounded to MAX_BYTES, so one read is cheaper than an
@@ -40,7 +40,7 @@ export async function readTextFile(path: string): Promise<ReadResult> {
   }
 
   if (buf.subarray(0, 8192).includes(0)) {
-    return { ok: false, kind: 'binary', reason: 'Binary file' }
+    return { ok: false, kind: 'binary', reason: 'バイナリファイル' }
   }
 
   const bom = buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf

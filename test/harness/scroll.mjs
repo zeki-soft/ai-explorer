@@ -79,7 +79,7 @@ if (editable) await win.keyboard.press('Escape');
 // ------------------------------------------------------------ shell terminal
 console.log('\nShell terminal');
 await win.locator('.tab:not(.add)').first().click({ button: 'right' });
-await win.getByText('Open Terminal').click();
+await win.getByText('ターミナルを開く').click();
 await win.waitForSelector(VIS + '.xterm', { timeout: 20_000 });
 await win.waitForTimeout(4000);
 VIS = (await win.locator('.pane').count()) ? '.pane:not([hidden]) ' : '';

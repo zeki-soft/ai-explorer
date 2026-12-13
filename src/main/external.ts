@@ -62,10 +62,10 @@ function openMac(path: string): void {
   ].join('\n');
   try {
     const p = spawn('osascript', ['-e', script], { detached: true, stdio: 'ignore' });
-    p.on('error', (err) => explain(`Could not open Terminal: ${err.message}`));
+    p.on('error', (err) => explain(`ターミナルを開けませんでした: ${err.message}`));
     p.unref();
   } catch (err) {
-    explain(`Could not open Terminal: ${(err as Error).message}`);
+    explain(`ターミナルを開けませんでした: ${(err as Error).message}`);
   }
 }
 
@@ -104,9 +104,9 @@ function openLinux(path: string, i = 0): void {
   const t = LINUX_TERMINALS[i];
   if (!t) {
     return explain(
-      'No supported terminal emulator was found. Claude Explorer looks for ' +
+      '対応するターミナルエミュレーターが見つかりませんでした。Claude Explorer は ' +
         LINUX_TERMINALS.map((x) => x.cmd).join(', ') +
-        '. Install one of them, or open a terminal yourself and run: claude',
+        ' を探します。いずれかをインストールするか、自分でターミナルを開いて claude を実行してください。',
     );
   }
   try {
@@ -129,6 +129,6 @@ function openLinux(path: string, i = 0): void {
 function explain(message: string): void {
   console.error('[external]', message);
   void dialog
-    .showMessageBox({ type: 'error', title: 'Open in Terminal', message })
+    .showMessageBox({ type: 'error', title: 'ターミナルで開く', message })
     .catch(() => {});
 }

@@ -489,13 +489,13 @@ const say = (prefix) => `$t='${TAG}'; ${emit(prefix)}`;
     check('layout:null — the ONE top strip carries every tab and the `+`',
       g.topTabs?.length === 1 && g.topAdd, `${g.topTabs?.length} tabs, add: ${g.topAdd}`);
     const items = await menuItemsOn(win, g.topTabs[0]);
-    check('layout:null — a lone tab offers no split and no "Close pane"',
-      !items.includes('Split right') && !items.includes('Close pane'), items.join(' | '));
+    check('layout:null — a lone tab offers no split and no "ペインを閉じる"',
+      !items.includes('右に分割') && !items.includes('ペインを閉じる'), items.join(' | '));
   }
 
   // Two tabs: a files tab (restored) and a real PowerShell.
   const filesId = (await geometry(win)).topTabs[0];
-  await menuOn(win, filesId, 'Open Terminal');
+  await menuOn(win, filesId, 'ターミナルを開く');
   await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 20_000 });
   await win.waitForTimeout(1500);
   const termId = (await geometry(win)).topTabs.find((id) => id !== filesId);
@@ -515,9 +515,9 @@ const say = (prefix) => `$t='${TAG}'; ${emit(prefix)}`;
   }, termId);
 
   // --- (b) the first split, and (KAN-56) the per-pane strips ---------------
-  // "Split right" MOVES the files tab out of the one implicit pane into a new
+  // "右に分割" MOVES the files tab out of the one implicit pane into a new
   // one on the right, leaving the terminal in the original.
-  await menuOn(win, filesId, 'Split right');
+  await menuOn(win, filesId, '右に分割');
   await win.waitForTimeout(900);
   {
     const g = await geometry(win);
@@ -582,7 +582,7 @@ const say = (prefix) => `$t='${TAG}'; ${emit(prefix)}`;
   {
     const g0 = await geometry(win);
     const host = cellWith(g0, filesId);        // NOT the focused pane
-    await menuOn(win, filesId, 'Open Terminal');
+    await menuOn(win, filesId, 'ターミナルを開く');
     await win.waitForSelector(`.paneslot[data-cell="${host.key}"] .tab[data-slide]:nth-of-type(2)`, { timeout: 20_000 }).catch(() => {});
     await win.waitForTimeout(1800);
     const g = await geometry(win);
@@ -673,7 +673,7 @@ const say = (prefix) => `$t='${TAG}'; ${emit(prefix)}`;
     const g0 = await geometry(win);
     const donor = g0.cells.find((c) => c.tabs.length >= 2 && c.tabs.some((id) => id !== termId));
     const victim = donor.tabs.find((id) => id !== termId);
-    await menuOn(win, victim, 'Split down');
+    await menuOn(win, victim, '下に分割');
     await win.waitForTimeout(900);
     const g1 = await geometry(win);
     check('a third pane, split out of a two-tab strip, still tiles exactly',
@@ -842,7 +842,7 @@ for (const [cols, rows] of [[2, 1], [2, 2], [3, 3]]) {
     groups: [],
     tabs,
     spaces: [{
-      id: 'space-seed', name: 'Space',
+      id: 'space-seed', name: 'スペース',
       tabIds: tabs.map((t) => t.id),
       layout: { cols, rows, cells },
       activeTabId: tabs[0].id,
@@ -888,7 +888,7 @@ for (const [cols, rows] of [[2, 1], [2, 2], [3, 3]]) {
     groups: [],
     tabs: ids.map((id) => ({ id, view: 'files', cwd: home, title: id.toUpperCase() })),
     spaces: [{
-      id: 'space-070', name: 'Space',
+      id: 'space-070', name: 'スペース',
       tabIds: ids,
       activeTabId: 'a',
       layout: {
@@ -940,7 +940,7 @@ for (const [cols, rows] of [[2, 1], [2, 2], [3, 3]]) {
   await win.waitForTimeout(600);
 
   let homeId = (await geometry(win)).topTabs[0];
-  await menuOn(win, homeId, 'Open Terminal');
+  await menuOn(win, homeId, 'ターミナルを開く');
   await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 20_000 });
   await win.waitForTimeout(1500);
   const termId = (await geometry(win)).topTabs.find((id) => id !== homeId);

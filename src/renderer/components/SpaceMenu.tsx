@@ -382,7 +382,7 @@ export function SpaceMenu({
                   className="spacemenu-rename"
                   autoFocus
                   value={addDraft}
-                  placeholder="Space name"
+                  placeholder="スペース名"
                   onChange={(e) => setAddDraft(e.target.value)}
                   onBlur={commitAdd}
                   onKeyDown={(e) => {
@@ -392,7 +392,7 @@ export function SpaceMenu({
                 />
               ) : (
                 <button ref={(el) => registerItem(el)} className="spacemenu-item" onClick={startAdd}>
-                  New empty space
+                  新しい空のスペース
                 </button>
               )}
             </li>
@@ -403,7 +403,7 @@ export function SpaceMenu({
                 onClick={startRename}
                 disabled={!active}
               >
-                Rename
+                名前の変更
               </button>
             </li>
             {active && (
@@ -413,7 +413,7 @@ export function SpaceMenu({
                   className="spacemenu-item"
                   onClick={() => { onTogglePin(active.id, !active.pinned); close() }}
                 >
-                  {active.pinned ? 'Unpin space' : 'Pin space'}
+                  {active.pinned ? 'スペースのピン留めを解除' : 'スペースをピン留め'}
                 </button>
               </li>
             )}
@@ -428,22 +428,22 @@ export function SpaceMenu({
                 cycle with nothing for Enter to do. */}
             {active && (
               <li className="ctx-item ctx-sub">
-                Color
+                色
                 <span className="ctx-caret">▸</span>
                 <ul className="ctx-menu">
                   {GROUP_COLORS.map((c, i) => (
                     <li key={c} className="ctx-item" onClick={() => { onSetColor(active.id, c); close() }}>
                       <span className="ctx-swatch" style={{ background: c }} />
-                      {COLOR_NAMES[i] ?? `Color ${i + 1}`}
+                      {COLOR_NAMES[i] ?? `色 ${i + 1}`}
                     </li>
                   ))}
                   <li className="ctx-sep" />
                   <li className="ctx-item" onClick={() => { setCustomColorId(active.id); close() }}>
-                    Custom…
+                    カスタム…
                   </li>
                   {active.color !== undefined && (
                     <li className="ctx-item" onClick={() => { onSetColor(active.id, undefined); close() }}>
-                      No color
+                      色なし
                     </li>
                   )}
                 </ul>
@@ -460,7 +460,7 @@ export function SpaceMenu({
                     close()
                   }}
                 >
-                  Delete
+                  削除
                 </button>
               </li>
             )}
@@ -481,7 +481,7 @@ export function SpaceMenu({
             request={{
               reason: deleteSpaceReason(
                 target.name, target.tabIds.length, confirmDelete.risks, confirmDelete.pinnedCount),
-              confirmLabel: 'Delete',
+              confirmLabel: '削除',
               confirm: () => {
                 // Re-check: the menu item that opens this modal is gated on
                 // canDeleteSpace too, but `spaces` can shrink to 1 — or this

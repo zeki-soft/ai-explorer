@@ -6,10 +6,10 @@ import {
 } from '../keys'
 
 const ACTION_LABEL: Record<SpaceAction, string> = {
-  switchUnpinned: 'Switch to space',
-  switchPinned: 'Switch to pinned space',
-  cycleNext: 'Next space',
-  cyclePrev: 'Previous space',
+  switchUnpinned: 'スペースに切り替え',
+  switchPinned: 'ピン留めしたスペースに切り替え',
+  cycleNext: '次のスペース',
+  cyclePrev: '前のスペース',
 }
 
 const CYCLE_ACTIONS: SpaceAction[] = ['cycleNext', 'cyclePrev']
@@ -92,7 +92,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         // a terminal) — an unmodified key would therefore fire on ordinary
         // typing everywhere, not just pick an unusual chord. Refused here,
         // not just normalized quietly, so the user sees why nothing happened.
-        setKeybindMsg('Hold at least one modifier key (Ctrl, Shift, or Alt) as well.')
+        setKeybindMsg('修飾キー (Ctrl、Shift、Alt のいずれか) も一緒に押してください。')
         return
       }
       // Sparse — only the modifiers actually held — matching every other
@@ -107,7 +107,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       if (e.metaKey) mods.meta = true
       const isCycle = CYCLE_ACTIONS.includes(recording)
       if (!isCycle && !/^Digit[1-9]$/.test(e.code)) {
-        setKeybindMsg('Press a number key (1-9) together with your modifier — the digit itself always picks the space.')
+        setKeybindMsg('修飾キーと一緒に数字キー (1-9) を押してください — 数字は常にスペースの選択に使われます。')
         return
       }
       const candidate: Mods | KeyBinding = isCycle ? { mods, key: e.key } : mods
@@ -116,7 +116,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         // REFUSE (acceptance #5): unlike the known-shortcut warning below,
         // this one does not save — two space actions firing on the same
         // press is not "the user may genuinely want it", it is ambiguous.
-        setKeybindMsg(`That combination is already "${ACTION_LABEL[conflict]}". Choose another.`)
+        setKeybindMsg(`その組み合わせはすでに「${ACTION_LABEL[conflict]}」に割り当てられています。別の組み合わせを選んでください。`)
         setRecording(null)
         return
       }
@@ -125,7 +125,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       // WARN but allow: saved regardless, because the user may genuinely
       // want the collision (ticket's words) — a switch action's digit can
       // never reach here, since it can never coincide with a letter shortcut.
-      setKeybindMsg(known ? `Heads up: that combination is also ${known}.` : null)
+      setKeybindMsg(known ? `注意: その組み合わせは「${known}」にも使われています。` : null)
       setRecording(null)
     }
     window.addEventListener('keydown', h, true)
@@ -155,9 +155,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Settings</h2>
+        <h2>設定</h2>
         <label className="settings-field">
-          <span>IDE command</span>
+          <span>IDE コマンド</span>
           <input
             value={ideCommand}
             placeholder="code"
@@ -168,8 +168,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           />
         </label>
         <p className="settings-hint">
-          Launched as <code>&lt;command&gt; &lt;folder&gt;</code>. Examples: <code>code</code> (VS Code),{' '}
-          <code>cursor</code>, <code>idea</code>, <code>subl</code>.
+          <code>&lt;コマンド&gt; &lt;フォルダー&gt;</code> の形式で起動します。例: <code>code</code> (VS Code)、{' '}
+          <code>cursor</code>、<code>idea</code>、<code>subl</code>。
         </p>
         <label className="settings-checkbox">
           <input
@@ -179,7 +179,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             disabled={!loaded}
             onChange={(e) => setGroupWithSource(e.target.checked)}
           />
-          <span>Group new tabs with their source</span>
+          <span>新しいタブを開いた元のタブとグループ化する</span>
         </label>
         <label className="settings-checkbox">
           <input
@@ -189,7 +189,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             disabled={!loaded}
             onChange={(e) => setAgentControl(e.target.checked)}
           />
-          <span>Let Claude sessions control Claude Explorer</span>
+          <span>Claude セッションに Claude Explorer の操作を許可する</span>
         </label>
         {/* What KAN-41 actually shipped — the four tools, and the two things
             they are not. Do not soften "next time one starts": toggling off
@@ -202,13 +202,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             false in the direction that makes leaving this on look safer than it
             is. What this switch grants is the four tools and nothing else. */}
         <p className="settings-hint">
-          A Claude session in a tab can read the tab list, close tabs (ending whatever is running
-          in them), open a git-diff tab, and start a new Claude session{' '}
-          <em>after you approve that one</em>. Those four are the whole list: none of them reads or
-          changes a file, and none can type into a terminal. They are what this switch grants — a
-          session&rsquo;s own tools are a separate matter. Saving starts or stops the server at
-          once; sessions get the change the next time one starts, so ones already running keep what
-          they were launched with.
+          タブ内の Claude セッションは、タブ一覧の取得、タブを閉じる (そこで実行中の処理は終了します)、
+          git 差分タブを開く、そして{' '}<em>あなたが承認した場合に限り</em>新しい Claude セッションの開始、
+          ができるようになります。できるのはこの 4 つだけです: いずれもファイルを読んだり変更したりせず、
+          ターミナルに入力することもできません。このスイッチが許可するのはこれらだけで、セッション自身の
+          ツールは別の話です。保存するとすぐにサーバーが起動または停止します。変更は次に起動したセッション
+          から反映され、すでに実行中のセッションは起動時の設定のままです。
         </p>
         {/* KAN-64. A select, not a number input: the decision is "ask every
             time / a few / the default / a lot", and a free text box invites a
@@ -216,7 +215,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             — a control that vanishes reads as a bug, and this one genuinely
             does nothing while the whole surface is off. */}
         <label className="settings-field">
-          <span>Sessions Claude may open without asking</span>
+          <span>Claude が確認なしで開けるセッション数</span>
           <select
             data-setting="agentFreeSessions"
             value={agentFreeSessions}
@@ -224,21 +223,20 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             onChange={(e) => setAgentFreeSessions(Number(e.target.value))}
           >
             {AGENT_FREE_SESSION_CHOICES.map((n) => (
-              <option key={n} value={n}>{n === 0 ? '0 — ask every time' : n}</option>
+              <option key={n} value={n}>{n === 0 ? '0 — 毎回確認する' : n}</option>
             ))}
           </select>
         </label>
         <p className="settings-hint">
-          Beyond this many, Claude Explorer asks you before each new session — it never refuses
-          one, so you can keep approving. Tabs a session opened count until you close them, except
-          that a tab whose Claude has already exited is closed for you when a new session needs the
-          room.
+          この数を超えると、Claude Explorer は新しいセッションごとに確認します — 拒否はしないので、
+          承認し続けることができます。セッションが開いたタブは閉じるまでカウントされます。ただし、
+          Claude がすでに終了しているタブは、新しいセッションのために枠が必要になると自動で閉じられます。
         </p>
         {/* KAN-83. The first sectioned area in this file — previously a flat
             field list — so KAN-77's Notifications section has a pattern to
             follow: an <h3 class="settings-section"> heading, then ordinary
             .settings-field rows underneath. Nothing fancier than that. */}
-        <h3 className="settings-section">Keybinds</h3>
+        <h3 className="settings-section">キー割り当て</h3>
         {(Object.keys(ACTION_LABEL) as SpaceAction[]).map((action) => (
           <div className="settings-field" key={action} data-keybind={action}>
             <span>{ACTION_LABEL[action]}</span>
@@ -250,15 +248,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 disabled={!loaded}
                 onClick={() => { setKeybindMsg(null); setRecording(action) }}
               >
-                {recording === action ? 'Press keys…' : 'Change'}
+                {recording === action ? 'キーを押してください…' : '変更'}
               </button>
-              <button type="button" disabled={!loaded} onClick={() => resetBinding(action)}>Reset</button>
+              <button type="button" disabled={!loaded} onClick={() => resetBinding(action)}>リセット</button>
             </div>
           </div>
         ))}
         <p className="settings-hint">
-          Click Change, then press the new combination. Switching spaces always keeps its number
-          key (1-9); only the modifiers rebind. Esc cancels without changing anything.
+          「変更」をクリックしてから、新しい組み合わせを押してください。スペースの切り替えには常に
+          数字キー (1-9) を使い、変更できるのは修飾キーだけです。Esc で何も変更せずにキャンセルします。
         </p>
         {keybindMsg && <p className="settings-hint keybind-warning">{keybindMsg}</p>}
         {/* KAN-77/79. Follows the exact section pattern KAN-83 established
@@ -267,7 +265,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             (NotifSetupCard.tsx) writes these SAME three keys — this section
             is not a second source of truth for them, just the place to change
             a choice made there (or never made at all). */}
-        <h3 className="settings-section">Notifications</h3>
+        <h3 className="settings-section">通知</h3>
         <label className="settings-checkbox">
           <input
             type="checkbox"
@@ -276,7 +274,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             disabled={!loaded}
             onChange={(e) => setNotifySound(e.target.checked)}
           />
-          <span>Play a sound when a session needs you</span>
+          <span>セッションが応答を必要としたときにサウンドを鳴らす</span>
         </label>
         <label className="settings-checkbox">
           <input
@@ -286,7 +284,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             disabled={!loaded}
             onChange={(e) => setNotifyDesktop(e.target.checked)}
           />
-          <span>Desktop notifications, even when Claude Explorer is not the active window</span>
+          <span>Claude Explorer がアクティブなウィンドウでないときもデスクトップ通知を表示する</span>
         </label>
         <label className="settings-checkbox">
           <input
@@ -296,20 +294,20 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             disabled={!loaded}
             onChange={(e) => setAutoSwitchOnInput(e.target.checked)}
           />
-          <span>Jump to the session that needs input</span>
+          <span>入力が必要なセッションへ移動する</span>
         </label>
         <p className="settings-hint">
-          A session needing input marks its tab, its space, and the spaces menu regardless of any of
-          these three — they only control the sound, the Windows toast, and whether you get switched
-          to it automatically.
+          入力が必要なセッションは、これら 3 つの設定に関係なく、タブ・スペース・スペースメニューに
+          印が付きます — これらの設定で制御するのは、サウンド、Windows のトースト通知、そして
+          そのセッションへ自動で切り替えるかどうかだけです。
         </p>
         <div className="modal-actions">
-          <button onClick={onClose}>Cancel</button>
+          <button onClick={onClose}>キャンセル</button>
           {/* Saving before settingsGet resolves would write the initial state
               back over the real one — clobbering a custom ideCommand with
               'code' and re-enabling groupWithSource for anyone who turned it
               off. Enter-to-save is already safe (the input is disabled). */}
-          <button className="primary" onClick={save} disabled={!loaded}>Save</button>
+          <button className="primary" onClick={save} disabled={!loaded}>保存</button>
         </div>
       </div>
     </div>

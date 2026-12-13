@@ -108,11 +108,11 @@ export function SearchOverlay({
   };
 
   const status = () => {
-    if (running) return `searching… ${deep.length}`;
-    if (done && !done.ok && done.kind === 'norg') return 'names only — search binary missing';
-    if (done && !done.ok && done.kind === 'badpattern') return 'bad pattern';
+    if (running) return `検索中… ${deep.length}`;
+    if (done && !done.ok && done.kind === 'norg') return '名前のみ — 検索ツールが見つかりません';
+    if (done && !done.ok && done.kind === 'badpattern') return '無効なパターン';
     if (done && !done.ok && done.kind === 'error') return done.reason;
-    if (done?.ok && done.truncated) return `${results.length}+ (stopped early)`;
+    if (done?.ok && done.truncated) return `${results.length}+ (途中で停止)`;
     if (query.trim()) return `${results.length}`;
     return '';
   };
@@ -123,20 +123,20 @@ export function SearchOverlay({
         <input
           ref={inputRef}
           className="search-input"
-          placeholder="Search this folder"
+          placeholder="このフォルダーを検索"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           spellCheck={false}
         />
         <span className="search-status">{status()}</span>
-        <button className="search-close" title="Close (Esc)" onClick={onClose}>×</button>
+        <button className="search-close" title="閉じる (Esc)" onClick={onClose}>×</button>
       </div>
 
       {query.trim() && (
         <ul className="search-results" ref={listRef}>
           {results.length === 0 && !running && (
             <li className="empty">
-              {done ? 'No matches' : 'No name matches — press Enter to search inside files'}
+              {done ? '一致する項目はありません' : '名前に一致する項目はありません — Enter キーでファイルの中身を検索します'}
             </li>
           )}
           {results.map((h, i) => (

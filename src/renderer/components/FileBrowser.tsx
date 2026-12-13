@@ -32,12 +32,12 @@ const trashWarnMessage = (w: TrashWarn): string =>
   `${w.count} item${w.count === 1 ? '' : 's'}${w.volume ? ` on ${w.volume}` : ''} could not be moved to the Recycle Bin — they will be retried next launch.`;
 
 const MARK: Record<GutterMark, [glyph: string, title: string]> = {
-  modified: ['M', 'Modified'],
-  added: ['A', 'Added (staged)'],
-  deleted: ['D', 'Deleted'],
-  untracked: ['U', 'New — not tracked by Git yet'],
-  renamed: ['R', 'Renamed'],
-  contains: ['·', 'Contains changes'],
+  modified: ['M', '変更済み'],
+  added: ['A', '追加済み (ステージ済み)'],
+  deleted: ['D', '削除済み'],
+  untracked: ['U', '新規 — まだ Git で追跡されていません'],
+  renamed: ['R', '名前変更済み'],
+  contains: ['·', '変更を含む'],
 };
 
 export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onOpenExternal, onOpenFile }: {
@@ -112,7 +112,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
   const load = () => {
     window.api.fsList(dir).then(applyList).catch((err) => {
       setEntries([]);
-      setListError(err instanceof Error ? err.message : 'Could not read this folder');
+      setListError(err instanceof Error ? err.message : 'このフォルダーを読み込めませんでした');
     });
   };
 
@@ -219,7 +219,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
             confirm: async (word: string) => { if (await runGuarded(paths, make, word)) load(); },
           });
         } else notify(r.reason, 6000);
-      } else notify('That item is busy — try again in a moment.');
+      } else notify('その項目は使用中です — しばらくしてからもう一度お試しください。');
       return false;
     }
   };
@@ -276,8 +276,8 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     const created = list.entries.find((e) => !before.has(e.path));
     if (created) setRenaming({ path: created.path, value: created.name });
   };
-  const newFolder = () => createThenRename((c) => mkdirCmd(dir, 'New folder', c));
-  const newFile = () => createThenRename((c) => newFileCmd(dir, 'New file', c));
+  const newFolder = () => createThenRename((c) => mkdirCmd(dir, '新しいフォルダー', c));
+  const newFile = () => createThenRename((c) => newFileCmd(dir, '新しいファイル', c));
 
   const doDelete = async () => {
     // The dialog clears `confirmDel` itself, once this settles — so the modal
@@ -293,7 +293,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
   // still refresh, so the view never disagrees with disk.
   const runUndoRedo = async (fn: () => Promise<void>) => {
     try { await fn(); }
-    catch (err) { notify(err instanceof OpError ? err.result.reason : 'Could not undo that — try again.', 6000); }
+    catch (err) { notify(err instanceof OpError ? err.result.reason : '元に戻せませんでした — もう一度お試しください。', 6000); }
     load();
   };
   const doUndo = () => runUndoRedo(() => app.undo.undo());
@@ -301,7 +301,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
 
   // move-vs-copy drop, one command per path
   const runDrop = async (paths: string[], destFolder: string, ev: { ctrlKey: boolean; shiftKey: boolean }, forced?: 'move' | 'copy') => {
-    if (paths.some((p) => app.isBusy(p)) || app.isBusy(destFolder)) { notify('That item is busy — drop refused.'); return; }
+    if (paths.some((p) => app.isBusy(p)) || app.isBusy(destFolder)) { notify('その項目は使用中です — ドロップできません。'); return; }
     for (const src of paths) {
       // KAN-89: the volume test is main's to answer — on POSIX it is an st_dev
       // compare, not a string compare. Ordered so Ctrl-drag (an explicit copy)
@@ -326,10 +326,10 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     if (dragButton.current === 2) {
       setMenu({
         x: ev.clientX, y: ev.clientY, items: [
-          { label: 'Move here', onClick: () => runDrop(paths, dest, ev, 'move') },
-          { label: 'Copy here', onClick: () => runDrop(paths, dest, ev, 'copy') },
+          { label: 'ここに移動', onClick: () => runDrop(paths, dest, ev, 'move') },
+          { label: 'ここにコピー', onClick: () => runDrop(paths, dest, ev, 'copy') },
           { separator: true },
-          { label: 'Cancel', onClick: () => app.setDrag(null) },
+          { label: 'キャンセル', onClick: () => app.setDrag(null) },
         ],
       });
     } else {
@@ -341,42 +341,42 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     const canPaste = !!app.clipboard && app.clipboard.paths.length > 0;
     if (!entry) {
       return [
-        { label: 'Paste', onClick: () => paste(dir), disabled: !canPaste },
+        { label: '貼り付け', onClick: () => paste(dir), disabled: !canPaste },
         { separator: true },
-        { label: 'New Folder', onClick: newFolder },
-        { label: 'New File', onClick: newFile },
+        { label: '新しいフォルダー', onClick: newFolder },
+        { label: '新しいファイル', onClick: newFile },
         { separator: true },
-        { label: 'Reveal in File Explorer', onClick: () => window.api.revealPath(dir) },
+        { label: 'エクスプローラーで表示', onClick: () => window.api.revealPath(dir) },
       ];
     }
     const isDir = entry.isDirectory;
     const items: MenuItem[] = [
-      { label: 'Open', onClick: () => (isDir ? nav(entry.path) : onOpenFile(entry.path)) },
+      { label: '開く', onClick: () => (isDir ? nav(entry.path) : onOpenFile(entry.path)) },
     ];
     if (isDir) {
-      items.push({ label: 'Open in Claude', onClick: () => onOpenClaude(entry.path) });
-      items.push({ label: 'Open in external terminal', onClick: () => onOpenExternal(entry.path) });
+      items.push({ label: 'Claude で開く', onClick: () => onOpenClaude(entry.path) });
+      items.push({ label: '外部ターミナルで開く', onClick: () => onOpenExternal(entry.path) });
     } else {
       // Only offered when there is something to diff — a clean or untracked file
       // would open a tab that says "no changes", which is a wasted click.
       const m = marks.get(markKey(entry.path));
       if (m && m !== 'untracked' && m !== 'contains') {
-        items.push({ label: 'Show changes', onClick: () => onOpenFile(entry.path, 'diff') });
+        items.push({ label: '変更を表示', onClick: () => onOpenFile(entry.path, 'diff') });
       }
-      items.push({ label: 'Open in default app', onClick: () => window.api.openPath(entry.path) });
+      items.push({ label: '既定のアプリで開く', onClick: () => window.api.openPath(entry.path) });
     }
     items.push({ separator: true });
-    items.push({ label: 'Cut', onClick: () => setClip({ mode: 'cut', paths }) });
-    items.push({ label: 'Copy', onClick: () => setClip({ mode: 'copy', paths }) });
-    items.push({ label: 'Paste', onClick: () => paste(entry.path), disabled: !canPaste || !isDir });
+    items.push({ label: '切り取り', onClick: () => setClip({ mode: 'cut', paths }) });
+    items.push({ label: 'コピー', onClick: () => setClip({ mode: 'copy', paths }) });
+    items.push({ label: '貼り付け', onClick: () => paste(entry.path), disabled: !canPaste || !isDir });
     items.push({ separator: true });
-    if (paths.length === 1) items.push({ label: 'Rename', onClick: () => setRenaming({ path: entry.path, value: entry.name }) });
-    items.push({ label: 'Delete', onClick: () => setConfirmDel(paths) });
+    if (paths.length === 1) items.push({ label: '名前の変更', onClick: () => setRenaming({ path: entry.path, value: entry.name }) });
+    items.push({ label: '削除', onClick: () => setConfirmDel(paths) });
     items.push({ separator: true });
-    items.push({ label: 'New Folder', onClick: newFolder });
-    items.push({ label: 'New File', onClick: newFile });
+    items.push({ label: '新しいフォルダー', onClick: newFolder });
+    items.push({ label: '新しいファイル', onClick: newFile });
     items.push({ separator: true });
-    items.push({ label: 'Reveal in File Explorer', onClick: () => window.api.revealPath(entry.path) });
+    items.push({ label: 'エクスプローラーで表示', onClick: () => window.api.revealPath(entry.path) });
     return items;
   };
 
@@ -542,7 +542,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
               ) : (
                 <>
                   {gutter(e.path)}
-                  <span className="entry-label" title={e.isSymlink ? 'Junction / symlink' : undefined}>
+                  <span className="entry-label" title={e.isSymlink ? 'ジャンクション / シンボリックリンク' : undefined}>
                     {e.isDirectory ? '📁' : '📄'} {e.name}{e.isSymlink ? ' ↗' : ''}
                   </span>
                 </>
@@ -550,7 +550,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
               {e.isDirectory && !renaming && (
                 <button
                   className="entry-open"
-                  title="Open this folder in Claude"
+                  title="このフォルダーを Claude で開く"
                   onClick={(ev) => { ev.stopPropagation(); onOpenClaude(e.path); }}
                 >
                   →
@@ -565,7 +565,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
           <li
             key={f.path}
             className="entry ghost"
-            title="Deleted — no longer on disk. Double-click to see what was removed."
+            title="削除済み — ディスク上にはもうありません。ダブルクリックで削除された内容を表示します。"
             onDoubleClick={() => onOpenFile(f.path, 'diff')}
           >
             {gutter(f.path)}
@@ -580,8 +580,8 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
       {confirmDel && (
         <ConfirmDialog
           request={{
-            reason: `Delete ${confirmDel.length} item(s)? They can be restored with ${isMac() ? 'Cmd+Z' : 'Ctrl+Z'} or from the Recycle Bin.`,
-            confirmLabel: 'Delete',
+            reason: `${confirmDel.length} 個の項目を削除しますか? ${isMac() ? 'Cmd+Z' : 'Ctrl+Z'} またはごみ箱から復元できます。`,
+            confirmLabel: '削除',
             confirm: doDelete,
           }}
           onClose={() => setConfirmDel(null)}

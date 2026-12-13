@@ -94,7 +94,7 @@ export function GridPicker({ count, anchor, onApply, onMovePane, onClose }: Grid
       style={style}
       ref={rootRef}
       role="dialog"
-      aria-label="Arrange panes"
+      aria-label="ペインの配置"
       // Focused, not focus-TRAPPED: tabbing away simply closes it, which is the
       // same thing clicking outside does.
       tabIndex={-1}
@@ -114,7 +114,7 @@ export function GridPicker({ count, anchor, onApply, onMovePane, onClose }: Grid
               className={`gridpick-cell${on ? ' on' : ''}${ok ? '' : ' invalid'}`}
               data-cell={`${c - 1},${r - 1}`}
               aria-disabled={!ok}
-              aria-label={`${c} by ${r}`}
+              aria-label={`${c} × ${r}`}
               // Keep focus on the popover so the arrow keys keep working after
               // a click, and so a click on a cell is not a blur-close race.
               onPointerDown={(e) => e.preventDefault()}

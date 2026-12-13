@@ -327,7 +327,7 @@ if (SKIP_MARKERS) {
   // A second space, and switch INTO it — the Claude tab's home space becomes
   // the background one this whole section is about.
   await openSpaceMenu();
-  await win.locator('.spacemenu-item', { hasText: 'New empty space' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill('Other');
   await win.keyboard.press('Enter');
@@ -378,9 +378,9 @@ if (SKIP_MARKERS) {
     // Scoped by CONTAINING a `.spacemenu-item-name` with this text, not by
     // `hasText` on `.spacemenu-item` directly — the bottom action rows ("New
     // empty space" et al.) share the `.spacemenu-item` class and, since
-    // `hasText` is a case-insensitive substring match, "New empty space"
+    // `hasText` is a case-insensitive substring match, "新しい空のスペース"
     // would otherwise satisfy `hasText: homeName` whenever the default space
-    // name ("Space") is still in play.
+    // name ("スペース") is still in play.
     const rows = win.locator('.spacemenu-item');
     const homeRow = rows.filter({ has: win.locator('.spacemenu-item-name', { hasText: homeName }) });
     const otherRow = rows.filter({ has: win.locator('.spacemenu-item-name', { hasText: 'Other' }) });

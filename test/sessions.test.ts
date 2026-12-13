@@ -50,7 +50,7 @@ describe('parseSession', () => {
 
   it('falls back to (untitled) and mtime when no user text present', () => {
     const s = parseSession('x', 'C:\\p', '', 5000);
-    expect(s.title).toBe('(untitled)');
+    expect(s.title).toBe('(無題)');
     expect(s.updated).toBe(5000);
   });
 });

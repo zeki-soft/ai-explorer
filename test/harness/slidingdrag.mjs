@@ -90,7 +90,7 @@ const pinnedFirst = (s) => {
 async function renameTab(win, i, name) {
   await win.locator('.tab:not(.add)').nth(i).click({ button: 'right' });
   await win.waitForTimeout(250);
-  await win.locator('.ctx-item', { hasText: /^Rename$/ }).first().click();
+  await win.locator('.ctx-item', { hasText: /^名前の変更$/ }).first().click();
   await win.waitForTimeout(200);
   await win.locator('.tab-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -260,8 +260,8 @@ const profile = (tag) => {
   const { win, close } = await launchApp({ userDataDir: profile('groups') });
   await win.waitForSelector('.entry');
   await namedTabs(win, ['A', 'B', 'C', 'D']);
-  await tabMenu(win, 1, 'New group from this tab'); // B
-  await tabMenu(win, 2, /^Add to /);                // C
+  await tabMenu(win, 1, 'このタブから新しいグループを作成'); // B
+  await tabMenu(win, 2, /」に追加$/);                // C
   {
     const s = await strip(win);
     check('a two-member group B,C to drag into and out of',
@@ -363,7 +363,7 @@ const profile = (tag) => {
   const { win, close } = await launchApp({ userDataDir: profile('pinned') });
   await win.waitForSelector('.entry');
   await namedTabs(win, ['A', 'B', 'C', 'D']);
-  await tabMenu(win, 0, 'Pin tab'); // A -> pinned, holds index 0
+  await tabMenu(win, 0, 'タブをピン留め'); // A -> pinned, holds index 0
   const base = await strip(win);
   check('one pinned tab holding the left zone',
     base.tabs[0].pinned && base.order === 'A B C D' && pinnedFirst(base), base.order);
@@ -409,8 +409,8 @@ const profile = (tag) => {
   const { win, close } = await launchApp({ userDataDir: profile('cancel') });
   await win.waitForSelector('.entry');
   await namedTabs(win, ['A', 'B', 'C', 'D']);
-  await tabMenu(win, 1, 'New group from this tab'); // B
-  await tabMenu(win, 2, /^Add to /);                // C
+  await tabMenu(win, 1, 'このタブから新しいグループを作成'); // B
+  await tabMenu(win, 2, /」に追加$/);                // C
   const before = await strip(win);
   check('a two-member group B,C to drag into and cancel out of',
     before.order === 'A B C D' && JSON.stringify(before.memberIdx) === '[1,2]', before.order);

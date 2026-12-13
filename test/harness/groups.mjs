@@ -40,7 +40,7 @@ const titles = (win) => win.locator('.tab:not(.add)').allTextContents().then((ts
 async function renameTab(win, i, name) {
   await win.locator('.tab:not(.add)').nth(i).click({ button: 'right' });
   await win.waitForTimeout(250);
-  await win.locator('.ctx-item', { hasText: /^Rename$/ }).first().click();
+  await win.locator('.ctx-item', { hasText: /^名前の変更$/ }).first().click();
   await win.waitForTimeout(200);
   await win.locator('.tab-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -140,14 +140,14 @@ let clayColor; let sageColor; let orderBeforeCollapse;
   // re-pick, and B (still un-closed at that point) is what it wrongly picks:
   // exactly the failure mode of the loop calling closeTab against a shared
   // render closure instead of the post-A-removal tab list.
-  await tabMenu(win, 0, 'New group from this tab');
-  await tabMenu(win, 1, /^Add to /);
+  await tabMenu(win, 0, 'このタブから新しいグループを作成');
+  await tabMenu(win, 1, /」に追加$/);
   await win.locator('.tab:not(.add)').nth(1).click();
   await win.waitForTimeout(200);
   await win.locator('.tab:not(.add)').nth(0).click();
   await win.waitForTimeout(200);
 
-  await groupMenu(win, "Close group's tabs");
+  await groupMenu(win, "グループのタブを閉じる");
   await win.waitForTimeout(400);
 
   const p = await win.evaluate(() => ({
@@ -175,8 +175,8 @@ let clayColor; let sageColor; let orderBeforeCollapse;
   check('four named tabs to work with', (await titles(win)).join('') === 'ABCD', (await titles(win)).join(' '));
 
   // --- group B, then add C -------------------------------------------------
-  await tabMenu(win, 1, 'New group from this tab');
-  await tabMenu(win, 2, /^Add to /);
+  await tabMenu(win, 1, 'このタブから新しいグループを作成');
+  await tabMenu(win, 2, /」に追加$/);
 
   {
     const p = await probe(win);
@@ -188,7 +188,7 @@ let clayColor; let sageColor; let orderBeforeCollapse;
     check('the colour bar is 2px and spans the whole run, not one tab',
       p.barWidth === 2 && p.wrapperWidth > p.memberWidthSum,
       `bar=${p.barWidth}px wrapper=${p.wrapperWidth} members=${p.memberWidthSum}`);
-    check('the label chip renders the group name', p.label === 'Group', `"${p.label}"`);
+    check('the label chip renders the group name', p.label === 'グループ', `"${p.label}"`);
     const hs = p.heights;
     check('KAN-33 held: every tab in the strip is still the same height',
       Math.max(...hs) - Math.min(...hs) < 0.5, JSON.stringify(hs));
@@ -202,7 +202,7 @@ let clayColor; let sageColor; let orderBeforeCollapse;
   {
     const p = await probe(win);
     check('collapsing hides the members', p.visibleTabs === 2, `${p.visibleTabs} tabs visible`);
-    check('the collapsed label shows the count', p.label === 'Group (2)', `"${p.label}"`);
+    check('the collapsed label shows the count', p.label === 'グループ (2)', `"${p.label}"`);
   }
   await win.locator('.group-label').first().click();
   await win.waitForTimeout(400);
@@ -235,11 +235,11 @@ let clayColor; let sageColor; let orderBeforeCollapse;
   }
 
   // --- rename, recolor, collapse, then let the debounced save land ---------
-  await groupMenu(win, 'Rename group');
+  await groupMenu(win, 'グループ名の変更');
   await win.locator('.tab-rename').fill('Repo');
   await win.keyboard.press('Enter');
   await win.waitForTimeout(300);
-  await groupMenu(win, 'Sage');
+  await groupMenu(win, 'セージ');
   {
     const p = await probe(win);
     sageColor = p.barColor;
@@ -273,7 +273,7 @@ let clayColor; let sageColor; let orderBeforeCollapse;
   check('expanding after the restart brings the run back in order',
     before.join('') === 'CADB', before.join(' '));
 
-  await groupMenu(win, 'Ungroup');
+  await groupMenu(win, 'グループ解除');
   const after = await titles(win);
   const q = await probe(win);
   check('Ungroup removed the group chrome', q.wrapperCount === 0, `${q.wrapperCount} wrappers`);

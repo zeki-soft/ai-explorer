@@ -38,7 +38,7 @@ export function Terminal({
     term.open(ref.current);
 
     const offData = window.api.onPtyData((id, d) => { if (id === ptyId) term.write(d); });
-    const offExit = window.api.onPtyExit((id) => { if (id === ptyId) term.write('\r\n[session ended]\r\n'); });
+    const offExit = window.api.onPtyExit((id) => { if (id === ptyId) term.write('\r\n[セッションが終了しました]\r\n'); });
     term.onData((d) => window.api.ptyWrite(ptyId, d));
 
     // KAN-58. Returning false from here tells xterm to skip ITS OWN key handling

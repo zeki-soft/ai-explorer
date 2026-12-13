@@ -154,7 +154,7 @@ export function SplitDividers({ placement, containerRef, onResize }: SplitDivide
             // orientation, not the axis it moves: a column seam is a vertical line.
             role="separator"
             aria-orientation={d.axis === 'col' ? 'vertical' : 'horizontal'}
-            aria-label={d.axis === 'col' ? 'Resize columns' : 'Resize rows'}
+            aria-label={d.axis === 'col' ? '列のサイズを変更' : '行のサイズを変更'}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round((track[d.index] / pair) * 100)}

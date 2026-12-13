@@ -101,7 +101,7 @@ describe('closeRisk: an idle Claude session is not "still running" (KAN-75)', ()
       closeRisk(terminal('claude', 'p1'), statusMap([['p1', 'waiting']]), claudeMap([['p1', 'idle']])),
       closeRisk(terminal('claude', 'p2'), statusMap([['p2', 'waiting']]), claudeMap([['p2', 'idle']])),
     ]
-    expect(deleteSpaceReason('Research', 2, risks, 0)).toBe('Delete «Research» and close its 2 tabs?')
+    expect(deleteSpaceReason('Research', 2, risks, 0)).toBe('«Research» を削除し、その 2 個のタブを閉じますか?')
   })
 })
 
@@ -173,7 +173,7 @@ describe('closeRisk: a shell at an idle prompt is not "still running" (KAN-100)'
   it('a space full of idle shells gets the pre-KAN-57 wording, not a live clause', () => {
     const risks: CloseRisk[] = ['p1', 'p2'].map((p) =>
       closeRisk(terminal('shell', p), statusMap([[p, 'waiting']]), undefined, busyMap([[p, false]])))
-    expect(deleteSpaceReason('Research', 2, risks, 0)).toBe('Delete «Research» and close its 2 tabs?')
+    expect(deleteSpaceReason('Research', 2, risks, 0)).toBe('«Research» を削除し、その 2 個のタブを閉じますか?')
   })
 
   it('…and one busy shell in that space brings the live clause back', () => {
@@ -182,7 +182,7 @@ describe('closeRisk: a shell at an idle prompt is not "still running" (KAN-100)'
       closeRisk(terminal('shell', 'p2'), statusMap([['p2', 'waiting']]), undefined, busyMap([['p2', true]])),
     ]
     expect(deleteSpaceReason('Research', 2, risks, 0))
-      .toBe('Delete «Research» and close its 2 tabs? 1 is a live terminal, and that work is not saved anywhere.')
+      .toBe('«Research» を削除し、その 2 個のタブを閉じますか? 1 個はターミナルが動作中で、その作業はどこにも保存されません。')
   })
 })
 
@@ -197,15 +197,15 @@ describe('closeReason', () => {
     // that is actually at risk, not silently reuse the batch size of 2.
     const reason = closeReason(['none', 'claude'])
     expect(reason).not.toBeNull()
-    expect(reason).toMatch(/1 has a running Claude session/)
+    expect(reason).toMatch(/1 個は Claude セッションが実行中/)
   })
 
   it('gives a single-tab Claude close its own sentence naming the turn and scrollback', () => {
-    expect(closeReason(['claude'])).toMatch(/current turn/)
+    expect(closeReason(['claude'])).toMatch(/現在のターン/)
   })
 
   it('gives a single-tab shell close its own sentence, distinct from the Claude one', () => {
-    expect(closeReason(['shell'])).toMatch(/nothing about this shell/)
+    expect(closeReason(['shell'])).toMatch(/このシェルの内容/)
   })
 })
 
@@ -219,20 +219,20 @@ describe('moveTabReason', () => {
 
   it('names exactly what moving a grouped tab on its own changes', () => {
     expect(moveTabReason(true)).toBe(
-      'This tab will be removed from the current group and will be moved to that space.')
+      'このタブは現在のグループから外され、そのスペースに移動されます。')
   })
 })
 
 describe('deleteSpaceReason', () => {
   it('matches the pre-KAN-57 wording exactly when nothing in the space is live', () => {
-    expect(deleteSpaceReason('Research', 3, [], 0)).toBe('Delete «Research» and close its 3 tabs?')
-    expect(deleteSpaceReason('Research', 3, ['none', 'none'], 0)).toBe('Delete «Research» and close its 3 tabs?')
+    expect(deleteSpaceReason('Research', 3, [], 0)).toBe('«Research» を削除し、その 3 個のタブを閉じますか?')
+    expect(deleteSpaceReason('Research', 3, ['none', 'none'], 0)).toBe('«Research» を削除し、その 3 個のタブを閉じますか?')
   })
 
   it('appends the live clause when the space holds a running session', () => {
     const reason = deleteSpaceReason('Research', 2, ['claude', 'none'], 0)
-    expect(reason.startsWith('Delete «Research» and close its 2 tabs?')).toBe(true)
-    expect(reason).toContain('running Claude session')
+    expect(reason.startsWith('«Research» を削除し、その 2 個のタブを閉じますか?')).toBe(true)
+    expect(reason).toContain('Claude セッションが実行中')
   })
 
   // KAN-57 review (D-4). Deleting a space closes its PINNED tabs — every other
@@ -241,17 +241,17 @@ describe('deleteSpaceReason', () => {
   it('admits that the delete will close the space\'s pinned tabs', () => {
     const reason = deleteSpaceReason('Research', 3, ['none', 'none', 'none'], 1)
     expect(reason).toBe(
-      'Delete «Research» and close its 3 tabs? 1 is pinned — deleting the space closes it anyway.')
+      '«Research» を削除し、その 3 個のタブを閉じますか? 1 個がピン留めされています — スペースを削除すると、それらも閉じられます。')
   })
 
   it('pluralises the pinned clause, and states it alongside the live clause', () => {
-    expect(deleteSpaceReason('R', 4, [], 2)).toContain('2 are pinned — deleting the space closes them anyway.')
+    expect(deleteSpaceReason('R', 4, [], 2)).toContain('2 個がピン留めされています — スペースを削除すると、それらも閉じられます。')
     const both = deleteSpaceReason('R', 2, ['claude', 'none'], 1)
-    expect(both).toContain('running Claude session')
-    expect(both).toContain('1 is pinned')
+    expect(both).toContain('Claude セッションが実行中')
+    expect(both).toContain('1 個がピン留め')
   })
 
   it('says nothing about pinning when the space holds no pinned tab', () => {
-    expect(deleteSpaceReason('R', 2, ['claude', 'none'], 0)).not.toContain('pinned')
+    expect(deleteSpaceReason('R', 2, ['claude', 'none'], 0)).not.toContain('ピン留め')
   })
 })

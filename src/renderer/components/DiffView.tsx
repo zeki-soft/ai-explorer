@@ -31,7 +31,7 @@ export function DiffView({ filePath }: { filePath: string }) {
 
   const diff = useMemo(() => (res?.ok ? parseUnifiedDiff(res.content) : null), [res])
 
-  if (!res) return <div className="viewer-note">Reading changes…</div>
+  if (!res) return <div className="viewer-note">変更を読み込み中…</div>
 
   if (!res.ok) {
     return (
@@ -42,15 +42,15 @@ export function DiffView({ filePath }: { filePath: string }) {
   }
 
   if (!diff || diff.binary) {
-    return <div className="viewer-note"><p>This file changed, but it is binary — there is nothing to show line by line.</p></div>
+    return <div className="viewer-note"><p>このファイルは変更されていますが、バイナリのため行ごとに表示できる内容はありません。</p></div>
   }
 
   if (!diff.hunks.length) {
     return (
       <div className="viewer-note">
-        <p>No working-tree changes to show for this file.</p>
+        <p>このファイルには作業ツリーの変更がありません。</p>
         <button className="viewer-open" onClick={() => window.api.openPath(filePath)}>
-          Open in default app
+          既定のアプリで開く
         </button>
       </div>
     )
@@ -63,12 +63,12 @@ export function DiffView({ filePath }: { filePath: string }) {
         <span className="diff-stat add">+{diff.added}</span>
         <span className="diff-stat del">−{diff.removed}</span>
         <span className="diff-hunks">
-          {diff.hunks.length} change{diff.hunks.length === 1 ? '' : 's'}
+          {diff.hunks.length} 件の変更
         </span>
       </div>
       {res.truncated && (
         <p className="viewer-banner">
-          Showing the first {res.lines.toLocaleString()} lines of a longer diff.
+          長い差分のため、先頭 {res.lines.toLocaleString()} 行を表示しています。
         </p>
       )}
       {/* ponytail: one row per diff line, capped at MAX_LINES (20k) by main.

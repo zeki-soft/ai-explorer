@@ -52,7 +52,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // menu, positional. A colour the list doesn't name still gets an entry.
 // Exported: SpaceMenu.tsx reuses it verbatim for the space color menu
 // (KAN-84) rather than defining a second set of names for the same palette.
-export const COLOR_NAMES = ['Clay', 'Sage', 'Sand'];
+export const COLOR_NAMES = ['クレイ', 'セージ', 'サンド'];
 
 /** Everything the strip can do to a tab folder. One object rather than eight
  *  more flat props — the seam is frozen here for the rest of M5. */
@@ -655,11 +655,11 @@ export function TabBar({
         // of them).
         const splitItems = [
           ...(tabs.length >= 2 ? [
-            { label: 'Split right', onClick: () => splitActions.onSplit(menu.id, 'right' as const) },
-            { label: 'Split down', onClick: () => splitActions.onSplit(menu.id, 'bottom' as const) },
+            { label: '右に分割', onClick: () => splitActions.onSplit(menu.id, 'right' as const) },
+            { label: '下に分割', onClick: () => splitActions.onSplit(menu.id, 'bottom' as const) },
           ] : []),
           ...(splitActions.split && paneKey !== null
-            ? [{ label: 'Close pane', onClick: () => splitActions.onClosePane(paneKey) }]
+            ? [{ label: 'ペインを閉じる', onClick: () => splitActions.onClosePane(paneKey) }]
             : []),
         ];
         return (
@@ -668,13 +668,13 @@ export function TabBar({
             y={menu.y}
             onClose={() => setMenu(null)}
             items={[
-              { label: 'Rename', onClick: () => startRename(menu.id) },
-              { label: 'Open in File Explorer', onClick: () => onOpenExplorer(menu.id) },
-              { label: 'Open Terminal', onClick: () => onOpenTerminal(menu.id) },
-              { label: 'Open in IDE', onClick: () => onOpenIde(menu.id) },
+              { label: '名前の変更', onClick: () => startRename(menu.id) },
+              { label: 'エクスプローラーで開く', onClick: () => onOpenExplorer(menu.id) },
+              { label: 'ターミナルを開く', onClick: () => onOpenTerminal(menu.id) },
+              { label: 'IDE で開く', onClick: () => onOpenIde(menu.id) },
               ...(splitItems.length ? [{ separator: true as const }, ...splitItems] : []),
               { separator: true },
-              { label: t?.pinned ? 'Unpin tab' : 'Pin tab', onClick: () => onTogglePin(menu.id) },
+              { label: t?.pinned ? 'タブのピン留めを解除' : 'タブをピン留め', onClick: () => onTogglePin(menu.id) },
               // Pinning and grouping are mutually exclusive (KAN-53): a pinned
               // tab is held left of every unpinned one, so it could only ever
               // break a group's contiguous run. groups.ts refuses the operation;
@@ -682,7 +682,7 @@ export function TabBar({
               // nothing. A pinned tab also never has a groupId, so "Remove from
               // group" cannot apply.
               ...(t?.pinned ? [] : [
-                { label: 'New group from this tab', onClick: () => groupActions.create(menu.id) },
+                { label: 'このタブから新しいグループを作成', onClick: () => groupActions.create(menu.id) },
                 // KAN-45 integration review #2: `groups` is the whole workspace's
                 // list, not this strip's — filtered to groups that actually have a
                 // member ON THIS STRIP (`tabs` is the active space's slice), or a
@@ -692,8 +692,8 @@ export function TabBar({
                 // both at once since those all run over the global `groups`/`tabs`.
                 ...groups
                   .filter((g) => g.id !== t?.groupId && tabs.some((x) => x.groupId === g.id))
-                  .map((g) => ({ label: `Add to “${g.name}”`, swatch: g.color, onClick: () => groupActions.add(menu.id, g.id) })),
-                ...(t?.groupId ? [{ label: 'Remove from group', onClick: () => groupActions.remove(menu.id) }] : []),
+                  .map((g) => ({ label: `「${g.name}」に追加`, swatch: g.color, onClick: () => groupActions.add(menu.id, g.id) })),
+                ...(t?.groupId ? [{ label: 'グループから削除', onClick: () => groupActions.remove(menu.id) }] : []),
               ]),
               // KAN-66. NOT inside the `pinned ? [] :` arm above: a pin governs
               // closing and ordering, not which space a tab lives in, so a
@@ -701,14 +701,14 @@ export function TabBar({
               // Whether the move needs a confirm is App's call (`moveTabReason`)
               // — the menu asks for the same operation the switcher's drop rows
               // do, so there is one guard rather than one per entry point.
-              ...moveTo('Move Tab to', onMoveTabToSpace && ((sid) => onMoveTabToSpace(menu.id, sid))),
+              ...moveTo('タブの移動先', onMoveTabToSpace && ((sid) => onMoveTabToSpace(menu.id, sid))),
               { separator: true },
               // KAN-57: hiding the `×` was never a guarantee — this item closed
               // a pinned tab freely, which is what "pinned" was supposed to
               // mean it could not do. Greyed rather than removed, so the state
               // explains itself at the point of refusal; "Unpin tab" is two
               // items up, which is the escape.
-              { label: 'Close', disabled: !!t?.pinned, onClick: () => onClose(menu.id) },
+              { label: '閉じる', disabled: !!t?.pinned, onClick: () => onClose(menu.id) },
             ]}
           />
         );
@@ -720,10 +720,10 @@ export function TabBar({
           y={gmenu.y}
           onClose={() => setGmenu(null)}
           items={[
-            { label: 'Rename group', onClick: () => startGroupRename(gmenu.id) },
+            { label: 'グループ名の変更', onClick: () => startGroupRename(gmenu.id) },
             { separator: true },
             ...GROUP_COLORS.map((c, i) => ({
-              label: COLOR_NAMES[i] ?? `Color ${i + 1}`,
+              label: COLOR_NAMES[i] ?? `色 ${i + 1}`,
               swatch: c,
               onClick: () => groupActions.recolor(gmenu.id, c),
             })),
@@ -734,9 +734,9 @@ export function TabBar({
             // and nothing about the group record changes. No confirm — a group
             // moving whole loses nothing, which is exactly the case
             // `moveTabReason` is selective about.
-            ...moveTo('Move Group to', onMoveGroupToSpace && ((sid) => onMoveGroupToSpace(gmenu.id, sid))),
-            { label: 'Ungroup', onClick: () => groupActions.ungroup(gmenu.id) },
-            { label: "Close group's tabs", onClick: () => groupActions.closeTabs(gmenu.id) },
+            ...moveTo('グループの移動先', onMoveGroupToSpace && ((sid) => onMoveGroupToSpace(gmenu.id, sid))),
+            { label: 'グループ解除', onClick: () => groupActions.ungroup(gmenu.id) },
+            { label: 'グループのタブを閉じる', onClick: () => groupActions.closeTabs(gmenu.id) },
           ]}
         />
       )}

@@ -56,12 +56,12 @@ describe('fileSubmenu — static items', () => {
     const tree = fileSubmenu([], actions)
 
     const newTab = findById(tree, 'file:new-tab')!
-    expect(newTab.label).toBe('New Tab')
+    expect(newTab.label).toBe('新しいタブ')
     ;(newTab.click as () => void)()
     expect(command).toHaveBeenCalledWith('new-tab')
 
     const closeTab = findById(tree, 'file:close-tab')!
-    expect(closeTab.label).toBe('Close Tab')
+    expect(closeTab.label).toBe('タブを閉じる')
     ;(closeTab.click as () => void)()
     expect(command).toHaveBeenCalledWith('close-tab')
   })
@@ -76,7 +76,7 @@ describe('fileSubmenu — folder rows', () => {
   it('builds one row per recent folder, in the given order, with recent:<i> ids', () => {
     const { actions } = actionSpy()
     const tree = fileSubmenu(folders, actions)
-    const openRecent = tree.find((i) => i.label === 'Open Recent')!
+    const openRecent = tree.find((i) => i.label === '最近使ったフォルダー')!
     const rows = openRecent.submenu as MenuItemConstructorOptions[]
     // A regression that reversed the fixture, or renumbered ids off a sorted
     // copy instead of the input array, would move repo-b to index 0 here.
@@ -98,7 +98,7 @@ describe('fileSubmenu — folder rows', () => {
     const tree = fileSubmenu(folders, actions)
     const submenu = findById(tree, 'recent:1')!.submenu as MenuItemConstructorOptions[]
     expect(submenu[0].id).toBe('recent:1:open')
-    expect(submenu[0].label).toBe('Open Folder')
+    expect(submenu[0].label).toBe('フォルダーを開く')
     ;(submenu[0].click as () => void)()
     // Catches an off-by-one if the click closure captures the map callback's
     // index/array by reference instead of the closed-over `f` for this row.
@@ -132,7 +132,7 @@ describe('fileSubmenu — session rows', () => {
     expect(submenu[1].id).toBe('recent:0:new')
     // Plain ASCII "+" — the old renderer used the fullwidth U+FF0B; a
     // regression reintroducing that glyph would fail this exact match.
-    expect(submenu[1].label).toBe('+ New session')
+    expect(submenu[1].label).toBe('+ 新しいセッション')
     expect(submenu[2].type).toBe('separator')
     expect(submenu.slice(3).map((s) => s.id)).toEqual(['recent:0:session:0', 'recent:0:session:1'])
     // Row order mirrors input order (the caller, listSessions, is what sorts
@@ -141,8 +141,8 @@ describe('fileSubmenu — session rows', () => {
     // The three-space gap between title and relTime is exact per the frozen
     // label format; a single-space regression would fail this match too.
     expect(submenu.slice(3).map((s) => s.label)).toEqual([
-      'most recent   5m ago',
-      'earlier   50m ago',
+      'most recent   5 分前',
+      'earlier   50 分前',
     ])
   })
 
@@ -158,9 +158,9 @@ describe('fileSubmenu — session rows', () => {
     const rows = (findById(tree, 'recent:0')!.submenu as MenuItemConstructorOptions[]).slice(3)
     // 47 real chars + the ellipsis glyph = 48 total; an off-by-one would
     // either cut the 47th/48th real character or omit the ellipsis.
-    expect(rows[0].label).toBe(`${'x'.repeat(47)}…   just now`)
+    expect(rows[0].label).toBe(`${'x'.repeat(47)}…   たった今`)
     // Exactly at the boundary: no truncation, no ellipsis.
-    expect(rows[1].label).toBe(`${atLimit}   just now`)
+    expect(rows[1].label).toBe(`${atLimit}   たった今`)
   })
 
   it('caps at whatever length the caller passed, without adding or dropping rows', () => {
@@ -207,9 +207,9 @@ describe('fileSubmenu — empty states', () => {
   it('shows a disabled placeholder when there are no recent folders', () => {
     const { actions } = actionSpy()
     const tree = fileSubmenu([], actions)
-    const openRecent = tree.find((i) => i.label === 'Open Recent')!
+    const openRecent = tree.find((i) => i.label === '最近使ったフォルダー')!
     const rows = openRecent.submenu as MenuItemConstructorOptions[]
-    expect(rows).toEqual([{ label: 'No recent folders', enabled: false }])
+    expect(rows).toEqual([{ label: '最近使ったフォルダーはありません', enabled: false }])
   })
 
   it('shows a disabled placeholder for a folder with zero sessions', () => {
@@ -221,7 +221,7 @@ describe('fileSubmenu — empty states', () => {
     expect(submenu[0].id).toBe('recent:0:open')
     expect(submenu[1].id).toBe('recent:0:new')
     expect(submenu[2].type).toBe('separator')
-    expect(submenu[3]).toEqual({ label: 'No sessions', enabled: false })
+    expect(submenu[3]).toEqual({ label: 'セッションはありません', enabled: false })
     expect(submenu).toHaveLength(4)
   })
 })
@@ -232,12 +232,12 @@ describe('relTime', () => {
   const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR
 
   it('reads compactly across the ladder', () => {
-    expect(ago(5_000)).toBe('just now')
-    expect(ago(9 * MIN)).toBe('9m ago')
-    expect(ago(2 * HOUR)).toBe('2h ago')
-    expect(ago(23 * HOUR)).toBe('23h ago')
-    expect(ago(25 * HOUR)).toBe('yesterday')
-    expect(ago(3 * DAY)).toBe('3d ago')
+    expect(ago(5_000)).toBe('たった今')
+    expect(ago(9 * MIN)).toBe('9 分前')
+    expect(ago(2 * HOUR)).toBe('2 時間前')
+    expect(ago(23 * HOUR)).toBe('23 時間前')
+    expect(ago(25 * HOUR)).toBe('昨日')
+    expect(ago(3 * DAY)).toBe('3 日前')
   })
 
   it('falls back to a date past a week', () => {

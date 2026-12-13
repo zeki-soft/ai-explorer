@@ -156,7 +156,7 @@ try {
   console.log('\n1. right-click Copy puts the absolute path on the OS clipboard as text');
   // ===========================================================================
   await clipClear();
-  await menuAction(MAGENTA, 'Copy');
+  await menuAction(MAGENTA, 'コピー');
   const t1 = await clipText();
   check("Copy (context menu): OS clipboard text is the fixture's absolute path",
     norm(t1) === norm(magentaPath), `got ${JSON.stringify(t1)}, want ${JSON.stringify(magentaPath)}`);
@@ -176,7 +176,7 @@ try {
   console.log('\n3. Cut (context menu) writes the path too, not just Copy');
   // ===========================================================================
   await clipClear();
-  await menuAction(NOTE, 'Cut');
+  await menuAction(NOTE, '切り取り');
   const t3 = await clipText();
   check("Cut (context menu): OS clipboard text is the fixture's absolute path",
     norm(t3) === norm(notePath), `got ${JSON.stringify(t3)}, want ${JSON.stringify(notePath)}`);
@@ -222,7 +222,7 @@ try {
   // forwarding it (e.g. wrote text but dropped app.setClipboard entirely).
   const subdir = path.join(CLAUDE_DIR, `kan62-paste-${RUN}`);
   fs.mkdirSync(subdir, { recursive: true });
-  await menuAction(NOTE, 'Copy');
+  await menuAction(NOTE, 'コピー');
   await navigateTab(0, subdir);
   await win.waitForSelector(`${VIS}.entries`, { timeout: 10_000 });
   await win.keyboard.press('Control+v');

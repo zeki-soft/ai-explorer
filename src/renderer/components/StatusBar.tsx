@@ -14,18 +14,18 @@ export function StatusBar({
   const dev = mode === 'developer'
   return (
     <div className="statusbar">
-      <span>{count} items</span>
-      {selected > 0 && <span>{selected} selected</span>}
+      <span>{count} 個の項目</span>
+      {selected > 0 && <span>{selected} 個を選択</span>}
       <button
         className={`mode-toggle${dev ? ' mode-toggle--dev' : ''}`}
         onClick={onToggleMode}
         title={
           dev
-            ? 'Developer mode: hidden files shown, risky operations unlocked. Click to switch to Explorer mode.'
-            : 'Explorer mode: hidden files and system paths protected. Click to switch to Developer mode.'
+            ? '開発者モード: 隠しファイルを表示し、危険な操作を許可しています。クリックするとエクスプローラーモードに切り替えます。'
+            : 'エクスプローラーモード: 隠しファイルとシステムパスを保護しています。クリックすると開発者モードに切り替えます。'
         }
       >
-        {dev ? 'Developer' : 'Explorer'}
+        {dev ? '開発者' : 'エクスプローラー'}
       </button>
     </div>
   )

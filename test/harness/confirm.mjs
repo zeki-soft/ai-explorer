@@ -26,7 +26,7 @@
 //      from the MAIN process, because native menu items are not in the DOM.
 //      Both are paired with a positive control (unpin, then the same route
 //      closes it), so "nothing happened" cannot be a dead code path.
-//   5. "Close group's tabs" over a 3-tab group asks ONCE: one dialog, nothing
+//   5. "グループのタブを閉じる" over a 3-tab group asks ONCE: one dialog, nothing
 //      closed while it is open, and ONE Continue closes all three with no
 //      second dialog left behind. Cancel is all-or-nothing.
 //   6. A pinned space offers no Delete, and unpinning brings it back.
@@ -116,7 +116,7 @@ const softClick = (loc, opts) => soft(loc.click({ timeout: 3000, ...opts }));
 async function renameTab(win, i, name) {
   await softClick(win.locator('.tab:not(.add)').nth(i), { button: 'right' });
   await win.waitForTimeout(250);
-  await softClick(win.locator('.ctx-item', { hasText: /^Rename$/ }).first());
+  await softClick(win.locator('.ctx-item', { hasText: /^名前の変更$/ }).first());
   await win.waitForTimeout(200);
   await soft(win.locator('.tab-rename').fill(name, { timeout: 3000 }));
   await win.keyboard.press('Enter');
@@ -215,7 +215,7 @@ const spaceMenuItems = (win) =>
 const spaceName = (win) => win.locator('.spacemenu-name').textContent().then((t) => t.trim());
 async function createSpace(win, name) {
   await openSpaceMenu(win);
-  await win.locator('.spacemenu-item', { hasText: 'New empty space' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -277,7 +277,7 @@ console.log('\n1. a files tab closes with no dialog');
 console.log('\n2. a shell running a SILENT child — the dialog, and the process behind it');
 let shellId = null;
 {
-  await tabMenu(win, 0, 'Open Terminal');
+  await tabMenu(win, 0, 'ターミナルを開く');
   await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 20_000 }).catch(() => {});
   await win.waitForTimeout(1500);
   await win.evaluate(() => { document.querySelector('.pane:not([hidden]) .xterm').dataset.ceProbe = 'shell'; });
@@ -306,7 +306,7 @@ let shellId = null;
   // byte traffic.
   check('closing a shell running a SILENT child raises a confirm', (await modals(win)) === 1, `${await modals(win)}`);
   check('…naming the live terminal, not a generic "are you sure"',
-    /terminal is still running/.test(await modalText(win)), await modalText(win));
+    /ターミナルはまだ動作中/.test(await modalText(win)), await modalText(win));
   check('…and nothing has closed while the dialog is up',
     (await tabCount(win)) === beforeTabs, `${beforeTabs} → ${await tabCount(win)}`);
 
@@ -357,7 +357,7 @@ let shellId = null;
 console.log('\n2b. a shell at an idle prompt closes with NO dialog (KAN-100)');
 {
   const known = new Set(await ptyIds());
-  await tabMenu(win, 0, 'Open Terminal');
+  await tabMenu(win, 0, 'ターミナルを開く');
   await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 20_000 }).catch(() => {});
   await win.waitForTimeout(3000);   // let PowerShell reach its prompt
 
@@ -417,7 +417,7 @@ console.log('\n3. a live Claude tab');
   await settleModal(win);
   check('closing a LIVE Claude tab raises a confirm', (await modals(win)) === 1, `${await modals(win)}`);
   check('…naming the Claude session and the unsaved scrollback',
-    /Claude session is still running/.test(await modalText(win)), await modalText(win));
+    /Claude セッションはまだ実行中/.test(await modalText(win)), await modalText(win));
   check('…and nothing has closed while the dialog is up',
     (await tabCount(win)) === beforeTabs, `${beforeTabs} → ${await tabCount(win)}`);
 
@@ -449,7 +449,7 @@ console.log('\n4. a pinned tab refuses to close');
   await renameTab(win, 0, 'A');
   await renameTab(win, 1, 'P');
   await renameTab(win, 2, 'B');
-  await tabMenu(win, 1, 'Pin tab');
+  await tabMenu(win, 1, 'タブをピン留め');
   const before = await tabCount(win);
   check('PRE-STATE: three tabs, P pinned and at the head of the strip',
     before === 3 && (await win.locator('.tab.pinned').count()) === 1
@@ -457,10 +457,10 @@ console.log('\n4. a pinned tab refuses to close');
     `${before} tabs, title="${await win.locator('.tab:not(.add)').nth(0).getAttribute('title')}"`);
 
   const entries = await tabMenuEntries(win, 0);
-  const closeItem = entries.find((e) => e.label === 'Close');
+  const closeItem = entries.find((e) => e.label === '閉じる');
   check('the pinned tab still OFFERS Close, greyed — the refusal explains itself where it happens',
     !!closeItem && closeItem.disabled === true, JSON.stringify(closeItem ?? entries.map((e) => e.label)));
-  await softClick(win.locator('.ctx-item', { hasText: /^Close$/ }).first());
+  await softClick(win.locator('.ctx-item', { hasText: /^閉じる$/ }).first());
   await win.waitForTimeout(400);
   await dismissMenu(win);
   check('CLICKING it closes nothing', (await tabCount(win)) === before
@@ -482,7 +482,7 @@ console.log('\n4. a pinned tab refuses to close');
     (await titles(win)).sort().join('|') === 'A|B|P', (await titles(win)).join(' | '));
 
   // Positive control for BOTH refusals: unpin, and the same two routes work.
-  await tabMenu(win, 0, 'Unpin tab');
+  await tabMenu(win, 0, 'タブのピン留めを解除');
   await softClick(win.locator('.tab:not(.add)').nth(0));
   await win.waitForTimeout(300);
   await clickItem('file:close-tab');
@@ -493,7 +493,7 @@ console.log('\n4. a pinned tab refuses to close');
 }
 
 // ---------------------------------------------------------------------------
-// 5. "Close group's tabs" asks ONCE.
+// 5. "グループのタブを閉じる" asks ONCE.
 // ---------------------------------------------------------------------------
 console.log("\n5. Close group's tabs — one dialog for the whole group");
 {
@@ -502,28 +502,28 @@ console.log("\n5. Close group's tabs — one dialog for the whole group");
   // this section asserting nothing about asking once.
   const started = [];
   for (let i = 0; i < 2; i++) {
-    await tabMenu(win, 0, 'Open Terminal');
+    await tabMenu(win, 0, 'ターミナルを開く');
     await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 20_000 }).catch(() => {});
     await win.waitForTimeout(2500);
     started.push(await startSilentChild(win, `${BEAT}.g${i}`));
   }
   await renameTab(win, 2, 'S1');
   await renameTab(win, 3, 'S2');
-  await tabMenu(win, 1, 'New group from this tab');   // B
-  await tabMenu(win, 2, /^Add to /);                  // S1
-  await tabMenu(win, 3, /^Add to /);                  // S2
+  await tabMenu(win, 1, 'このタブから新しいグループを作成');   // B
+  await tabMenu(win, 2, /」に追加$/);                  // S1
+  await tabMenu(win, 3, /」に追加$/);                  // S2
   const before = await tabCount(win);
   const grouped = await win.evaluate(() => document.querySelectorAll('.tabgroup .tab').length);
   check('PRE-STATE: a 3-tab group, two of them shells with a silent child running',
     before === 4 && grouped === 3 && started.every(Boolean),
     `${before} tabs, ${grouped} in the group, children started=${JSON.stringify(started)}`);
 
-  await groupMenu(win, "Close group's tabs");
+  await groupMenu(win, "グループのタブを閉じる");
   await settleModal(win);
   check('the group close asks EXACTLY ONCE, not once per tab', (await modals(win)) === 1,
     `${await modals(win)} dialog(s)`);
   check('…and the sentence counts the batch and the live members',
-    /^Close 3 tabs\? 2 are live terminals/.test(await modalText(win)), await modalText(win));
+    /^3 個のタブを閉じますか\? 2 個はターミナルが動作中/.test(await modalText(win)), await modalText(win));
   check('…with nothing closed while it is open', (await tabCount(win)) === before,
     `${before} → ${await tabCount(win)}`);
 
@@ -532,7 +532,7 @@ console.log("\n5. Close group's tabs — one dialog for the whole group");
     (await tabCount(win)) === before && (await titles(win)).sort().join('|') === 'A|B|S1|S2',
     (await titles(win)).join(' | '));
 
-  await groupMenu(win, "Close group's tabs");
+  await groupMenu(win, "グループのタブを閉じる");
   await settleModal(win);
   await clickDanger(win);
   check('ONE Continue closes all three — no second dialog is waiting behind it',
@@ -550,26 +550,26 @@ console.log('\n6. a pinned space');
   await win.waitForTimeout(150);
   await win.keyboard.press('Control+1');
   await win.waitForTimeout(700);
-  await tabMenu(win, 0, 'Pin tab');   // leave a pinned TAB here for run 2
+  await tabMenu(win, 0, 'タブをピン留め');   // leave a pinned TAB here for run 2
 
   await openSpaceMenu(win);
   const before = await spaceMenuItems(win);
   await win.keyboard.press('Escape');
   await win.waitForTimeout(200);
   check('PRE-STATE: two spaces exist, so Delete is on offer at all',
-    (await spaceName(win)) === 'Space' && before.includes('Delete') && before.includes('Pin space'),
+    (await spaceName(win)) === 'スペース' && before.includes('削除') && before.includes('スペースをピン留め'),
     before.join(' | '));
 
   await openSpaceMenu(win);
-  await softClick(win.locator('.spacemenu-item', { hasText: /^Pin space$/ }));
+  await softClick(win.locator('.spacemenu-item', { hasText: /^スペースをピン留め$/ }));
   await win.waitForTimeout(400);
   await openSpaceMenu(win);
   const after = await spaceMenuItems(win);
   await win.keyboard.press('Escape');
   await win.waitForTimeout(200);
-  check('a PINNED space offers no Delete', !after.includes('Delete'), after.join(' | '));
+  check('a PINNED space offers no Delete', !after.includes('削除'), after.join(' | '));
   check('…and offers Unpin space instead, so the state is visible and one click from reversible',
-    after.includes('Unpin space'), after.join(' | '));
+    after.includes('スペースのピン留めを解除'), after.join(' | '));
 
   await win.waitForTimeout(1600); // 400ms persist debounce + margin
   await close();
@@ -595,19 +595,19 @@ console.log('\n7. after a restart');
   await win.keyboard.press('Escape');
   await win.waitForTimeout(200);
   check('both spaces came back, so Delete is not merely hidden by the last-space floor',
-    spaces.join('|') === 'Space|Two', spaces.join(' | '));
+    spaces.join('|') === 'スペース|Two', spaces.join(' | '));
   check('the SPACE pin survived the restart — still no Delete, still Unpin space',
-    !items.includes('Delete') && items.includes('Unpin space'), items.join(' | '));
+    !items.includes('削除') && items.includes('スペースのピン留めを解除'), items.join(' | '));
 
   // Positive control: the absence of Delete is the PIN, not a broken menu.
   await openSpaceMenu(win);
-  await softClick(win.locator('.spacemenu-item', { hasText: /^Unpin space$/ }));
+  await softClick(win.locator('.spacemenu-item', { hasText: /^スペースのピン留めを解除$/ }));
   await win.waitForTimeout(400);
   await openSpaceMenu(win);
   const unpinned = await spaceMenuItems(win);
   await win.keyboard.press('Escape');
   check('POSITIVE CONTROL: unpinning the space brings Delete back',
-    unpinned.includes('Delete') && !unpinned.includes('Unpin space'), unpinned.join(' | '));
+    unpinned.includes('削除') && !unpinned.includes('スペースのピン留めを解除'), unpinned.join(' | '));
 
   await close();
 }
@@ -652,7 +652,7 @@ console.log('\n7. after a restart');
   // -------------------------------------------------------------------------
   console.log('\n8. switching space with the confirm still open');
   {
-    await tabMenu(win, 0, 'Open Terminal');
+    await tabMenu(win, 0, 'ターミナルを開く');
     await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 20_000 }).catch(() => {});
     await win.waitForTimeout(2500);
     // KAN-100: this section needs the close to RAISE the confirm, so the shell
@@ -662,7 +662,7 @@ console.log('\n7. after a restart');
     await toSpace(1);
     const before = await shape();
     check('PRE-STATE: space 1 shows a files tab, a busy shell, and a pane',
-      before.strip === 2 && before.panes === 1 && before.active === 1 && before.space === 'Space' && ran,
+      before.strip === 2 && before.panes === 1 && before.active === 1 && before.space === 'スペース' && ran,
       `${JSON.stringify(before)} child=${ran}`);
 
     await closeX(win, 1);
@@ -682,7 +682,7 @@ console.log('\n7. after a restart');
     check('BACK IN THE ORIGIN SPACE: the surviving tab is on screen, not a blank window body',
       back.panes === 1 && back.active === 1, JSON.stringify(back));
     check('…and the confirm still closed the tab it was asked about',
-      back.strip === 1 && back.space === 'Space', JSON.stringify(back));
+      back.strip === 1 && back.space === 'スペース', JSON.stringify(back));
   }
 
   // -------------------------------------------------------------------------
@@ -698,10 +698,10 @@ console.log('\n7. after a restart');
     await toSpace(2);
     await win.click('.tab.add');
     await win.waitForTimeout(700);
-    await tabMenu(win, 0, 'Open Terminal');
+    await tabMenu(win, 0, 'ターミナルを開く');
     await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 20_000 }).catch(() => {});
     await win.waitForTimeout(3000);   // let PowerShell reach its prompt
-    await tabMenu(win, 0, 'Pin tab');
+    await tabMenu(win, 0, 'タブをピン留め');
     const pre = await shape();
     check('PRE-STATE: «Two» holds 2 tabs, one pinned and one a shell at an idle prompt',
       pre.space === 'Two' && pre.strip === 2
@@ -713,13 +713,13 @@ console.log('\n7. after a restart');
     // so a fix that lived at the close call site instead of in closeRisk would
     // leave this sentence calling an idle prompt "a live terminal".
     await openSpaceMenu(win);
-    await softClick(win.locator('.spacemenu-item', { hasText: /^Delete$/ }));
+    await softClick(win.locator('.spacemenu-item', { hasText: /^削除$/ }));
     await settleModal(win);
     const idle = await modalText(win);
     check('the delete confirm does NOT call an idle shell live work (KAN-100)',
-      /^Delete «Two» and close its 2 tabs\? 1 is pinned/.test(idle), idle);
+      /^«Two» を削除し、その 2 個のタブを閉じますか\? 1 個がピン留めされています/.test(idle), idle);
     check('…while still admitting it will close the pinned tab',
-      /1 is pinned — deleting the space closes it anyway\./.test(idle), idle);
+      /1 個がピン留めされています — スペースを削除すると、それらも閉じられます。/.test(idle), idle);
 
     // POSITIVE CONTROL. Without this, "no live clause" is equally satisfied by a
     // sentence that lost the ability to say it at all. Same space, same tabs —
@@ -729,20 +729,20 @@ console.log('\n7. after a restart');
     await win.waitForTimeout(400);
     const ran = await startSilentChild(win, `${BEAT}.s9`);
     await openSpaceMenu(win);
-    await softClick(win.locator('.spacemenu-item', { hasText: /^Delete$/ }));
+    await softClick(win.locator('.spacemenu-item', { hasText: /^削除$/ }));
     await settleModal(win);
     const busy = await modalText(win);
     check('POSITIVE CONTROL: with a silent child running, the live clause comes back',
-      ran && /^Delete «Two» and close its 2 tabs\? 1 is a live terminal, and that work is not saved anywhere\./
+      ran && /^«Two» を削除し、その 2 個のタブを閉じますか\? 1 個はターミナルが動作中で、その作業はどこにも保存されません。/
         .test(busy), `child=${ran} ${busy}`);
     check('…and the pinned clause is still there alongside it',
-      /1 is pinned — deleting the space closes it anyway\./.test(busy), busy);
+      /1 個がピン留めされています — スペースを削除すると、それらも閉じられます。/.test(busy), busy);
 
     await clickDanger(win);
     await win.waitForTimeout(800);
     const after = await shape();
     check('and it does: the pinned tab went with the space (the decision, asserted)',
-      after.space === 'Space' && (await win.locator('.tab.pinned').count()) === 0,
+      after.space === 'スペース' && (await win.locator('.tab.pinned').count()) === 0,
       `${JSON.stringify(after)} pinned=${await win.locator('.tab.pinned').count()}`);
   }
 

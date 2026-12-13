@@ -92,7 +92,7 @@ const LONG_TITLE = 'This Is A Deliberately Very Long Folder Name For Truncation 
   const tab1 = win.locator('.tab:not(.add)').nth(0);
   await tab1.click({ button: 'right' });
   await win.waitForTimeout(200);
-  await win.locator('.ctx-item', { hasText: 'Rename' }).click();
+  await win.locator('.ctx-item', { hasText: '名前の変更' }).click();
   await win.waitForTimeout(150);
   await win.locator('.tab-rename').fill(LONG_TITLE);
   await win.keyboard.press('Enter');
@@ -170,7 +170,7 @@ const LONG_TITLE = 'This Is A Deliberately Very Long Folder Name For Truncation 
   const FITS_TITLE = 'Fits Under Ceiling';
   await win.locator('.tab:not(.add)').nth(0).click({ button: 'right' });
   await win.waitForTimeout(200);
-  await win.locator('.ctx-item', { hasText: 'Rename' }).click();
+  await win.locator('.ctx-item', { hasText: '名前の変更' }).click();
   await win.waitForTimeout(150);
   await win.locator('.tab-rename').fill(FITS_TITLE);
   await win.keyboard.press('Enter');
@@ -202,7 +202,7 @@ const LONG_TITLE = 'This Is A Deliberately Very Long Folder Name For Truncation 
   const tab1 = win.locator('.tab:not(.add)').nth(0);
   await tab1.click({ button: 'right' });
   await win.waitForTimeout(200);
-  await win.locator('.ctx-item', { hasText: 'Rename' }).click();
+  await win.locator('.ctx-item', { hasText: '名前の変更' }).click();
   await win.waitForTimeout(150);
   await win.locator('.tab-rename').fill(LONG_TITLE);
   await win.keyboard.press('Enter');

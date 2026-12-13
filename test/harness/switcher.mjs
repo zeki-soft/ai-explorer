@@ -82,7 +82,7 @@ const PROFILE = path.join(os.tmpdir(), `claude-explorer-switcher-${process.pid}`
 fs.rmSync(PROFILE, { recursive: true, force: true });
 
 const VIS = '.pane:not([hidden]) ';
-const clean = (t) => (t ?? '').replace(/[^A-Za-z0-9 _-]/gu, '').replace(/\s+/g, ' ').trim();
+const clean = (t) => (t ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim();
 
 const { app, win, close } = await launchApp({ userDataDir: PROFILE });
 win.on('pageerror', (e) => console.log('  [pageerror]', e.message));
@@ -153,7 +153,7 @@ const openSpaceMenu = async () => {
 };
 async function createSpace(name) {
   await openSpaceMenu();
-  await win.locator('.spacemenu-item', { hasText: 'New empty space' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -178,7 +178,7 @@ async function focusTerm() {
 async function addTerminal() {
   await win.click('.tab.add');
   await win.waitForTimeout(800);
-  await tabMenu(0, 'Open Terminal');
+  await tabMenu(0, 'ターミナルを開く');
   await win.waitForSelector(`${VIS}.xterm`, { timeout: 20_000 });
   await win.waitForTimeout(1200);
 }
@@ -200,7 +200,7 @@ for (const name of ['Beta', 'Gamma', 'Delta']) {
   await createSpace(name);
   await addTerminal();
 }
-await switchSpaceViaMenu('Space');
+await switchSpaceViaMenu('スペース');
 await settle();
 
 // Display order is read from the app's OWN dropdown, never hardcoded: the panel
@@ -230,9 +230,9 @@ console.log('\n0. calibration — both instruments can see a switch at all');
     new Set(rs.map((r) => r.id)).size === 1,
     `${rs.length} resize(s), ${new Set(rs.map((r) => r.id)).size} distinct pty`);
   check('and to the space-name observer, as exactly one departure', GREEN,
-    seq.length === 1 && seq[0] === 'Space', JSON.stringify(seq));
+    seq.length === 1 && seq[0] === 'スペース', JSON.stringify(seq));
 
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await settle();
 }
 
@@ -256,7 +256,7 @@ console.log('\n1. holding the modifier opens a panel; a quick tap never does');
     (await spaceName()) === DISPLAY[1] && (await seqSince(sfrom)).length === 1,
     `${await spaceName()}, departures ${JSON.stringify(await seqSince(sfrom))}`);
 
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await settle();
 
   await win.click('.tabbar');
@@ -276,7 +276,7 @@ console.log('\n1. holding the modifier opens a panel; a quick tap never does');
   check('exactly ONE row is highlighted, and it is the NEXT space, not the current one', RED,
     hl.length === 1 && hl[0] === DISPLAY[1], `${hl.length} highlighted: ${hl.join(' | ')}`);
 
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await settle();
 }
 
@@ -325,7 +325,7 @@ console.log('\n2. THE TICKET: first -> fourth under ONE held modifier is ONE swi
   check('and you do land on the fourth space (the destination, guarding the path checks)', GREEN,
     (await spaceName()) === DISPLAY[3], await spaceName());
 
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await settle();
 }
 
@@ -373,7 +373,7 @@ console.log('\n3. Escape cancels — WITH A TERMINAL FOCUSED, which is the whole
 console.log('\n4. Shift is the direction toggle, not a commit');
 // ===========================================================================
 {
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await win.click('.tabbar');
   await win.waitForTimeout(150);
   await settle();
@@ -407,7 +407,7 @@ console.log('\n4. Shift is the direction toggle, not a commit');
     seq.length === 0 && (await spaceName()) === DISPLAY[0],
     `departures ${JSON.stringify(seq)}, on "${await spaceName()}"`);
 
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await settle();
 }
 
@@ -436,7 +436,7 @@ console.log('\n5. losing the window commits — the OS eats the keyup when you A
   check('and the late keyup that follows does not switch again', GREEN,
     (await spaceName()) === DISPLAY[1], await spaceName());
 
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await settle();
 }
 
@@ -487,7 +487,7 @@ console.log('\n6. a pointerdown commits, and does NOT also act on what it hit');
 console.log('\n7. regression guards — what already worked must keep working');
 // ===========================================================================
 {
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   // `.last()`, never a literal index: the default space already owned a files
   // tab before setup added one, so the terminal is the THIRD tab here and the
   // second everywhere else. A hardcoded 1 clicked a files tab and the whole
@@ -534,7 +534,7 @@ console.log('\n8. OVERSHOOT THEN REVERSE — a bare Shift keydown must not end t
 // instead of one back from your overshoot.
 // ===========================================================================
 {
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await win.click('.tabbar');
   await win.waitForTimeout(150);
   await settle();
@@ -584,7 +584,7 @@ console.log('\n9. a RIGHT-press commits WITHOUT arming a click-eater');
 // swallows the user's next legitimate LEFT click instead.
 // ===========================================================================
 {
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await win.locator('.tab:not(.add)').nth(0).click();     // the files tab
   await win.waitForTimeout(500);
   const entries = await win.locator(`${VIS}.entry`).count();
@@ -650,7 +650,7 @@ console.log('\n10. the 70vh cap — the highlight stays visible when the list ov
   const need = await win.evaluate(() => Math.ceil((0.7 * window.innerHeight) / 31.4) + 4);
   console.log(`  growing the list to ${need} spaces to overflow a ${await win.evaluate(() => window.innerHeight)}px viewport`);
   for (let i = DISPLAY.length; i < need; i++) await createSpace(`S${i}`);
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await win.click('.tabbar');
   await win.waitForTimeout(150);
   await settle();

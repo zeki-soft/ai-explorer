@@ -218,10 +218,10 @@ describe('findSpaceBindingConflict (KAN-83 acceptance #5: refuse a duplicate)', 
 
 describe('knownAppShortcut (KAN-83 acceptance: warn, do not block)', () => {
   it('names Ctrl+Shift+G as the grid picker', () => {
-    expect(knownAppShortcut({ mods: { ctrl: true, shift: true }, key: 'g' })).toMatch(/grid picker/)
+    expect(knownAppShortcut({ mods: { ctrl: true, shift: true }, key: 'g' })).toMatch(/分割グリッド/)
   })
   it('names Ctrl+F as Search, case-insensitively', () => {
-    expect(knownAppShortcut({ mods: { ctrl: true }, key: 'F' })).toMatch(/Search/)
+    expect(knownAppShortcut({ mods: { ctrl: true }, key: 'F' })).toMatch(/検索/)
   })
   it('is null for a chord that collides with nothing the app already owns', () => {
     expect(knownAppShortcut({ mods: { ctrl: true, alt: true }, key: 'q' })).toBeNull()
