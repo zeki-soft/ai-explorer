@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { join, delimiter, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { isWindows } from '../shared/pathutil'
+import { CodexSessionWatcher, hasRollout } from './codex'
 
 type Handle = {
   proc: pty.IPty
@@ -15,7 +16,7 @@ type Handle = {
 }
 
 /** KAN-90 Windows の node-pty は PATH を検索しないため既知の場所も含めて解決する。 */
-function resolveClaude(): string {
+function resolveCli(command: string): string {
   const exts = isWindows ? ['.exe', '.cmd', '.bat', ''] : ['']
   const dirs = (process.env.PATH || '').split(delimiter)
   dirs.push(join(homedir(), '.local', 'bin')) // Claude Code の標準インストール先
@@ -24,14 +25,40 @@ function resolveClaude(): string {
   for (const dir of dirs) {
     if (!dir) continue
     for (const ext of exts) {
-      const full = join(dir, `claude${ext}`)
+      const full = join(dir, `${command}${ext}`)
       if (existsSync(full)) return full
     }
   }
-  return 'claude' // 見つからなければ元の起動エラーを返す。
+  return command // 見つからなければ元の起動エラーを返す。
 }
 
-const CLAUDE = resolveClaude()
+const CLAUDE = resolveCli('claude')
+const CODEX = resolveCli('codex')
+
+/** #13 親の Codex が設定した実行状態を子に継承させない。 */
+const INHERITED_CODEX_VARS = [
+  'CODEX_THREAD_ID',
+  'CODEX_SANDBOX',
+  'CODEX_SANDBOX_NETWORK_DISABLED',
+  'CODEX_INTERNAL_ORIGINATOR_OVERRIDE',
+]
+
+/** KAN-90 cmd と bat はコマンドプロセッサーを介して実行する。 */
+function cliCommand(cli: string, args: string[]): { file: string; args: string[] | string } {
+  return /\.(cmd|bat)$/i.test(cli)
+    ? { file: process.env.COMSPEC || 'cmd.exe', args: batchCommandLine(cli, args) }
+    : { file: cli, args }
+}
+
+/** 親が非対話端末でも、実際に描画する xterm.js の色数を伝える。 */
+function agentEnv(): Record<string, string> {
+  const env = launchEnv()
+  delete env.NO_COLOR
+  delete env.FORCE_COLOR
+  env.TERM = 'xterm-256color'
+  env.COLORTERM = 'truecolor'
+  return env
+}
 
 /** KAN-90 通常の端末で起動するシェル。環境ごとに既定値を選ぶ。 */
 function shellCommand(): { file: string; args: string[] } {
@@ -166,21 +193,27 @@ export class PtyManager {
   private handles = new Map<string, Handle>()
   /** KAN-73 Claude のセッション ID と端末 ID を対応付け、終了した端末には通知しない。 */
   private sessions = new Map<string, string>()
+  /** #13 Codex の会話 ID は起動後に分かるため、分かった時点で通知する。 */
+  private onCodexSession: (ptyId: string, sessionId: string) => void = () => {}
+  private codexWatcher = new CodexSessionWatcher((id, sessionId) => this.onCodexSession(id, sessionId))
 
   spawn(
     opts: {
       path: string; resumeId?: string; shell?: boolean; sessionId?: string
+      /** #13 Claude の代わりに Codex を起動する。 */
+      codex?: boolean
       /** KAN-41 エージェントから要求された起動であることを記録し、再帰起動を防ぐ。 */
       agentSpawned?: boolean
     },
     onData: (id: string, d: string) => void,
     onExit: (id: string, code: number) => void,
+    onCodexSession?: (ptyId: string, sessionId: string) => void,
   ): string {
     // シェルの分岐より前に引数を検証する。
     for (const key of ['resumeId', 'sessionId'] as const) {
       const v = opts[key]
       if (v !== undefined && !SESSION_ID.test(v))
-        throw new PtyArgError(`pty: ${key} is not a Claude session id`)
+        throw new PtyArgError(`pty: ${key} is not a session id`)
     }
 
     const id = randomUUID()
@@ -206,6 +239,11 @@ export class PtyManager {
       return id
     }
 
+    if (opts.codex) {
+      if (onCodexSession) this.onCodexSession = onCodexSession
+      return this.spawnCodex(id, opts.path, opts.resumeId, onData, onExit)
+    }
+
     // resumeId は会話の再開用、sessionId は新規作成時に指定する ID。
     const claudeArgs = opts.resumeId
       ? ['--resume', opts.resumeId]
@@ -218,17 +256,8 @@ export class PtyManager {
       claudeArgs.push('--mcp-config', agentControl.configPath)
       claudeArgs.push('--settings', agentControl.settingsPath)
     } else if (opts.agentSpawned) claudeArgs.push('--strict-mcp-config')
-    // KAN-90 cmd と bat はコマンドプロセッサーを介して実行する。
-    const isBatch = /\.(cmd|bat)$/i.test(CLAUDE)
-    const file = isBatch ? process.env.COMSPEC || 'cmd.exe' : CLAUDE
-    const args = isBatch ? batchCommandLine(CLAUDE, claudeArgs) : claudeArgs
-
-    // 親が非対話端末でも、Claude が実際に描画する xterm.js の色数を伝える。
-    const env = launchEnv()
-    delete env.NO_COLOR
-    delete env.FORCE_COLOR
-    env.TERM = 'xterm-256color'
-    env.COLORTERM = 'truecolor'
+    const { file, args } = cliCommand(CLAUDE, claudeArgs)
+    const env = agentEnv()
 
     let proc: pty.IPty
     try {
@@ -267,7 +296,37 @@ export class PtyManager {
     return id
   }
 
+  private spawnCodex(
+    id: string, path: string, resumeId: string | undefined,
+    onData: (id: string, d: string) => void,
+    onExit: (id: string, code: number) => void,
+  ): string {
+    // 会話が削除されていた場合は、エラーにせず新しい会話を始める。
+    const resume = resumeId && hasRollout(resumeId) ? resumeId : undefined
+    const { file, args } = cliCommand(CODEX, resume ? ['resume', resume] : [])
+    const env = agentEnv()
+    for (const k of INHERITED_CODEX_VARS) delete env[k]
+
+    let proc: pty.IPty
+    try {
+      proc = pty.spawn(file, args, { name: env.TERM, cwd: path, cols: 80, rows: 24, env })
+    } catch (err) {
+      const msg = `\r\n\x1b[31mFailed to launch Codex: ${(err as Error).message}\x1b[0m\r\nTried: ${CODEX}\r\n`
+      queueMicrotask(() => { onData(id, msg); onExit(id, 1) })
+      return id
+    }
+    proc.onData((d) => onData(id, d))
+    proc.onExit(({ exitCode }) => {
+      onExit(id, exitCode)
+      this.forget(id)
+    })
+    this.handles.set(id, { proc })
+    if (!resume) this.codexWatcher.add(id, path)
+    return id
+  }
+
   private forget(id: string) {
+    this.codexWatcher.remove(id)
     const session = this.handles.get(id)?.sessionId
     if (session && this.sessions.get(session) === id) this.sessions.delete(session)
     this.handles.delete(id)

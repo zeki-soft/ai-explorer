@@ -20,7 +20,7 @@
 
 ## クイックスタート
 
-[Claude Code](https://claude.com/claude-code) が `PATH` 上にある必要があります。AI Explorer はインストール済みの `claude` CLI を起動するもので、CLI は同梱していません。
+[Claude Code](https://claude.com/claude-code) が `PATH` 上にある必要があります。AI Explorer はインストール済みの `claude` CLI を起動するもので、CLI は同梱していません。Codex で開くには、同じように `codex` CLI が `PATH` 上に必要です。
 
 **方法 A — インストーラー**
 1. [Releases ページ](https://github.com/zeki-soft/ai-explorer/releases)から最新の `AI Explorer Setup x.y.z.exe` をダウンロードします。
@@ -52,7 +52,7 @@ AI Explorer はこの手間をなくします。エクスプローラーと同�
 
 **Claude があなたを必要としているときに知らせます。** 各セッションは、作業中、許可待ち、完了といった実際の状態を報告します。ターミナル出力からの推測ではなく、Claude Code 自身のフックから読み取った情報です。別のスペースで止まっているセッションは、そのタブ、スペース、スペースメニューに印が付くため、気付かれないまま放置されることがありません。印は常に表示されます。通知音(既定はオフ)とデスクトップ通知(初回起動時に確認)は、必要に応じて有効にできます。
 
-**どのフォルダーからもワンクリック。** すべてのフォルダーの行にある矢印で、そこに Claude Code を開きます。コマンドライン(`claude-explorer --open <path>`)や、Windows エクスプローラーの右クリックメニューからも起動できます。
+**どのフォルダーからもワンクリック。** すべてのフォルダーの行にあるボタンで、そこに Claude Code (`Cl`) か Codex (`Cx`) を開きます。Codex のタブも再起動後に会話を再開しますが、作業状態の表示と通知は Claude のタブだけです。コマンドライン(`claude-explorer --open <path>`)や、Windows エクスプローラーの右クリックメニューからも起動できます。
 
 **最近使った項目。** 最近使ったフォルダー**と**再開できる Claude セッションを、`~/.claude/projects` から直接読み込んで表示します。セッション ID を覚えたりターミナルを操作したりせずに、以前の会話を再開できます。
 

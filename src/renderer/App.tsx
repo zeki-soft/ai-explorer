@@ -108,7 +108,7 @@ export function App() {
   // KAN-73 Claude の状態は一か所で共有する。フックから報告されない場合もある。
   const claudeState = useClaudeState();
   useEffect(() => window.api.onClaudeSession((ptyId, sessionId) => {
-    setTabs(ts => ts.map(t => t.ptyId === ptyId && t.terminalKind === 'claude' ? { ...t, sessionId } : t));
+    setTabs(ts => ts.map(t => t.ptyId === ptyId && t.terminalKind !== 'shell' ? { ...t, sessionId } : t));
   }), []);
   // KAN-78 入力待ちの通知に使うウィンドウのフォーカス状態。
   const [focused, setFocused] = useState(() => document.hasFocus());
@@ -330,6 +330,8 @@ export function App() {
   // 復元した端末を起動し、可能な場合は既存の会話を再開する。
   const spawnFor = async (t: Tab): Promise<string> => {
     if (t.terminalKind === 'shell') return window.api.ptySpawn({ path: t.cwd, shell: true });
+    // #13 再開できる会話があるかは起動側で確かめる。
+    if (t.terminalKind === 'codex') return window.api.ptySpawn({ path: t.cwd, codex: true, resumeId: t.sessionId });
     const known = t.sessionId
       ? (await window.api.sessionsList(t.cwd)).some((s) => s.id === t.sessionId)
       : false;
@@ -619,6 +621,15 @@ export function App() {
     const { ptyId, sessionId } = await claudeSpawn(cwd, resumeId);
     update(id, {
       view: 'terminal', cwd, ptyId, terminalKind: 'claude', sessionId, title: basename(cwd),
+    });
+  };
+
+  // #13 Codex も Claude と同じく、フォルダー表示をその場で端末に切り替える。
+  const openCodex = async (id: string, cwd: string) => {
+    await window.api.recentsAdd(cwd);
+    const ptyId = await window.api.ptySpawn({ path: cwd, codex: true });
+    update(id, {
+      view: 'terminal', cwd, ptyId, terminalKind: 'codex', sessionId: undefined, title: basename(cwd),
     });
   };
 
@@ -1408,6 +1419,7 @@ export function App() {
                   update(t.id, { cwd: p, ...(t.renamed ? {} : { title: basename(p) }) })
                 }
                 onOpenClaude={(p) => openClaude(t.id, p)}
+                onOpenCodex={(p) => openCodex(t.id, p)}
                 onOpenExternal={(p) => window.api.externalOpen(p)}
                 onOpenFile={(p, m) => openViewerTab(p, m, t.id)}
               />

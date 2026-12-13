@@ -116,6 +116,8 @@ export interface Api {
     path: string; resumeId?: string; shell?: boolean; sessionId?: string
     /** KAN-41 エージェントから起動した記録を再起動後も残し、再帰起動を防ぐ。 */
     agentSpawned?: boolean
+    /** #13 Claude の代わりに Codex を起動する。 */
+    codex?: boolean
   }): Promise<string> // 端末 ID を返す。
   ptyWrite(ptyId: string, data: string): void
   ptyResize(ptyId: string, cols: number, rows: number): void

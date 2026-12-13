@@ -1,10 +1,10 @@
 /** スペースメニューの判定処理を表示から分離する。 */
 
-import type { ClaudeState } from '../shared/types'
+import type { ClaudeState, TerminalKind } from '../shared/types'
 import { formatMods, type Mods } from './keys'
 
 /** 入力待ち判定に必要な最小限のタブ情報。 */
-export type ClaudeMember = { terminalKind?: 'claude' | 'shell'; ptyId?: string }
+export type ClaudeMember = { terminalKind?: TerminalKind; ptyId?: string }
 
 /** KAN-76 所属タブのどれかが入力待ちかを判定する。 */
 export function spaceNeedsInput(
