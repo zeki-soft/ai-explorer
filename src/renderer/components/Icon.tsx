@@ -21,6 +21,12 @@ const paths = {
   music: 'M8 14V5l9-2v9M8 14a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0Zm9-2a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0Z',
   videos: 'M2 4h16v12H2zM8 7l5 3-5 3z',
   drive: 'M2 11h16v5H2zM2 11l3-7h10l3 7m-4 2.5h1',
+  usb: 'M7 2h6v5H7zM5 7h10v9q0 2-2 2H7q-2 0-2-2ZM8.5 4.5h.1m2.8 0h.1',
+  netdrive: 'M2 3h16v6H2zm8 6v5m-8 2h6m4 0h6M8 14h4v4H8z',
+  disc: 'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-6 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  pc: 'M3 4h14v9H3zM1 16h18',
+  network: 'M7 2h6v5H7zM2 13h6v5H2zm10 0h6v5h-6zM10 7v3m-5 3v-3h10v3',
+  linux: 'M6.5 16C4 16 4 13 5.5 11S7 8 7 5.5 8 2 10 2s3 1 3 3.5.5 3.5 1.5 5.5S16 16 13.5 16M6 17.5h8M8.5 6h.1m2.8 0h.1M8.5 8.5l1.5 1 1.5-1',
 }
 
 export type IconName = keyof typeof paths | 'folder' | 'file'

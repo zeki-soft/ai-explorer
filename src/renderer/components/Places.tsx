@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { crumbs } from '../../shared/pathutil'
 import type { RecentFolder } from '../../shared/types'
 import { Icon, type IconName } from './Icon'
+import { NavTree } from './NavTree'
 
 const shortcuts: [IconName, string][] = [
   ['home', 'ホーム'], ['desktop', 'デスクトップ'], ['downloads', 'ダウンロード'],
@@ -15,8 +15,6 @@ export function Places({ dir, onNavigate }: { dir: string; onNavigate(path: stri
     void window.api.fsPlaces().then(setPlaces)
     void window.api.recentsList().then(setRecent)
   }, [])
-  const segments = crumbs(dir)
-  const root = segments[/^[\\/]{2}/.test(dir) ? 1 : 0]?.path
   const link = (path: string, label: string, icon: IconName) => (
     <button key={icon + path} title={path} aria-current={dir === path ? 'location' : undefined}
       onClick={() => onNavigate(path)}>
@@ -30,11 +28,12 @@ export function Places({ dir, onNavigate }: { dir: string; onNavigate(path: stri
         const path = places[icon === 'file' ? 'documents' : icon]
         return path && link(path, label, icon)
       })}
-      {root && <><hr />{link(root, root, 'drive')}</>}
       {recent.length > 0 && <>
         <hr /><h2>最近使ったフォルダー</h2>
         {recent.slice(0, 8).map(r => link(r.path, r.name || r.path, 'folder'))}
       </>}
+      <hr />
+      <NavTree dir={dir} onNavigate={onNavigate} />
     </nav>
   )
 }

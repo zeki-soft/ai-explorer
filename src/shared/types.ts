@@ -250,3 +250,18 @@ export interface SpawnConfirmRequest {
   path: string
   expiresAt: number
 }
+
+// #12 ナビゲーションに出すドライブとフォルダー。
+export type DriveKind = 'fixed' | 'removable' | 'network' | 'cdrom'
+
+export interface DriveInfo {
+  root: string // 例: C:\
+  label: string // ボリューム名。無ければ空。
+  kind: DriveKind
+  remote?: string // ネットワークドライブの接続先 (\\server\share)。
+}
+
+export interface NavFolder {
+  name: string
+  path: string
+}

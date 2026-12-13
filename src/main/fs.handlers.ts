@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises'
 import { CH } from '../shared/ipc'
 import { listDir } from './fs'
 import { sameVolume } from './volume'
+import { listDistros, listDrives, listShares, listSubdirs } from './drives'
 
 export function registerFsHandlers(): void {
   ipcMain.handle(CH.fsList, (_e, path: string) => listDir(path))
@@ -13,6 +14,10 @@ export function registerFsHandlers(): void {
     }
     return places
   })
+  ipcMain.handle(CH.navDrives, () => listDrives())
+  ipcMain.handle(CH.navDistros, () => listDistros())
+  ipcMain.handle(CH.navShares, (_e, server: string) => typeof server === 'string' ? listShares(server) : [])
+  ipcMain.handle(CH.navSubdirs, (_e, path: string) => typeof path === 'string' && path ? listSubdirs(path) : [])
   ipcMain.handle(CH.fsHome, () => app.getPath('home'))
   // KAN-24 アドレスバー用。存在しないパスも到達できないパスも false とする。
   ipcMain.handle(CH.fsExists, async (_e, path: string) => {
