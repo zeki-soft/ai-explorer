@@ -6,6 +6,12 @@ import { winBasename } from '../shared/pathutil'
 /** 言語 ID ごとに文法を個別に読み込む。 */
 const LANGS = {
   tsx: () => import('@shikijs/langs/tsx'),
+  python: () => import('@shikijs/langs/python'),
+  sql: () => import('@shikijs/langs/sql'),
+  rust: () => import('@shikijs/langs/rust'),
+  go: () => import('@shikijs/langs/go'),
+  java: () => import('@shikijs/langs/java'),
+  diff: () => import('@shikijs/langs/diff'),
   javascript: () => import('@shikijs/langs/javascript'),
   json: () => import('@shikijs/langs/json'),
   css: () => import('@shikijs/langs/css'),
@@ -21,7 +27,9 @@ export type Lang = keyof typeof LANGS
 
 /** 拡張子と対応文法の一覧。 */
 const BY_EXT: Record<string, Lang> = {
-  ts: 'tsx', tsx: 'tsx', mts: 'tsx', cts: 'tsx',
+  ts: 'tsx', tsx: 'tsx', mts: 'tsx', cts: 'tsx', typescript: 'tsx',
+  py: 'python', python: 'python', sql: 'sql', rust: 'rust', rs: 'rust', go: 'go', java: 'java', diff: 'diff',
+  shell: 'shellscript', shellscript: 'shellscript', powershell: 'powershell',
   js: 'javascript', jsx: 'javascript', mjs: 'javascript', cjs: 'javascript',
   json: 'json', jsonc: 'json',
   css: 'css',
@@ -36,7 +44,8 @@ const BY_EXT: Record<string, Lang> = {
 /** 親フォルダーを除いた名前で言語を決め、未対応なら null を返す。 */
 export function langForPath(path: string): Lang | null {
   const ext = /\.([^.]+)$/.exec(winBasename(path))?.[1]
-  return (ext && BY_EXT[ext.toLowerCase()]) || null
+  const key = ext?.toLowerCase()
+  return key && Object.hasOwn(BY_EXT, key) ? BY_EXT[key] : null
 }
 
 /** 大きな入力で描画を止めないよう強調対象を制限する。 */
