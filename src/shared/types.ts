@@ -1,3 +1,5 @@
+import type { ColumnWidths } from './columns'
+
 export interface DirEntry {
   name: string
   path: string // 絶対パス
@@ -65,6 +67,8 @@ export interface Settings {
   notifyDesktop: boolean
   /** KAN-80 入力待ちになったタブへの自動切り替え。既定は無効。 */
   autoSwitchOnInput: boolean
+  /** #9 利用者が調整したファイル一覧の列幅。未調整の間はキー自体を省略する。 */
+  columnWidths?: ColumnWidths
   /** KAN-79 初回案内に未回答の間はキー自体を省略する。 */
   notifSetupSeen?: true
 }

@@ -188,16 +188,24 @@ svg { flex: none; pointer-events: none; }
 .places h2 { margin: 12px 12px 6px; font-weight: 500; font-size: 12px; color: var(--ink-soft); }
 .details {
   flex-direction: column; padding: 0 8px;
-  --columns: minmax(0, 1fr) 152px min(18%, 170px) 96px;
+  /* #9 利用者が幅を変えた列は --col-* が指定される。 */
+  --columns: var(--col-name, minmax(0, 1fr)) var(--col-modified, 152px) var(--col-type, min(18%, 170px)) var(--col-size, 96px);
 }
 .columns, .entry { display: grid; grid-template-columns: var(--columns); align-items: center; min-height: 30px; }
-.columns { color: var(--ink-soft); margin: 4px 0; }
+/* #9 一覧の横スクロールに追従する。両方で縦スクロールバーの幅を確保し、列がずれないようにする。 */
+.columns { color: var(--ink-soft); margin: 4px 0; flex: none; overflow: hidden; }
+.columns, .entries { scrollbar-gutter: stable; scrollbar-width: thin; }
+/* 狭いペインで列を隠す指定に負けないよう、詳細度は上げない。 */
+.col { display: flex; position: relative; min-width: 0; }
+.col-resizer { position: absolute; top: 0; bottom: 0; right: -4px; width: 9px; z-index: 1; cursor: col-resize; touch-action: none; }
+.columns .col:last-child .col-resizer { right: 0; }
+.sized .entry { width: max-content; min-width: 100%; }
 .columns button {
-  min-width: 0; padding: 0 12px; text-align: left; color: inherit; line-height: 24px;
+  width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; padding: 0 12px; text-align: left; color: inherit; line-height: 24px;
   border: none; border-right: 1px solid var(--line); background: transparent; cursor: pointer;
 }
 .columns button:hover { background: var(--hover); }
-.columns button.size { text-align: right; }
+.columns .size button { text-align: right; }
 .columns button svg { margin-left: 5px; vertical-align: middle; }
 .columns .ascending svg { transform: rotate(180deg); }
 .entries { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 0; }
@@ -220,19 +228,19 @@ svg { flex: none; pointer-events: none; }
   .places { display: none; }
 }
 @container (max-width: 650px) {
-  .details { --columns: minmax(0, 1fr) 150px 90px; }
+  .details { --columns: var(--col-name, minmax(0, 1fr)) var(--col-modified, 150px) var(--col-size, 90px); }
   .file-type, .commands button span { display: none; }
   .search-overlay { top: 4px; right: 4px; }
   .navbar, .commands { gap: 1px; padding: 4px; }
 }
 @container (max-width: 470px) {
-  .details { --columns: minmax(0, 1fr) 90px; }
+  .details { --columns: var(--col-name, minmax(0, 1fr)) var(--col-size, 90px); }
   .modified, .search-trigger span, .address > svg { display: none; }
   .search-trigger { flex: none; padding: 0 6px; }
   .commands i { margin: 0 2px; }
 }
 @container (max-width: 340px) {
-  .details { --columns: minmax(0, 1fr); }
+  .details { --columns: var(--col-name, minmax(0, 1fr)); }
   .size, .commands, .nav-btn:nth-child(2), .nav-btn:nth-child(3) { display: none; }
   .address, .address-input { margin: 0; padding: 0 2px; }
   .breadcrumb { max-width: 100%; }

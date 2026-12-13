@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import {
   AGENT_FREE_SESSION_CHOICES, DEFAULT_AGENT_FREE_SESSIONS, type Settings,
 } from '../shared/types'
+import { normalizeColumnWidths } from '../shared/columns'
 
 const DEFAULTS: Settings = {
   ideCommand: 'code',
@@ -31,14 +32,15 @@ function normalize(s: Settings): Settings {
   const notifySound = bool(s.notifySound, DEFAULTS.notifySound)
   const notifyDesktop = bool(s.notifyDesktop, DEFAULTS.notifyDesktop)
   const autoSwitchOnInput = bool(s.autoSwitchOnInput, DEFAULTS.autoSwitchOnInput)
+  const columnWidths = normalizeColumnWidths(s.columnWidths)
   // ショートカットの内容が変わらない場合は不要な更新を避ける。
   return (
     n === s.agentFreeSessions && spaceKeybinds === s.spaceKeybinds &&
     notifySound === s.notifySound && notifyDesktop === s.notifyDesktop &&
-    autoSwitchOnInput === s.autoSwitchOnInput
+    autoSwitchOnInput === s.autoSwitchOnInput && s.columnWidths === undefined
   )
     ? s
-    : { ...s, agentFreeSessions: n, spaceKeybinds, notifySound, notifyDesktop, autoSwitchOnInput }
+    : { ...s, agentFreeSessions: n, spaceKeybinds, notifySound, notifyDesktop, autoSwitchOnInput, columnWidths }
 }
 
 type ModsLike = { ctrl?: boolean; shift?: boolean; alt?: boolean; meta?: boolean }

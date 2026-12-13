@@ -17,6 +17,9 @@ import { StatusBar } from './StatusBar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ContextMenu, type MenuItem } from './ContextMenu';
 import { SearchOverlay } from './SearchOverlay';
+import { ColumnHeader, type SortKey } from './ColumnHeader';
+import { useColumnWidths } from '../columns';
+import { columnVars } from '../../shared/columns';
 import { clipStillOnOs, cutPathSet } from '../clipsync';
 
 /** 確認後の再試行では入力された語を渡して同じコマンドを作り直す。 */
@@ -45,8 +48,6 @@ const MARK: Record<GutterMark, [glyph: string, title: string]> = {
 const dateFormat = new Intl.DateTimeFormat('ja-JP', {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
 });
-
-type SortKey = 'name' | 'modifiedMs' | 'type' | 'size';
 
 /** #8 Enter で一度に開くファイルの上限。 */
 const MAX_OPEN_AT_ONCE = 15;
@@ -103,6 +104,8 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
 
   // KAN-25 スクロール位置は一覧要素ではなくタブごとに復元する。
   const listRef = useRef<HTMLUListElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const columnWidths = useColumnWidths();
   const scrollKey = `${tabId}\0${dir}`;
   useEffect(() => {
     const el = listRef.current;
@@ -122,20 +125,11 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     return visible.sort((a, b) => compareEntries(a, b, sort.key, sort.descending));
   }, [entries, mode, sort]);
 
-  const column = (key: SortKey, label: string, className = '') => {
-    const active = sort.key === key;
-    return (
-      <button className={className + (active && !sort.descending ? ' ascending' : '')}
-        aria-label={active ? label + (sort.descending ? '、降順' : '、昇順') : label}
-        onClick={() => {
-          // 選択は行番号で保持するため、並べ替え後に別のファイルへ操作が及ばないよう解除する。
-          setSelection(emptySelection());
-          setSort({ key, descending: active ? !sort.descending : key === 'modifiedMs' });
-          if (listRef.current) listRef.current.scrollTop = 0;
-        }}>
-        {label}{active && <Icon name="down" size={12} />}
-      </button>
-    );
+  const changeSort = (key: SortKey) => {
+    // 選択は行番号で保持するため、並べ替え後に別のファイルへ操作が及ばないよう解除する。
+    setSelection(emptySelection());
+    setSort({ key, descending: sort.key === key ? !sort.descending : key === 'modifiedMs' });
+    if (listRef.current) listRef.current.scrollTop = 0;
   };
 
   const selectedPaths = useMemo(
@@ -467,7 +461,8 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     if (row) {
       row.scrollIntoView({ block: 'nearest' });
       const r = row.getBoundingClientRect();
-      setMenu({ x: r.left + 24, y: r.bottom, items: buildMenu(shown[lead!], selectedPaths) });
+      // #9 横スクロール中は行の左端が画面外になるため、一覧の左端より左には出さない。
+      setMenu({ x: Math.max(r.left, list.getBoundingClientRect().left) + 24, y: r.bottom, items: buildMenu(shown[lead!], selectedPaths) });
     } else {
       const r = list.getBoundingClientRect();
       setMenu({ x: r.left + 24, y: r.top + 8, items: buildMenu(undefined, []) });
@@ -657,13 +652,8 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
       )}
       <div className="browser-body">
         <Places dir={dir} onNavigate={nav} />
-        <div className="details">
-          <div className="columns">
-            {column('name', '名前')}
-            {column('modifiedMs', '更新日時', 'modified')}
-            {column('type', '種類', 'file-type')}
-            {column('size', 'サイズ', 'size')}
-          </div>
+        <div className={columnWidths ? 'details sized' : 'details'} style={columnVars(columnWidths) as React.CSSProperties}>
+          <ColumnHeader sort={sort} onSort={changeSort} headerRef={headerRef} listRef={listRef} />
           <ul
             ref={listRef}
             // #8 行をクリックしたあとのキー操作が、直前に押したボタンへ届かないよう一覧にフォーカスを移す。
@@ -671,7 +661,10 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
             aria-label="ファイル一覧"
             onMouseDown={(ev) => { if (!isTypingTarget(ev.target)) ev.currentTarget.focus({ preventScroll: true }); }}
             className={['entries', app.drag && dropTarget === dir ? 'dir-drop' : ''].join(' ').trim()}
-            onScroll={(ev) => { if (!loading) scrollOffsets.set(scrollKey, ev.currentTarget.scrollTop); }}
+            onScroll={(ev) => {
+              if (headerRef.current) headerRef.current.scrollLeft = ev.currentTarget.scrollLeft;
+              if (!loading) scrollOffsets.set(scrollKey, ev.currentTarget.scrollTop);
+            }}
             onContextMenu={(ev) => { ev.preventDefault(); setMenu({ x: ev.clientX, y: ev.clientY, items: buildMenu(undefined, []) }); }}
             onDragOver={(ev) => { if (app.drag) { ev.preventDefault(); setDropTarget(dir); } }}
             onDragLeave={(ev) => { if (ev.currentTarget === ev.target) setDropTarget((t) => (t === dir ? null : t)); }}
@@ -735,16 +728,16 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
                     />
                   ) : (
                     <>
-                      <div className="entry-name">
+                      <div className="entry-name" data-col="name">
                         {gutter(e.path)}
                         <span className="entry-label" title={e.isSymlink ? 'ジャンクション / シンボリックリンク' : undefined}>
                           <Icon name={e.isDirectory ? 'folder' : 'file'} />
                           <span>{e.name}{e.isSymlink ? ' ↗' : ''}</span>
                         </span>
                       </div>
-                      <span className="modified">{e.modifiedMs == null ? '' : dateFormat.format(e.modifiedMs)}</span>
-                      <span className="file-type">{fileType(e)}</span>
-                      <span className="size">{e.size == null ? '' : Math.ceil(e.size / 1024).toLocaleString() + ' KB'}</span>
+                      <span className="modified" data-col="modified">{e.modifiedMs == null ? '' : dateFormat.format(e.modifiedMs)}</span>
+                      <span className="file-type" data-col="type">{fileType(e)}</span>
+                      <span className="size" data-col="size">{e.size == null ? '' : Math.ceil(e.size / 1024).toLocaleString() + ' KB'}</span>
                     </>
                   )}
                   {e.isDirectory && !renaming && (
