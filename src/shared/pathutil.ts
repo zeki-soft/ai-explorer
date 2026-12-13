@@ -1,26 +1,6 @@
-// Path helpers shared by main, preload and the renderer.
-//
-// KAN-89: this file and its main-process sibling `main/volume.ts` are the ONLY
-// two places allowed to branch on the platform for path reasons. Every consumer
-// calls the same names on every OS.
-//
-// This file CANNOT import node:path. src/shared is bundled into the renderer,
-// which runs with contextIsolation:true / nodeIntegration:false and therefore
-// has no node builtins at all. The POSIX arms below are transcriptions of
-// path.posix.basename / path.posix.dirname; test/pathutil.test.ts proves they
-// agree with the real ones over a corpus, and that the Windows arms are
-// byte-for-byte what shipped through 0.9.0.
-//
-// The names winBasename / winDirname are historical — this was a Windows-only
-// app through 0.9.0 — and are kept so ten call sites do not churn. Both are
-// cross-platform now.
+// KAN-89 メインとレンダラー共用のパス処理。レンダラーで node:path を使えないため POSIX 処理も実装する。win 接頭辞は互換性のため残す。
 
-/** Windows treats '\' and '/' alike; on POSIX a backslash is an ordinary
- *  character in a filename, so the two cannot share one splitter.
- *
- *  main and preload have node's `process`; the renderer has none at all, so it
- *  reads Chromium's UA. The last resort is Windows — it is the platform with
- *  users, and the only thing a wrong answer changes is whether '\' separates. */
+/** Windows だけが逆斜線も区切りとする。process がなければブラウザー情報から判定する。 */
 function detectWindows(): boolean {
   if (typeof process !== 'undefined' && typeof process.platform === 'string') {
     return process.platform === 'win32'
@@ -31,43 +11,33 @@ function detectWindows(): boolean {
 
 export const isWindows: boolean = detectWindows()
 
-/** Reduces a path to the volume it lives on: "c:" for local paths,
- *  "\\\\server\\share" for UNC. The old implementation used slice(0,1), which
- *  returned "\" for EVERY UNC path — making all network paths compare equal.
- *
- *  WINDOWS SEMANTICS ONLY: POSIX has neither drive letters nor shares, and its
- *  volume identity (st_dev) needs a stat. Use main/volume.ts's sameVolume() /
- *  volumeRootOf() unless you have already established you are on Windows. */
+/** Windows のドライブ名または UNC のサーバーと共有名を比較キーにする。POSIX は volume.ts で判定する。 */
 export function driveKey(p: string): string {
-  const s = p.replace(/^\\\\\?\\/, '') // strip \\?\ long-path prefix
+  const s = p.replace(/^\\\\\?\\/, '') // 長いパスの接頭辞を除く。
   const unc = /^\\\\([^\\]+)\\([^\\]+)/.exec(s)
   if (unc) return `\\\\${unc[1]}\\${unc[2]}`.toLowerCase()
   return s.slice(0, 2).toLowerCase()
 }
 
-/** The Windows arm of sameVolume(). Pure string, no fs, so no stall — which is
- *  why the Windows side of drag-and-drop and trash staging costs nothing. */
+/** Windows ではディスクにアクセスせず文字列だけで比較する。 */
 export function sameDrive(a: string, b: string): boolean {
   return driveKey(a) === driveKey(b)
 }
 
-// path.posix.basename / path.posix.dirname, transcribed (see the header: no
-// node builtins reachable from here). Kept in node's own shape rather than
-// "split on /" because the naive versions disagree with it on '/', '//a' and
-// 'a//b', and test/pathutil.test.ts diffs them against the real thing.
+// 連続する区切りやルートも node:path の POSIX 実装と同じ扱いにする。
 function posixBasename(p: string): string {
   let end = p.length
-  while (end > 0 && p.charCodeAt(end - 1) === 47) end-- // ignore trailing '/'
+  while (end > 0 && p.charCodeAt(end - 1) === 47) end-- // 末尾の区切りを除く。
   return p.slice(p.lastIndexOf('/', end - 1) + 1, end)
 }
 
 function posixDirname(p: string): string {
   let end = p.length
-  while (end > 1 && p.charCodeAt(end - 1) === 47) end-- // ignore trailing '/'
+  while (end > 1 && p.charCodeAt(end - 1) === 47) end-- // 末尾の区切りを除く。
   const i = p.lastIndexOf('/', end - 1)
   if (i < 0) return '.'
   if (i === 0) return '/'
-  if (i === 1 && p.charCodeAt(0) === 47) return '//' // POSIX reserves a leading '//'
+  if (i === 1 && p.charCodeAt(0) === 47) return '//' // POSIX の先頭の二重スラッシュを保持する。
   return p.slice(0, i)
 }
 
@@ -84,15 +54,7 @@ export function winDirname(p: string): string {
   return i <= 0 ? trimmed : trimmed.slice(0, i)
 }
 
-/** The breadcrumb trail for `cwd`: each crumb's label and the path a click on
- *  it opens. Joining the split segments back together — what Breadcrumb did
- *  inline through 0.10.1 — drops the path's ROOT, and every crumb it produced
- *  was then relative: POSIX lost its leading '/' ("Users/me"), a UNC share lost
- *  its '\\' ("server\share"), and a drive crumb became "C:", which is the
- *  process's current directory ON drive C, not C:\ (PR #83 found the POSIX case).
- *
- *  Separator style is read from the path itself, as Breadcrumb always did, so
- *  both arms are testable from one run on either OS. */
+/** パンくずの表示名と移動先を生成する。POSIX のルート、UNC の先頭、ドライブ直下の区切りを落とすと相対パスになる。 */
 export function crumbs(cwd: string): { label: string; path: string }[] {
   const sep = cwd.includes('\\') ? '\\' : '/'
   const parts = cwd.split(/[\\/]/).filter(Boolean)

@@ -1,16 +1,8 @@
+import { Icon } from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DirEntry, FileMode, SearchDone, SearchHit } from '../../shared/types';
 
-/**
- * Explorer-style search: a box pinned to the top-right, results in a panel
- * floating beneath it. The file list behind is never replaced, so closing the
- * overlay puts you back exactly where you were.
- *
- * Two searches share the box:
- *  - as you type -> instant match on the names already loaded for this folder.
- *    No IPC, no ripgrep, nothing to cancel.
- *  - Enter -> recursive ripgrep under this folder, streaming in as it walks.
- */
+/** 一覧を残したまま検索する。入力時は名前を絞り、Enter で配下を再帰検索する。 */
 export function SearchOverlay({
   dir, entries, mode, onOpen, onClose,
 }: {
@@ -31,7 +23,7 @@ export function SearchOverlay({
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
-  // Instant, local, no round trip: the names for this folder are already here.
+  // 読み込み済みの名前だけをローカルで照合する。
   const local = useMemo<SearchHit[]>(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
@@ -40,8 +32,7 @@ export function SearchOverlay({
       .map((e) => ({ path: e.path, name: e.name, isDirectory: e.isDirectory }));
   }, [entries, query]);
 
-  // Deep hits are deduped against the local ones so a file whose name matched
-  // does not appear twice when ripgrep reports it again.
+  // 再帰検索と名前検索で重複したファイルを除く。
   const results = useMemo(() => {
     const seen = new Set(local.map((h) => h.path));
     return [...local, ...deep.filter((h) => !seen.has(h.path) || h.line !== undefined)];
@@ -49,7 +40,7 @@ export function SearchOverlay({
 
   useEffect(() => { setCursor(0); }, [query]);
 
-  // Keep the highlighted row in view while arrowing through a long result list.
+  // キー操作で選択した行を表示範囲内に保つ。
   useEffect(() => {
     listRef.current?.children[cursor]?.scrollIntoView({ block: 'nearest' });
   }, [cursor]);
@@ -67,7 +58,7 @@ export function SearchOverlay({
     return () => { offHits(); offDone(); };
   }, []);
 
-  // Leaving with a search in flight would strand a ripgrep child walking a tree.
+  // 検索を閉じるときは実行中の ripgrep も止める。
   useEffect(() => () => { if (searchId.current) window.api.searchCancel(searchId.current); }, []);
 
   const runDeep = async () => {
@@ -83,8 +74,7 @@ export function SearchOverlay({
       content: true,
       regex: false,
       caseSensitive: false,
-      // Explorer mode keeps ripgrep's defaults (.gitignore honoured, hidden
-      // skipped); Developer mode searches everything. Same split as the list.
+      // 検索範囲は表示モードに合わせる。
       includeIgnored: mode === 'developer',
     });
   };
@@ -99,8 +89,7 @@ export function SearchOverlay({
     if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(c - 1, 0)); return; }
     if (e.key === 'Enter') {
       e.preventDefault();
-      // Enter on a highlighted row opens it; Enter in the box starts the deep
-      // search. Arrowing into the list is what distinguishes the two.
+      // 選択行があれば Enter で開き、なければ再帰検索する。
       if (cursor > 0 && results[cursor]) onOpen(results[cursor]);
       else if (results.length && cursor === 0 && deep.length) onOpen(results[0]);
       else runDeep();
@@ -147,7 +136,7 @@ export function SearchOverlay({
               onClick={() => onOpen(h)}
             >
               <span className="search-name">
-                {h.isDirectory ? '📁 ' : ''}{h.name}
+                <Icon name={h.isDirectory ? 'folder' : 'file'} /> {h.name}
                 {h.line !== undefined && <span className="search-line">:{h.line}</span>}
               </span>
               {h.preview
@@ -161,8 +150,7 @@ export function SearchOverlay({
   );
 }
 
-/** Path shown relative to the folder being searched — the absolute prefix is
- *  the same for every row and only costs width. */
+/** 共通の先頭部分を省き、検索元からの相対パスを表示する。 */
 function relative(root: string, p: string): string {
   const r = root.endsWith('\\') ? root : `${root}\\`;
   return p.toLowerCase().startsWith(r.toLowerCase()) ? p.slice(r.length) : p;

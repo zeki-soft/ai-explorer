@@ -4,8 +4,7 @@ import { listRecents } from './recents'
 import { listSessions } from './sessions'
 import type { ClaudeSession } from '../shared/types'
 
-// Menu items that need renderer state (tabs, settings modal) post a command to
-// the focused window; the renderer subscribes via window.api.onMenuCommand.
+// レンダラーの状態が必要な操作はフォーカス中のウィンドウに送る。
 function target(): BrowserWindow | undefined {
   return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
 }
@@ -14,29 +13,12 @@ function send(cmd: string, path?: string) {
   target()?.webContents.send(CH.menuCommand, cmd, path)
 }
 
-/**
- * Open Recent's session rows ride their OWN channel, and that is a security
- * boundary, not tidiness. menu:command is reachable from argv — index.ts's
- * sendPendingCli() forwards a CLI-supplied path down it, and any local process
- * can say `"Claude Explorer.exe" --open <path>` with no authentication at all.
- * These rows SPAWN Claude Code in the named folder, which inherits the user's
- * own config (hooks, .mcp.json, CLAUDE.md) at the user's privilege. Keeping the
- * spawn on a channel that only this file ever sends keeps "no spawn from argv"
- * structural rather than a check someone can delete. See main/cli.ts:81-110.
- */
+/** 最近のセッションの起動はメニュー専用チャネルに限定する。外部の引数も届く menu:command 経由では起動させない。 */
 function sendSession(path: string, resumeId?: string) {
   target()?.webContents.send(CH.menuSession, path, resumeId)
 }
 
-/**
- * Compact relative time for a menu row: "just now", "9m ago", "2h ago",
- * "yesterday", "3d ago", then a plain date. (Was src/renderer/filemenu.ts,
- * moved here with the menu itself in KAN-55.)
- *
- * Hand-rolled rather than Intl.RelativeTimeFormat: that produces "2 hours ago"
- * / "3 days ago", which is twice the width in a label that has to share a row
- * with an ellipsized session title.
- */
+/** KAN-55 長いタイトルと同じ行に収めるため短い相対時刻を使う。 */
 export function relTime(ms: number, now = Date.now()): string {
   const s = Math.round((now - ms) / 1000)
   if (s < 60) return 'たった今'
@@ -50,62 +32,28 @@ export function relTime(ms: number, now = Date.now()): string {
   return new Date(ms).toLocaleDateString()
 }
 
-/** Windows eats a single `&` in a menu label as a mnemonic marker, and both a
- *  path (`C:\a&b`) and a session title ("fix a && b") can contain one. */
+/** Windows が & をアクセスキーとして解釈するため二重にする。 */
 const amp = (s: string) => s.replace(/&/g, '&&')
 
 const TITLE_MAX = 48
 const ellipsize = (s: string, max = TITLE_MAX) =>
   s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`
 
-/** One recent folder plus the sessions to list under it. */
+/** 最近のフォルダーとその配下のセッション。 */
 export interface FolderSessions {
   path: string
   sessions: ClaudeSession[]
 }
 
-/**
- * What a File-menu item does. Two arms because there are two CHANNELS, and the
- * split between them is the security boundary described on sendSession above —
- * injecting them keeps the template builder below pure (and unit-testable with
- * no Electron), without letting a folder row reach the spawning channel by
- * accident.
- */
+/** メニュー操作を用途別に注入し、フォルダー操作から起動用チャネルを呼べないようにする。 */
 export interface FileMenuActions {
-  /** menu:command — navigation and window commands. CLI-reachable by design. */
+  /** 起動引数からも届くナビゲーションとウィンドウ操作。 */
   command: (cmd: string, path?: string) => void
-  /** menu:session — spawns Claude Code. Sent ONLY from this file. */
+  /** Claude の起動はこのファイルからのみ送信する。 */
   session: (path: string, resumeId?: string) => void
 }
 
-/**
- * The File submenu, built from data. Pure: no Electron, no disk, no clock
- * (`now` is injected), so the whole tree is unit-testable by calling the
- * `click` of a template node and asserting which action fired.
- *
- *   File
- *     New Tab            Ctrl+T
- *     Close Tab          Ctrl+W
- *     ---
- *     Open Recent >  <folder path> >  Open Folder
- *                                     + New session
- *                                     ---
- *                                     <session title>   2h ago
- *     ---
- *     Quit
- *
- * Electron menu templates are STATIC — there is no per-submenu lazy-open hook
- * on Windows, so every session of every recent folder is read before the user
- * has clicked anything. That is exactly why buildMenu() caps listSessions() at
- * 20 and sessions.ts memoises by path+size+mtime.
- *
- * The `<folder path>` row carries NO click handler on purpose: on Windows a
- * menu item that owns a submenu is never activated by the mouse — hovering or
- * clicking it opens the popup and the callback never fires. So "open a files
- * tab on this folder" has to be its own row inside the submenu ("Open Folder"),
- * or it is dead code that only a programmatic caller can reach. Do not move it
- * back onto the parent.
- */
+/** データからファイルメニューを組み立てる。Windows ではサブメニューの親をクリックしても実行されないため、フォルダーを開く項目を子に置く。 */
 export function fileSubmenu(
   folders: FolderSessions[],
   actions: FileMenuActions,
@@ -145,18 +93,13 @@ export function fileSubmenu(
   ]
 }
 
-// A rebuild reads every recent folder's session directory, so two of them can be
-// in flight at once (a recents:add landing while a focus rebuild is mid-read).
-// Whoever started last wins: an older read finishing second would install a menu
-// built from staler data.
+// 非同期の構築が前後しても新しいメニューを古い結果で上書きしない。
 let generation = 0
 let lastBuilt = 0
 
 export async function buildMenu(): Promise<void> {
   const mine = ++generation
-  // The cap lives HERE, not in listSessions' default: it is a menu concern (past
-  // a screenful a menu is the wrong control), and sessions:list is also the
-  // resume oracle, which must see every conversation. See sessions.ts.
+  // 表示件数はメニューだけで制限する。再開判定には全セッションが必要。
   const folders: FolderSessions[] = await Promise.all(
     listRecents().map(async (r) => ({ path: r.path, sessions: await listSessions(r.path, 20) })),
   )
@@ -215,21 +158,7 @@ export async function buildMenu(): Promise<void> {
 
 let pendingRebuild: ReturnType<typeof setTimeout> | null = null
 
-/**
- * Refresh on window focus, at most once every 5s. Focus is the only signal we
- * get that sessions changed under us (a Claude tab appends to its jsonl the
- * whole time it runs, and nothing tells the main process; recents:add fires
- * from claudeSpawn, i.e. BEFORE Claude has written a transcript to find).
- *
- * TRAILING edge: a focus inside the window defers the rebuild to the end of it
- * rather than dropping it. Dropping meant a user who focused once, early, kept
- * that menu until they alt-tabbed again — the list converges here instead.
- *
- * ponytail: a user who focuses the window once and never leaves it still sees
- * whatever the last rebuild found; sessions started after it are missing until
- * the next focus. Watch ~/.claude/projects/<slug> if that becomes a complaint —
- * a watcher per recent folder is a lot of machinery for a timestamp.
- */
+/** フォーカス復帰時に再取得する。5秒以内の再要求も期間の最後にまとめて反映する。 */
 export function buildMenuThrottled(): void {
   if (pendingRebuild) return
   const wait = 5000 - (Date.now() - lastBuilt)

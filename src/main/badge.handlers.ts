@@ -2,13 +2,7 @@ import { ipcMain, type BrowserWindow } from 'electron'
 import { CH } from '../shared/ipc'
 import { applyAttention } from './badge'
 
-/**
- * KAN-78 electron glue. The renderer's `attentionNeeded()` (src/renderer/
- * attention.ts) already decided; this is only the one-way wire from that
- * decision to the OS call. Same shape as spawnconfirm.handlers.ts's
- * `registerSpawnConfirmHandlers`: `getWindow` passed in rather than a module
- * global, so this stays a leaf with no import cycle back to main/index.ts.
- */
+/** KAN-78 レンダラーが集約した通知状態を渡す。循環参照を避けるためウィンドウは外から取得する。 */
 export function registerBadgeHandlers(getWindow: () => BrowserWindow | null): void {
   ipcMain.on(CH.setAttention, (_e, needsAttention: boolean) => {
     const win = getWindow()

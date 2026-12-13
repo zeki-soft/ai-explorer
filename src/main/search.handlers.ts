@@ -7,11 +7,10 @@ import type { SearchQuery } from '../shared/types'
 export function registerSearchHandlers(getWindow: () => BrowserWindow | null) {
   const send = (ch: string, ...args: unknown[]) => getWindow()?.webContents.send(ch, ...args)
 
-  // Pay the antivirus first-run cost now, not on the user's first search.
+  // 初回のウイルス検査による遅延を検索前に済ませる。
   warmRg()
 
-  // At most one search runs at a time. Starting another supersedes it — the user
-  // typed something new, and the old walk over a 50k-file tree is dead weight.
+  // 同時に走らせる検索は1件。新しい要求で古い検索を中止する。
   let live: { id: string; run: RunningSearch } | null = null
 
   const stop = () => {
@@ -26,7 +25,7 @@ export function registerSearchHandlers(getWindow: () => BrowserWindow | null) {
       q,
       (hits) => { if (live?.id === id) send(CH.searchHits, id, hits) },
       (done) => {
-        if (live?.id !== id) return // superseded; its 'cancelled' is not news
+        if (live?.id !== id) return // 置き換えられた検索の中止通知は不要。
         live = null
         send(CH.searchDone, id, done)
       },
@@ -39,6 +38,6 @@ export function registerSearchHandlers(getWindow: () => BrowserWindow | null) {
     if (live?.id === id) stop()
   })
 
-  // A reload would otherwise strand a running rg process with no listener.
+  // 再読み込み後にリスナーのない検索を残さない。
   return () => stop()
 }

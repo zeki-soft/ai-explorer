@@ -1,42 +1,21 @@
 import type { OpResult } from '../shared/types'
 
-// Redeclared rather than imported from src/main/policy.ts so the renderer
-// bundle never pulls in a main-process module. Main is the enforcer; this copy
-// is only for display and for what the dialog sends back.
+// メイン側の実装に依存せず確認語を定義する。
 export const CONFIRM_WORD = 'CONFIRM'
 
-/**
- * ONE confirm shape for the whole renderer (KAN-57).
- *
- * It started welded to the main-process policy round-trip and that is why
- * SpaceMenu and FileBrowser each hand-rolled their own `.modal-backdrop`
- * instead of reusing it. Exactly one field did the welding — a `retry` that
- * re-invoked an IPC op — so widening that one field is smaller than extracting
- * a shared shell, and it ends with one dialog rather than three plus a shell.
- */
+/** KAN-57 レンダラーで共通の確認要求。 */
 export interface ConfirmRequest {
-  /** The question. One sentence, naming exactly what is lost. */
+  /** 失われる内容を明示する質問。 */
   reason: string
-  /** Type-to-confirm (CONFIRM_WORD). Set only by the main-process policy path
-   *  below; a purely-renderer confirm leaves it absent — main re-validates the
-   *  word, so a renderer-only action has nothing to send it to. */
+  /** 確認語の入力が必要な操作だけ指定する。 */
   typed?: boolean
-  /** Label of the danger button. Default 'Continue'. */
+  /** 実行ボタンの表示名。既定は続行。 */
   confirmLabel?: string
-  /** Do it. `word` is what was typed ('' when `typed` is falsy); a
-   *  renderer-only action ignores it. Sync or async — the dialog closes when it
-   *  settles. */
+  /** 入力語を渡して実行し、完了時に閉じる。入力不要なら空文字。 */
   confirm(word: string): void | Promise<void>
 }
 
-/**
- * Runs a policy-gated operation.
- *  - success            → returns the value
- *  - DENIED / ERROR     → onMessage(reason), returns undefined
- *  - NEEDS_CONFIRM      → onConfirm(request), returns undefined
- * The caller supplies `run` so the retry re-invokes the identical operation
- * with a confirm value; main re-validates it, so this is not a trust hole.
- */
+/** 操作結果に応じて成功、拒否、確認後の再試行を振り分ける。 */
 export async function unwrap<T>(
   run: (confirm?: string) => Promise<OpResult<T>>,
   onMessage: (msg: string) => void,

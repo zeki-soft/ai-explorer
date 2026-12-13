@@ -1,20 +1,16 @@
 import { winDirname } from '../shared/pathutil'
 import type { GitFileStatus } from '../shared/types'
 
-/**
- * Pure logic behind the diff surface: the unified-diff parser (DiffView) and the
- * per-row git marks for the file listing (FileBrowser). No React, no Electron,
- * so it unit-tests against real `git diff` output.
- */
+/** 統一差分の解析と一覧の状態記号を扱う。 */
 
 export type DiffLineKind = 'ctx' | 'add' | 'del'
 
 export interface DiffLine {
   kind: DiffLineKind
-  text: string // content with the leading '+'/'-'/' ' marker removed
-  oldNo?: number // 1-based line number in the pre-image  (ctx + del)
-  newNo?: number // 1-based line number in the post-image (ctx + add)
-  noNewline?: boolean // "\ No newline at end of file" followed this line
+  text: string // 行頭の差分記号を除いた本文
+  oldNo?: number // 変更前の行番号（1始まり）
+  newNo?: number // 変更後の行番号（1始まり）
+  noNewline?: boolean // 直後に末尾改行なしの印がある。
 }
 
 export interface DiffHunk {
@@ -22,7 +18,7 @@ export interface DiffHunk {
   oldCount: number
   newStart: number
   newCount: number
-  heading: string // whatever git puts after the closing @@ (enclosing function)
+  heading: string // 見出し末尾の関数名など
   lines: DiffLine[]
 }
 
@@ -33,22 +29,10 @@ export interface ParsedDiff {
   binary: boolean
 }
 
-// Counts are optional in the format: "@@ -1 +1 @@" means one line each.
-// ponytail: plain two-file hunks only. A CONFLICTED merge makes `git diff` emit
-// combined "@@@" headers, which fall through as preamble and show as "no
-// changes" — teach this regex the N-parent form if that case ever matters.
+// 行数が省略された場合は1行とする。
 const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/
 
-/**
- * Parses unified diff text into hunks carrying REAL old/new line numbers — the
- * whole point of the surface is "which line of the file did Claude touch", so
- * the numbers come from the @@ header, never from a render-time counter.
- *
- * Anything outside a hunk (diff --git, index, ---/+++, mode changes) is
- * preamble and dropped. A hunk ends when its declared line counts are spent,
- * which is what keeps the next file's preamble — and the trailing '' from the
- * final newline — out of the previous hunk's body.
- */
+/** 統一差分を区間に分け、新旧の実際の行番号を割り当てる。 */
 export function parseUnifiedDiff(text: string): ParsedDiff {
   const hunks: DiffHunk[] = []
   let added = 0
@@ -82,8 +66,7 @@ export function parseUnifiedDiff(text: string): ParsedDiff {
       if (raw.startsWith('Binary files') || raw.startsWith('GIT binary patch')) binary = true
       continue
     }
-    // Marks the PREVIOUS line, and consumes no line count of its own — so it is
-    // checked before the exhaustion test, which is already true at that point.
+    // 直前の行への注記なので行番号を消費しない。
     if (raw.startsWith('\\')) {
       const last = hunk.lines[hunk.lines.length - 1]
       if (last) last.noNewline = true
@@ -105,8 +88,7 @@ export function parseUnifiedDiff(text: string): ParsedDiff {
       oldLeft--
       removed++
     } else {
-      // ' ' context — also the empty string, because some producers strip the
-      // trailing space from a blank context line.
+      // 空の共通行で先頭の空白が省かれる場合もある。
       hunk.lines.push({ kind: 'ctx', text: raw.slice(1), oldNo, newNo })
       oldNo++
       newNo++
@@ -118,30 +100,23 @@ export function parseUnifiedDiff(text: string): ParsedDiff {
   return { hunks, added, removed, binary }
 }
 
-/** A folder that merely CONTAINS changes, so the repo root is not silently blank. */
+/** 配下に変更を含むフォルダー。 */
 export type GutterMark = GitFileStatus['status'] | 'contains'
 
-/** Windows paths compare case-insensitively, and git reports an untracked
- *  DIRECTORY with a trailing slash ("?? sub/"). One key shape for both. */
+/** Windows の大文字小文字と区切りの違いを吸収する。 */
 export function markKey(p: string): string {
   return p.replace(/[\\/]+$/, '').toLowerCase()
 }
 
-/**
- * Path -> marker for the file listing. Every changed file marks itself, and
- * every ancestor folder gets 'contains': without that, opening a repo root
- * after Claude edited `src/main/foo.ts` shows an empty gutter, which answers
- * the question wrong.
- */
+/** 当該ファイルと祖先のフォルダーに別々の記号を割り当てる。 */
 export function gutterMarks(files: GitFileStatus[]): Map<string, GutterMark> {
   const marks = new Map<string, GutterMark>()
   for (const f of files) marks.set(markKey(f.path), f.status)
   for (const f of files) {
     let d = winDirname(markKey(f.path))
-    // winDirname('c:') returns 'c:' — compare against the previous value rather
-    // than trusting it to bottom out at ''.
+    // ドライブルートでは親が自身になるため比較して止める。
     for (let prev = ''; d && d !== prev; prev = d, d = winDirname(d)) {
-      if (marks.has(d)) break // already marked, so its ancestors are too
+      if (marks.has(d)) break // 処理済みなら祖先も登録済み。
       marks.set(d, 'contains')
     }
   }

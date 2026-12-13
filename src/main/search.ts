@@ -6,38 +6,20 @@ import { app } from 'electron'
 import { winBasename } from '../shared/pathutil'
 import type { SearchDone, SearchHit, SearchQuery } from '../shared/types'
 
-/** Hard ceiling on hits per search. Past this nobody is reading the list, and
- *  walking the rest of the tree only costs battery. Reported as `truncated`. */
+/** 検索件数の上限。超過時は truncated を返す。 */
 export const MAX_HITS = 2000
 
-/** Batch window. One IPC message per match drowns the channel on a dense query
- *  (a bare "e" over a repo is tens of thousands of matches). */
+/** 大量の一致で IPC が詰まらないようまとめて送る。 */
 const BATCH_SIZE = 50
 const BATCH_MS = 100
 
-/**
- * Absolute path to the bundled ripgrep, or null if it is missing.
- *
- * Deliberately returns null instead of throwing: a missing binary must degrade
- * search to filename-only rather than making the feature vanish, so the caller
- * turns this into SearchDone { kind: 'norg' }.
- */
+/** 同梱の ripgrep の絶対パス。なければ null。 */
 export function resolveRg(): string | null {
-  // @vscode/ripgrep 1.18 ships the binary in a per-platform optional dependency
-  // (the esbuild pattern) rather than downloading it in a postinstall, so the
-  // exe lives in a SIBLING package, not under @vscode/ripgrep itself.
-  //
-  // KAN-90: which sibling is the platform's business. All four POSIX packages
-  // (@vscode/ripgrep-darwin-x64/-arm64, -linux-x64/-arm64) are already optional
-  // dependencies in the lockfile and ship `bin/rg` with no extension, so this is
-  // a name, not a new dependency. process.platform is used raw rather than
-  // KAN-89's isWindows because there are three answers here, not two.
+  // KAN-90 ripgrep 1.18 では OS とアーキテクチャ別の追加パッケージに実行ファイルがある。
   const plat = process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux'
   const exe = process.platform === 'win32' ? 'rg.exe' : 'rg'
   const pkg = (arch: string) => `node_modules/@vscode/ripgrep-${plat}-${arch}/bin/${exe}`
-  // Both arches are probed rather than trusting process.arch: an x64 build runs
-  // under Rosetta on Apple Silicon (and under WOW64 on Windows) reporting the
-  // arch it was BUILT for, not the package npm actually installed.
+  // 実際にインストールされた両アーキテクチャの候補を調べる。
   const candidates = app.isPackaged
     ? [join(process.resourcesPath, exe)]
     : [
@@ -48,15 +30,7 @@ export function resolveRg(): string | null {
   return candidates.find((p) => existsSync(p)) ?? null
 }
 
-/**
- * Run `rg --version` once at startup and throw the result away.
- *
- * On-access antivirus scans a newly installed 5.4 MB unsigned binary the first
- * time it executes, and that scan blocks the launch. Measured on this machine:
- * the first `rg --version` took 655 SECONDS; every call after it took ~1.5s.
- * Without this, the user's first search after installing appears to hang.
- * Fire-and-forget, off the UI path, so the cost lands before anyone searches.
- */
+/** 起動時にバージョンを一度取得し、初回検索の遅延を減らす。 */
 export function warmRg(): void {
   const rg = resolveRg()
   if (!rg) return
@@ -64,48 +38,35 @@ export function warmRg(): void {
     const c = spawn(rg, ['--version'], { windowsHide: true, stdio: 'ignore' })
     c.on('error', () => {})
     c.unref()
-  } catch { /* warming is best effort; a failure here must never break startup */ }
+  } catch { /* 準備に失敗しても起動は続ける。 */ }
 }
 
-/**
- * ripgrep arguments for a query. Pure and exported so the flag mapping is
- * unit-testable without spawning anything.
- */
+/** 検索条件を ripgrep の引数へ変換する。 */
 export function buildArgs(q: SearchQuery): string[] {
   const args: string[] = []
   if (q.content) {
-    // --json implies line numbers and byte columns.
+    // JSON 出力には行番号とバイト単位の列が含まれる。
     args.push('--json')
     if (!q.regex) args.push('--fixed-strings')
     if (!q.caseSensitive) args.push('--ignore-case')
   } else {
-    // Names only: --files lists paths without reading a single byte of content.
+    // 名前検索では内容を読まずパスだけを列挙する。
     args.push('--files')
   }
-  // Developer mode searches everything. Explorer mode keeps ripgrep's defaults,
-  // which already honour .gitignore and skip hidden files — exactly the M1 split.
+  // 隠しファイルの対象範囲を表示モードに合わせる。
   if (q.includeIgnored) args.push('-uu')
   if (q.content) args.push('--', q.query, q.root)
   else args.push('--', q.root)
   return args
 }
 
-/** Substring match on the basename, for --files mode. Uses the shared
- *  winBasename so UNC paths and forward slashes behave as everywhere else. */
+/** ファイル名に対して部分一致で検索する。 */
 export function nameMatches(path: string, query: string, caseSensitive: boolean): boolean {
   const base = winBasename(path)
   return caseSensitive ? base.includes(query) : base.toLowerCase().includes(query.toLowerCase())
 }
 
-/**
- * Splits a byte stream into complete lines, holding any partial trailing line
- * until the rest of it arrives.
- *
- * This is the part a naive implementation gets wrong: ripgrep's JSON objects are
- * one per line, but a chunk boundary lands mid-line often enough that
- * `chunk.split('\n')` per chunk silently drops or corrupts matches on any large
- * result set.
- */
+/** 途中で分割された行は次のデータまで保留し、完全な行だけを取り出す。 */
 export function makeLineSplitter(onLine: (line: string) => void): {
   push: (chunk: string) => void
   flush: () => void
@@ -129,7 +90,7 @@ export function makeLineSplitter(onLine: (line: string) => void): {
   }
 }
 
-/** One ripgrep --json event, narrowed to the parts we consume. */
+/** JSON イベントのうち使用する項目。 */
 interface RgMatch {
   type: string
   data?: {
@@ -140,8 +101,7 @@ interface RgMatch {
   }
 }
 
-/** Turn one --json line into a hit, or null for the event types we ignore
- *  (begin/end/summary) and for non-UTF8 paths ripgrep reports as bytes. */
+/** 検索結果の行だけを変換し、対象外のイベントは null とする。 */
 export function hitFromJsonLine(line: string): SearchHit | null {
   let msg: RgMatch
   try {
@@ -159,7 +119,7 @@ export function hitFromJsonLine(line: string): SearchHit | null {
     isDirectory: false,
     line: msg.data?.line_number,
     column: msg.data?.submatches?.[0] ? msg.data.submatches[0].start + 1 : undefined,
-    // Long minified lines would blow up the overlay; keep enough to read.
+    // 極端に長い行はプレビュー用に短縮する。
     preview: text.replace(/\r?\n$/, '').trimEnd().slice(0, 300),
   }
 }
@@ -168,12 +128,7 @@ export interface RunningSearch {
   cancel: () => void
 }
 
-/**
- * Run one search. Hits stream to `onHits` in batches; `onDone` fires exactly
- * once. Cancelling produces SearchDone { kind: 'cancelled' } — the common case,
- * since every keystroke supersedes the previous run, and it must never reach the
- * user as an error.
- */
+/** 検索結果は順次まとめて送り、中止をエラーとして表示しない。 */
 export function runSearch(
   q: SearchQuery,
   onHits: (hits: SearchHit[]) => void,
@@ -189,15 +144,10 @@ export function runSearch(
     return { cancel: () => {} }
   }
 
-  // stdin is null because it is 'ignore' below — see the spawn options.
+  // 標準入力は無視するため null。
   let child: ChildProcessByStdio<null, Readable, Readable>
   try {
-    // Binary path is argv[0], never interpolated into a shell string — the
-    // install path contains a space.
-    //
-    // stdin is 'ignore', not the default pipe: given an open stdin pipe that
-    // never closes, ripgrep will block forever waiting to read from it instead
-    // of searching the path it was given. Observed hanging exactly that way.
+    // シェルを通さずに起動し、標準入力待ちで停止するのを避ける。
     child = spawn(rg, buildArgs(q), {
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -242,8 +192,8 @@ export function runSearch(
     onDone(done)
   }
   const kill = () => {
-    // SIGKILL: ripgrep walking a 50k-file tree should stop now, not politely.
-    try { child.kill('SIGKILL') } catch { /* already gone */ }
+    // 大規模な検索も中止時はすぐに止める。
+    try { child.kill('SIGKILL') } catch { /* 既に終了済み */ }
   }
 
   const splitter = makeLineSplitter((line) => {
@@ -269,8 +219,7 @@ export function runSearch(
     splitter.flush()
     if (cancelled) return settle({ ok: false, reason: 'Superseded', kind: 'cancelled' })
     if (truncated) return settle({ ok: true, count, truncated: true })
-    // rg exits 1 for "no matches" — a successful search with nothing in it,
-    // not a failure. 2 is a real error, most often a bad regex.
+    // 終了コード1は一致なしの正常終了。正規表現の誤りなどとは区別する。
     if (code === 0 || code === 1) return settle({ ok: true, count, truncated: false })
     const bad = /regex parse error|error parsing/i.test(stderr)
     settle({

@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { CONFIRM_WORD, type ConfirmRequest } from '../opresult'
 
-/**
- * THE confirm dialog — the file-policy round-trip, a tab close and a space
- * delete all render this one (KAN-57). Props are unchanged; everything that
- * differs between them rides on the `ConfirmRequest`.
- */
+/** KAN-57 ファイル操作とタブ操作の共通確認ダイアログ。 */
 export function ConfirmDialog({
   request,
   onClose,
@@ -15,9 +11,7 @@ export function ConfirmDialog({
 }) {
   const [typed, setTyped] = useState('')
   const ready = !request.typed || typed === CONFIRM_WORD
-  // `confirm` may be sync (a renderer-only action) or async (the policy retry);
-  // Promise.resolve flattens both, so the dialog closes when the work settles
-  // rather than before it has started.
+  // 同期・非同期どちらの処理でも完了してから閉じる。
   const go = () => { if (ready) void Promise.resolve(request.confirm(typed)).finally(onClose) }
 
   return (
@@ -27,10 +21,7 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        // On the modal, not on the typed input: without a type-to-confirm field
-        // there was no input to carry the handler, so Escape did nothing at all
-        // — which is the shortcut a keyboard user reaches for first. Keydown
-        // bubbles, so the input's Enter handler still gets its own turn.
+        // 確認語の入力欄がない場合もモーダル全体でキーを扱う。
         onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }}
       >
         <p>{request.reason}</p>
@@ -47,10 +38,7 @@ export function ConfirmDialog({
           </label>
         )}
         <div className="modal-actions">
-          {/* Focus lands on CANCEL, never on the danger button: a stray Enter
-              or Space arriving at a dialog that appeared under the pointer must
-              not be the thing that kills a session. It also puts focus inside
-              the modal, which is what makes Escape above reachable. */}
+          {/* 誤操作を防ぐため初期フォーカスはキャンセルに置く。 */}
           <button autoFocus={!request.typed} onClick={onClose}>キャンセル</button>
           <button className="danger" disabled={!ready} onClick={go}>
             {request.confirmLabel ?? '続行'}

@@ -4,16 +4,7 @@ import { HIGHLIGHT_MAX_CHARS, highlightToHtml, langForPath } from '../highlight'
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
 
-/**
- * Plain-text fallback, shaped EXACTLY like Shiki's output (`pre.shiki > code >
- * span.line`) so the highlighted version drops in with no reflow and the CSS
- * line-number counter works from the very first paint.
- *
- * Built as one HTML string rather than React nodes on purpose: a capped file is
- * still 20k lines, and reconciling 20k spans costs far more than a single
- * innerHTML parse. Escaping `& < >` is sufficient here — this is element
- * content, never an attribute value.
- */
+/** 初回表示も Shiki と同じ行構造で生成する。文字列は要素の内容としてエスケープする。 */
 function plainHtml(code: string): string {
   const lines = code
     .split('\n')
@@ -22,14 +13,7 @@ function plainHtml(code: string): string {
   return `<pre class="shiki"><code>${lines}</code></pre>`
 }
 
-/**
- * Read-only file viewer tab.
- *
- * Renders plain text immediately and upgrades to highlighted HTML when Shiki
- * resolves, so a large file never blocks the first paint. Refusals from main
- * ('binary' / 'toolarge') are ordinary informative states with a plain sentence
- * and an escape hatch — an image is not an error.
- */
+/** まずプレーンテキストを表示し、強調結果が届いたら置き換える。 */
 export function Viewer({ filePath, mode = 'file' }: { filePath: string; mode?: 'file' | 'diff' }) {
   const [res, setRes] = useState<ReadResult | null>(null)
   const [lit, setLit] = useState<string | null>(null)
@@ -39,8 +23,7 @@ export function Viewer({ filePath, mode = 'file' }: { filePath: string; mode?: '
     setRes(null)
     setLit(null)
     const req = mode === 'diff' ? window.api.gitDiff(filePath) : window.api.fsRead(filePath)
-    // The contract says these never reject, but a missing handler still would,
-    // and a blank pane is a worse answer than a sentence.
+    // 取得に失敗した場合も理由を表示する。
     req
       .catch((e): ReadResult => ({ ok: false, kind: 'error', reason: String(e) }))
       .then((r) => { if (!dead) setRes(r) })
@@ -49,7 +32,7 @@ export function Viewer({ filePath, mode = 'file' }: { filePath: string; mode?: '
 
   useEffect(() => {
     if (!res?.ok || !res.content) return
-    // A diff is not one language; the diff surface owns its own rendering.
+    // 差分は専用の表示処理に任せる。
     const lang = mode === 'diff' ? null : langForPath(filePath)
     if (!lang || res.content.length > HIGHLIGHT_MAX_CHARS) return
     let dead = false
@@ -57,7 +40,7 @@ export function Viewer({ filePath, mode = 'file' }: { filePath: string; mode?: '
     return () => { dead = true }
   }, [res, filePath, mode])
 
-  // Memoised so a re-render never re-escapes a multi-megabyte file.
+  // 大きなファイルを再描画のたびにエスケープし直さない。
   const plain = useMemo(() => (res?.ok ? plainHtml(res.content) : ''), [res])
 
   if (!res) return <div className="viewer-note">読み込み中…</div>

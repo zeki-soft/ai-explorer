@@ -2,53 +2,28 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { canReflow, type Side } from '../gridlayout';
 import { primaryMod } from '../keys';
 
-/** The ceiling on the arrangement this can express. ponytail: 5x5 is the line
- *  between "a keyboard path to the niche MxN arrangements" and a layout
- *  manager, which KAN-56 explicitly refuses to grow. Raise it only if someone
- *  actually wants a sixth track. */
+/** KAN-56 選べる行列数の上限。 */
 const MAX = 5;
 
-/** Ctrl+Arrow (Cmd+Arrow on macOS — KAN-91) moves the focused pane; plain
- *  Arrow sizes the block. */
+/** KAN-91 矢印だけなら範囲変更、Ctrl と矢印ならペイン移動。 */
 const DIRS: Record<string, Side> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'top', ArrowDown: 'bottom',
 };
 
 export interface GridPickerProps {
-  /** How many panes are placed right now. Every pick that cannot tile exactly
-   *  this many is refused — see `canReflow`, which the model uses too, so the
-   *  greyed-out cells and the picks `reflow` returns null for are the same set
-   *  by construction rather than by two predicates being kept in agreement. */
+  /** 現在のペイン数。配置可能かの判定を共有する。 */
   count: number;
-  /** `.content`'s box, so the popover centres over the panes. Measured by the
-   *  caller because this component is deliberately rendered OUTSIDE `.content`:
-   *  an in-flow child of a grid container is auto-placed into the first free
-   *  cell, so a popover inside it would silently claim a pane's rectangle
-   *  (splitgrid.ts's container contract). */
+  /** コンテンツ領域の中央に配置するための矩形。 */
   anchor: DOMRect | null;
   onApply: (cols: number, rows: number) => void;
-  /** Ctrl+Arrow (Cmd+Arrow on macOS). Committed immediately and NOT part of
-   *  what Escape reverts — same as the divider arrows, which also commit per
-   *  press. */
+  /** 修飾キーと矢印による交換は押すたびに確定する。 */
   onMovePane: (dir: Side) => void;
   onClose: () => void;
 }
 
-/**
- * The MxN arrangement picker (KAN-56, Ctrl+Shift+G): hover or arrow to size a
- * block like a spreadsheet's insert-table control, Enter to apply.
- *
- * The ONLY new surface this ticket adds, and it stays small on purpose. It has
- * no notion of which pane goes where — `reflow` re-tiles the placed tabs in
- * strip order — because the moment it grows a per-cell identity preview it has
- * become the layout manager the ticket forbids.
- *
- * Nothing is staged anywhere until apply, so Escape / blur is inert by
- * construction rather than by an undo path.
- */
+/** KAN-56 格子状の配置を選ぶ。確定するまでは配置を変えない。 */
 export function GridPicker({ count, anchor, onApply, onMovePane, onClose }: GridPickerProps) {
-  /** The first pick that can actually tile `count`, so Enter is usable the
-   *  moment the picker opens. `null` only when nothing at all is valid. */
+  /** 現在の個数で構成できる最初の候補。 */
   const first = () => {
     for (let r = 1; r <= MAX; r++)
       for (let c = 1; c <= MAX; c++) if (canReflow(count, c, r)) return { c, r };
@@ -56,16 +31,14 @@ export function GridPicker({ count, anchor, onApply, onMovePane, onClose }: Grid
   };
   const [sel, setSel] = useState<{ c: number; r: number } | null>(first);
   const rootRef = useRef<HTMLDivElement>(null);
-  // Explicit, not `autoFocus`: React only wires that attribute up for form
-  // controls, and the keys below are handled on this element.
+  // キー操作をこの要素で受けるため明示的にフォーカスする。
   useEffect(() => { rootRef.current?.focus(); }, []);
 
-  /** Refused picks leave the previous highlight standing — pointing at a cell
-   *  the model would reject must not look like it did something. */
+  /** 選択不可なら強調位置を変えない。 */
   const pick = (c: number, r: number) => { if (canReflow(count, c, r)) setSel({ c, r }); };
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    // Nothing here may reach the app underneath — Ctrl+1..9 in particular.
+    // 背後のショートカットにキーを渡さない。
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
     if (e.key === 'Enter' || e.key === ' ') {
@@ -76,7 +49,7 @@ export function GridPicker({ count, anchor, onApply, onMovePane, onClose }: Grid
     const dir = DIRS[e.key];
     if (!dir) return;
     e.preventDefault();
-    if (primaryMod(e)) { onMovePane(dir); return; } // KAN-91: Cmd on macOS, Ctrl elsewhere
+    if (primaryMod(e)) { onMovePane(dir); return; } // macOS は Cmd、それ以外は Ctrl。
     const c = (sel?.c ?? 1) + (dir === 'right' ? 1 : dir === 'left' ? -1 : 0);
     const r = (sel?.r ?? 1) + (dir === 'bottom' ? 1 : dir === 'top' ? -1 : 0);
     if (c >= 1 && c <= MAX && r >= 1 && r <= MAX) pick(c, r);
@@ -95,8 +68,7 @@ export function GridPicker({ count, anchor, onApply, onMovePane, onClose }: Grid
       ref={rootRef}
       role="dialog"
       aria-label="ペインの配置"
-      // Focused, not focus-TRAPPED: tabbing away simply closes it, which is the
-      // same thing clicking outside does.
+      // フォーカスが外れたら閉じる。
       tabIndex={-1}
       onKeyDown={onKeyDown}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onClose(); }}
@@ -115,8 +87,7 @@ export function GridPicker({ count, anchor, onApply, onMovePane, onClose }: Grid
               data-cell={`${c - 1},${r - 1}`}
               aria-disabled={!ok}
               aria-label={`${c} × ${r}`}
-              // Keep focus on the popover so the arrow keys keep working after
-              // a click, and so a click on a cell is not a blur-close race.
+              // クリック前に閉じないようパネルにフォーカスを残す。
               onPointerDown={(e) => e.preventDefault()}
               onPointerEnter={() => pick(c, r)}
               onClick={() => { if (ok) onApply(c, r); }}

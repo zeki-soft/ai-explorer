@@ -2,66 +2,18 @@ import type { CSSProperties } from 'react'
 import type { GridCell, GridLayout } from '../shared/types'
 import { cellKey, inBounds, occupies, type CellKey, type Side } from './gridlayout'
 
-/** Re-exported so a caller doing drop handling imports one module, not two;
- *  `gridlayout` remains the single definition. */
+/** ドロップ処理から同じ定義を参照できるよう再公開する。 */
 export type { Side, CellKey }
 
-/**
- * Pure geometry for the split-view render layer (KAN-46), the sibling of
- * `gridlayout.ts` the same way `fs.ts` is the sibling of `fs.handlers.ts`:
- * gridlayout owns *which cells are legal*, this module owns *how a legal
- * layout becomes CSS* and *how a divider drag becomes fractions*. No React
- * element, no DOM node, no pixel position of a pane — CSS Grid computes those
- * from the templates built here, which is the whole reason `GridCell` carries
- * spans instead of coordinates.
- *
- * THE SHAPE, and why it is inverted (review finding 1):
- * split view does NOT own the panes. `App.tsx` keeps every terminal tab mounted
- * as a flat `<div className="pane">` sibling forever, because unmounting an
- * xterm loses alt-screen mode and scrollback — that is KAN-23, a bug this
- * project has already shipped a fix for. A component that wrapped each terminal
- * in a pane of its own would re-parent (= unmount + remount) every xterm in the
- * window on every `layout: null <-> grid` transition.
- *
- * So `gridPlacement()` computes styles for the elements App already has: one
- * style object for the existing flat container, one `grid-area` for each cell's
- * ACTIVE tab, and one for each cell's `.paneslot` (which carries that pane's
- * strip, and is a flat sibling for the same reason). The panes are never
- * re-parented, never re-keyed, never touched — only their `style` changes, and
- * moving a tab between panes is therefore one `gridArea` write on a node that
- * stays put. `layout: null` needs no special case at all: it returns an empty
- * container style, which leaves the container exactly the block box it is today
- * with one visible `inset: 0` pane in it.
- */
+/** KAN-46 分割時の表示領域を計算する。未分割時は従来の全面表示を使う。 */
 
-/** Width of the visible seam between panes, painted by the grid's own `gap`
- *  showing the container background through. Once, on the container — not a
- *  ring per pane, which would double up on every interior edge. */
+/** 境界を二重に描かないための区切り幅。 */
 export const SEAM_PX = 1
 
-/**
- * Height of a pane's own tab strip (KAN-56). A pane is a window and a window
- * has a title bar; the strip is that bar, and the pane BODY starts below it.
- *
- * ponytail: two sources for one number — this and `--panestrip-h` in
- * index.css. The pane's grid-area style is built here in JS, so the JS copy is
- * load-bearing; fold it into a CSS-var read if the two ever drift.
- */
+/** KAN-56 ペインのタブ列の高さ。CSS の --panestrip-h と揃える。 */
 export const STRIP_PX = 30
 
-/**
- * Track sizes are kept normalised to `sum === count`, so an untouched grid is
- * exactly `[1, 1, ...]` and `extentPx / count` is the pixel value of 1fr.
- * That invariant is what makes `resizeFractions` px<->fr conversion a single
- * division instead of a running total.
- *
- * Anything that isn't a full set of finite positive numbers falls back to an
- * even split rather than being repaired entry-by-entry: a fractions array is
- * persisted state (`workspace.json`) and a partially-plausible one — three
- * numbers for a four-column grid — has no defensible interpretation. Scaling
- * a zero-filled gap would silently render a pane at zero width, which looks
- * like the app lost a tab.
- */
+/** 各軸の比率は合計が区画数になるよう正規化し、不正値でペインが消えないようにする。 */
 export function normalizeFractions(fractions: readonly number[] | undefined, count: number): number[] {
   const n = Math.max(1, Math.floor(count))
   if (!fractions || fractions.length !== n || fractions.some((f) => !Number.isFinite(f) || f <= 0))
@@ -70,15 +22,14 @@ export function normalizeFractions(fractions: readonly number[] | undefined, cou
   return fractions.map((f) => (f * n) / sum)
 }
 
-/** Rounded to 4dp so a dragged template is a readable style string rather than
- *  `1.0000000000000002fr`; 1e-4 of a track is far below one device pixel. */
+/** 表示精度を保ちながら小数第4位に丸める。 */
 export function gridTemplate(fractions: readonly number[] | undefined, count: number): string {
   return normalizeFractions(fractions, count)
     .map((f) => `${Math.round(f * 1e4) / 1e4}fr`)
     .join(' ')
 }
 
-/** A cell's `grid-area`. CSS grid lines are 1-based, `GridCell` is 0-based. */
+/** 0始まりのセル座標を1始まりの CSS グリッドに変換する。 */
 export function cellArea(cell: GridCell): CSSProperties {
   return {
     gridColumn: `${cell.col + 1} / span ${Math.max(1, cell.colSpan)}`,
@@ -86,15 +37,7 @@ export function cellArea(cell: GridCell): CSSProperties {
   }
 }
 
-/**
- * `index` is the track to the LEFT of (or ABOVE) the seam, so a col divider
- * with index 0 sits on the boundary between column 0 and column 1.
- *
- * `start`/`end` are the CROSS-axis track range the handle covers, `[start, end)`
- * 0-based. A seam is not automatically the full height of the grid: in a 3x2
- * where one tab spans cols 0-1, the line between col 0 and col 1 runs *through*
- * that pane and is not a boundary of anything (review finding 2).
- */
+/** 境界の左または上にある区画の添字。 */
 export interface Divider {
   axis: 'col' | 'row'
   index: number
@@ -102,26 +45,12 @@ export interface Divider {
   end: number
 }
 
-/** Stable per divider, including the run — one seam can legitimately break into
- *  two handles when a spanning cell straddles its middle. */
+/** 結合セルで分断される境界も区間ごとに識別する。 */
 export function dividerId(d: Divider): string {
   return `${d.axis}${d.index}-${d.start}`
 }
 
-/**
- * Every interior seam that is a real boundary of some pane.
- *
- * Not simply "N-1 per N-track axis": that emitted a full-length handle for
- * every grid line, including lines buried *inside* a spanning cell. Such a
- * handle changed nothing visible when dragged, yet still persisted lopsided
- * fractions that snapped panes sideways once the span was removed, and it sat
- * above the pane eating pointer events over a live terminal.
- *
- * A cross-axis position is part of a seam when, at that position, no cell
- * straddles the line AND some cell has an edge on it. Contiguous positions
- * become one handle; a gap in the middle produces two, so a handle never lies
- * over a pane it cannot resize.
- */
+/** 実際にペインを隔てている部分だけに区切りを置く。 */
 export function dividers(layout: GridLayout): Divider[] {
   const out: Divider[] = []
   for (const axis of ['col', 'row'] as const) {
@@ -143,7 +72,7 @@ export function dividers(layout: GridLayout): Divider[] {
   return out
 }
 
-/** Is grid line `line` (along `axis`) a pane boundary at cross-axis track `k`? */
+/** 直交軸の位置 k で境界になっているかを調べる。 */
 function isSeamAt(cells: readonly GridCell[], axis: 'col' | 'row', line: number, k: number): boolean {
   let borders = false
   for (const c of cells) {
@@ -151,24 +80,14 @@ function isSeamAt(cells: readonly GridCell[], axis: 'col' | 'row', line: number,
     const nearSpan = axis === 'col' ? c.colSpan : c.rowSpan
     const far = axis === 'col' ? c.row : c.col
     const farSpan = axis === 'col' ? c.rowSpan : c.colSpan
-    if (k < far || k >= far + farSpan) continue // this cell isn't at position k
-    if (near < line && line < near + nearSpan) return false // straddles the line
+    if (k < far || k >= far + farSpan) continue // このセルは位置 k を含まない。
+    if (near < line && line < near + nearSpan) return false // 線をまたいでいる。
     if (near === line || near + nearSpan === line) borders = true
   }
   return borders
 }
 
-/**
- * The divider's grab box, expressed as a `grid-area` on the SAME grid as the
- * panes rather than as a pixel offset. Placing the handle at the start edge of
- * track `index + 1` (grid line `index + 2`) means it tracks the template for
- * free: rewriting `grid-template-columns` mid-drag moves the handle with the
- * seam, with no second position to keep in sync. It also means hit-testing
- * "which divider is the pointer on" is the browser's own job — the handles are
- * real elements with real hit boxes stacked above the panes, so there is no
- * hand-rolled hit-test to get wrong. Testing this function IS testing the hit
- * boxes: a handle placed on the wrong grid line is exactly a hit-test bug.
- */
+/** 区切りの操作範囲をグリッド座標で表す。 */
 export function dividerArea(d: Divider): CSSProperties {
   const seam = `${d.index + 2} / span 1`
   const run = `${d.start + 1} / ${d.end + 1}`
@@ -177,33 +96,10 @@ export function dividerArea(d: Divider): CSSProperties {
     : { gridRow: seam, gridColumn: run }
 }
 
-/** Floor on a pane's short side. A pane narrower than this cannot show a
- *  usable terminal, and a pane at zero is unrecoverable — there is no seam
- *  left to grab to bring it back. */
+/** ペインを再び広げられるよう短辺に下限を設ける。 */
 export const MIN_PANE_PX = 80
 
-/**
- * The new fractions after dragging divider `index` by `deltaPx`.
- *
- * A drag is strictly local: only the two tracks either side of the seam
- * change, and their sum is preserved, so every other pane in the grid keeps
- * its exact size. `deltaPx` is measured from where the drag STARTED against
- * the fractions as they were at that moment (pass the pointerdown snapshot as
- * `fractions`), not accumulated per pointermove — accumulating drifts once the
- * clamp starts biting, because the clamped frames would be lost.
- *
- * `extentPx` is the space the TRACKS get, i.e. the container's box minus the
- * `(count - 1) * SEAM_PX` of gutter that belongs to no track.
- *
- * The clamp is two-sided and applied to the delta rather than to the results,
- * which is what makes dragging past the limit *stick* at the limit instead of
- * inverting. `minPx` is floored at 1px whatever the caller asks for: zero is
- * not a legal pane size — a zero-width pane has no seam left to grab, so the
- * user cannot undo the drag that created it.  When the pair is too small to
- * give both sides `minPx` (a genuinely tiny window) the drag is refused
- * outright rather than splitting the difference: silently redistributing tracks
- * the user did not grab is worse than nothing happening.
- */
+/** 境界を動かした後の比率を計算する。隣接するペインの最小寸法を守る。 */
 export function resizeFractions(
   fractions: readonly number[] | undefined,
   count: number,
@@ -216,7 +112,7 @@ export function resizeFractions(
   if (index < 0 || index >= f.length - 1) return f
   if (!Number.isFinite(deltaPx) || !(extentPx > 0)) return f
 
-  // sum(f) === f.length by the normalise invariant, so this is exact.
+  // 正規化済みなので比率の合計は要素数に等しい。
   const pxPerFr = extentPx / f.length
   const minFr = Math.max(1, Number.isFinite(minPx) ? minPx : MIN_PANE_PX) / pxPerFr
   const pair = f[index] + f[index + 1]
@@ -229,34 +125,20 @@ export function resizeFractions(
   return next
 }
 
-/**
- * Everything the caller needs to render a split, as styles for elements it
- * already owns.
- *
- * `split: false` means "there is nothing to place" — no layout, or a layout
- * with no usable cells — and every other field is empty. That is the ONLY
- * signal a caller needs to branch on: `layout !== null` is not enough, because
- * `gridlayout.remove()` on the last pane legitimately yields `{ cells: [] }`
- * (review finding 4).
- */
+/** 分割の描画に必要な配置一式。 */
 export interface GridPlacement {
   split: boolean
-  /** Spread onto the existing flat pane container. `{}` when `split` is false,
-   *  so the container stays exactly the block box it is without split view. */
+  /** 既存の親要素に適用する。未分割時は通常の配置を保つ。 */
   container: CSSProperties
-  /** A cell's ACTIVE `tabId` -> the style for that tab's existing pane element.
-   *  A tab absent from this map is not the active tab of any cell and must not
-   *  be shown. Carries `top: STRIP_PX` so the pane starts below its own strip. */
+  /** 各セルの選択タブをタブ列の下に配置する。 */
   panes: Record<string, CSSProperties>
-  /** `cellKey` -> the style for that cell's `.paneslot`, which carries the
-   *  pane's strip. Empty when `split` is false: with no layout there is one
-   *  global strip and no slots at all. */
+  /** 各ペインのタブ列用の配置。未分割では不要。 */
   strips: Record<CellKey, CSSProperties>
   dividers: Divider[]
-  /** Normalised track sizes, for the drag handler. */
+  /** ドラッグ用の正規化済み寸法。 */
   cols: number[]
   rows: number[]
-  /** The cells actually placed, after hostile input is dropped. */
+  /** 不正な入力を除いた表示対象のセル。 */
   cells: GridCell[]
 }
 
@@ -264,29 +146,7 @@ const EMPTY: GridPlacement = {
   split: false, container: {}, panes: {}, strips: {}, dividers: [], cols: [1], rows: [1], cells: [],
 }
 
-/**
- * A `GridLayout` (+ optional track sizes) as CSS for the caller's own elements.
- *
- * CONTAINER CONTRACT — the container must be a positioned element (App's
- * `.content` already is `position: relative`) and its pane children must be
- * `position: absolute; inset: 0` (App's `.pane` already is). An absolutely
- * positioned child of a grid container that has a definite grid position takes
- * that GRID AREA as its containing block, so `inset: 0` fills the cell exactly
- * — which is how the existing flat pane list gets tiled without a single node
- * being re-parented. Any OTHER in-flow child of the container becomes a real
- * grid item and will be auto-placed into the first free cell; when `split` is
- * true the container must contain only panes and dividers.
- *
- * `layout.cells` is sanitised here, not trusted: it comes from `workspace.json`,
- * a file on disk. `gridlayout` enforces the invariants a hand-edited file does
- * not — in bounds, no overlaps, a tab in exactly one cell, a non-empty strip
- * whose `activeTabId` is a member — and all of them matter at render time. Out
- * of bounds makes CSS grid invent implicit tracks and wrecks the layout; a tab
- * id claimed twice makes two panes claim one terminal; an overlap stacks panes
- * silently. First cell wins: a repeated tab id is dropped from the LATER cell
- * rather than taking the whole cell down with it, and a cell left with no tabs
- * is dropped.
- */
+/** レイアウトと寸法を検証して描画用に変換する。空のセルは省く。 */
 export function gridPlacement(
   layout: GridLayout | null | undefined,
   colFractions?: readonly number[],
@@ -319,10 +179,7 @@ export function gridPlacement(
   const panes: Record<string, CSSProperties> = {}
   const strips: Record<CellKey, CSSProperties> = {}
   for (const c of cells) {
-    // The pane and its strip share a grid area; the pane is pushed down by the
-    // strip's height. `top` beats the stylesheet's `inset: 0` from the style
-    // attribute, so this is a RESIZE of a node that never moves — which is what
-    // keeps an xterm alive across a pane change (KAN-23).
+    // KAN-23 タブ列と本体で領域を共有し、端末の再マウントを避ける。
     panes[c.activeTabId] = { ...cellArea(c), top: STRIP_PX }
     strips[cellKey(c)] = cellArea(c)
   }
@@ -333,8 +190,7 @@ export function gridPlacement(
       display: 'grid',
       gridTemplateColumns: gridTemplate(colFractions, layout.cols),
       gridTemplateRows: gridTemplate(rowFractions, layout.rows),
-      // The seam, drawn once: the gutter shows the container's background.
-      // A ring per pane would paint every interior edge twice.
+      // 親の背景を隙間から見せて境界を一度だけ描く。
       gap: `${SEAM_PX}px`,
       background: 'var(--line)',
     },
@@ -347,24 +203,11 @@ export function gridPlacement(
   }
 }
 
-/**
- * DIRECT MANIPULATION (KAN-56) — hit-testing a pointer against the boxes the
- * browser measured.
- *
- * Still no DOM here: the caller reads `getBoundingClientRect()` off the
- * `[data-pane]` / `[data-divider]` elements it already renders and subtracts the
- * container's own rect. That inversion is the same one `gridPlacement` uses, and
- * it is why this cannot drift from what is on screen mid divider-drag, when the
- * template has been written straight to the DOM and React's state is one frame
- * behind.
- */
+/** KAN-56 ペイン移動中のドロップ位置判定。 */
 
-/** A measured box, in CONTAINER-RELATIVE px. */
+/** 親要素を基準に測定したピクセル座標。 */
 export interface Box { left: number; top: number; width: number; height: number }
-/** A pane's BODY box — the cell minus its strip. The strip is a real element
- *  with its own handlers, so a drop on it never reaches this hit-test at all;
- *  that is how "the strip wins over the edge quarter" is enforced structurally
- *  rather than by a fourth priority rule. */
+/** タブ列を除いたペインの本体領域。 */
 export interface PaneBox extends Box { cell: CellKey }
 export interface SeamBox extends Box { axis: 'col' | 'row'; index: number; start: number; end: number }
 
@@ -374,31 +217,19 @@ export type DropZone =
   | { kind: 'edge'; cell: CellKey; side: Side; box: Box }
   | { kind: 'seam'; axis: 'col' | 'row'; index: number; start: number; end: number; box: Box }
 
-/** How much of a pane, per edge, is "split here" rather than "replace this". */
+/** 辺ごとの分割領域の割合。 */
 export const EDGE_FRACTION = 0.25
 
-/**
- * Below this on the axis being cut, an edge zone degrades to `centre`: halving
- * would put a pane under `MIN_PANE_PX`, and a pane at that size has no seam left
- * to grab to bring it back (`resizeFractions`' own reasoning).
- *
- * ponytail: this measures the PANE, not the track the split will actually cut,
- * so a pane spanning several tracks can be refused slightly early. It also
- * ignores the strip's `STRIP_PX`, so a row split is refused ~30px earlier than
- * strictly necessary. Pass a per-axis minimum if anyone hits either.
- */
+/** 分割後に最小寸法を保てない方向では端へのドロップを無効にする。 */
 export const MIN_SPLIT_PX = 2 * MIN_PANE_PX + SEAM_PX
 
-/** Grab band for a seam, inflated from the 1px gap (9px handle) so a seam is
- *  reachable at all — every seam sits wholly inside its neighbours' edge
- *  quarters, so unless it wins outright it can never be hit. */
+/** 細い境界でも操作できるよう判定範囲を広げる。 */
 export const SEAM_HIT_PX = 12
 
 const contains = (b: Box, x: number, y: number) =>
   x >= b.left && x <= b.left + b.width && y >= b.top && y <= b.top + b.height
 
-/** The seam's grab band: at least `SEAM_HIT_PX` on the thin axis, centred on
- *  the seam so the band never favours one neighbour. */
+/** 境界の両側へ均等に判定範囲を広げる。 */
 function grabBand(s: SeamBox): Box {
   if (s.axis === 'col') {
     const width = Math.max(s.width, SEAM_HIT_PX)
@@ -408,9 +239,7 @@ function grabBand(s: SeamBox): Box {
   return { left: s.left, top: s.top + s.height / 2 - height / 2, width: s.width, height }
 }
 
-/** The half of `b` on `side` — what the drop indicator paints for an edge zone.
- *  ponytail: a 1:1-track approximation of the post-split size; the true size
- *  depends on the fractions. */
+/** 分割の予告表示用に指定側の半分を返す。 */
 function half(b: Box, side: Side): Box {
   const { left, top, width, height } = b
   if (side === 'left') return { left, top, width: width / 2, height }
@@ -419,26 +248,7 @@ function half(b: Box, side: Side): Box {
   return { left, top: top + height / 2, width, height: height / 2 }
 }
 
-/**
- * Where a drop at `(x, y)` would go. Priority is seam > strip > edge > centre —
- * and the STRIP is not in this function at all, because it is a real element
- * whose own handler takes the drop before the container's ever sees it. The
- * boxes passed here are pane BODIES, so a strip cannot be hit by accident.
- *
- * THE GEOMETRY, and why it is distances-to-edges rather than four rectangles:
- * with `dl, dr, dt, db` the pointer's normalised distances to the four edges and
- * `m` their minimum, `m >= EDGE_FRACTION` is the centre and otherwise the
- * nearest edge wins. The zones therefore cannot overlap and cannot leave a gap
- * at ANY pane size — the centre is exactly the `[.25, .75]` rectangle, always
- * non-empty, and every other point has a unique nearest edge except on the
- * diagonals. Four hand-placed quarter rectangles collide in the corners of a
- * small pane; this rule is scale-free, and resolving the corners by the pane's
- * diagonals is the dock behaviour a VS / tmux user already expects.
- *
- * Exact ties (the diagonals) break in a FIXED order — left, right, top, bottom —
- * so a pointer parked on a corner picks one side and stays there instead of
- * flickering between two.
- */
+/** ポインターの位置から境界、端、中央などのドロップ先を決める。 */
 export function dropZone(
   panes: readonly PaneBox[],
   seams: readonly SeamBox[],
@@ -461,7 +271,7 @@ export function dropZone(
     ['top', (y - p.top) / p.height],
     ['bottom', 1 - (y - p.top) / p.height],
   ]
-  // `reduce` keeps the incumbent on a tie, so the array order IS the tie order.
+  // 同距離の場合は配列の先頭を優先する。
   const [side, m] = d.reduce((best, e) => (e[1] < best[1] ? e : best))
   const horiz = side === 'left' || side === 'right'
   if (m >= EDGE_FRACTION || (horiz ? p.width : p.height) < MIN_SPLIT_PX)
@@ -469,9 +279,7 @@ export function dropZone(
   return { kind: 'edge', cell: p.cell, side, box: half(whole, side) }
 }
 
-/** Stable identity of a zone. The caller compares this against the last one to
- *  decide whether to touch the DOM at all, which is what keeps a pointermove
- *  free of work. Seams reuse `dividerId`, so a zone and its handle agree. */
+/** 領域を一意に識別し、表示の重複更新を避ける。 */
 export function zoneId(z: DropZone): string {
   if (z.kind === 'centre') return `centre:${z.cell}`
   if (z.kind === 'edge') return `edge:${z.cell}:${z.side}`

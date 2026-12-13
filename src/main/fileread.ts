@@ -2,23 +2,11 @@ import { readFile, stat } from 'node:fs/promises'
 import { humanizeFsError } from './fs'
 import type { ReadResult } from '../shared/types'
 
-export const MAX_BYTES = 5 * 1024 * 1024 // stat cap: never decode more than this
+export const MAX_BYTES = 5 * 1024 * 1024 // デコードするバイト数の上限
 export const MAX_LINES = 20_000
-export const MAX_CHARS = 2_000_000 // a minified bundle is ONE line; the line cap alone does nothing
+export const MAX_CHARS = 2_000_000 // 圧縮された長い1行にも上限を設ける。
 
-/**
- * Read a file for the read-only viewer. Never throws: every refusal is a typed
- * arm of ReadResult, and 'binary' / 'toolarge' are normal outcomes with their
- * own UI, not faults.
- *
- * Guard order is load-bearing:
- *   1. size   — stat() first, so a 2GB file is refused without being read.
- *   2. binary — NUL byte in the first 8KB (the same heuristic git uses).
- *   3. BOM    — strip UTF-8 BOM, decode UTF-8. No charset sniffing.
- *   4. cap    — 20k lines AND 2M chars, flagged with truncated:true.
- *
- * Not policy-gated: reading is not mutation.
- */
+/** 閲覧専用。読み込めない理由は例外にせず型付きの結果で返す。 */
 export async function readTextFile(path: string): Promise<ReadResult> {
   let buf: Buffer
   try {
@@ -31,9 +19,7 @@ export async function readTextFile(path: string): Promise<ReadResult> {
         reason: `プレビューするには大きすぎます (${(st.size / 1024 / 1024).toFixed(1)} MB)`,
       }
     }
-    // Size is already bounded to MAX_BYTES, so one read is cheaper than an
-    // open + 8KB probe + second read. The decode below is the expensive part,
-    // and the binary check still runs before it.
+    // サイズ確認済みなので一括で読み、デコード前にバイナリか判定する。
     buf = await readFile(path)
   } catch (err) {
     return { ok: false, kind: 'error', reason: humanizeFsError(err) }

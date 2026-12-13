@@ -9,40 +9,18 @@ const DEFAULTS: Settings = {
   ideCommand: 'code',
   mode: 'explorer',
   groupWithSource: true,
-  // KAN-42: default ON. The merge below is what makes a settings.json written
-  // before this key existed read as `true` rather than `undefined`.
+  // KAN-42 既存設定に項目がない場合も既定で有効にする。
   agentControl: true,
   agentFreeSessions: DEFAULT_AGENT_FREE_SESSIONS,
-  // KAN-77/79. All three off by default — see the doc comments on these three
-  // fields in shared/types.ts for why each one specifically defaults false
-  // (notifyDesktop's "ask here" pre-selection is a NotifSetupCard presentation
-  // choice, not a second default here). Deliberately no `notifSetupSeen` key in
-  // this object at all — see that field's own doc comment for why its absence
-  // from DEFAULTS is what makes an upgrading user's settings.json (which also
-  // lacks it) read as "never asked".
+  // KAN-77 通知関連は初期状態ですべて無効。未設定は未確認とみなす。
   notifySound: false,
   notifyDesktop: false,
   autoSwitchOnInput: false,
 }
 const file = () => join(app.getPath('userData'), 'settings.json')
 
-/**
- * KAN-64. The one field with values a hand edit can make MEANINGFUL nonsense
- * of: `agentControl: "no"` is merely truthy, but `agentFreeSessions: 9999` (or
- * `"lots"`, which `n >= allowance` compares false against for every n) would
- * read as "never ask", i.e. it would disable the human gate from a text file.
- * So anything outside the offered set falls back to the DEFAULT — never to
- * unlimited, and never to a value that skips the prompt.
- *
- * Applied on read AND on write: on read because that is what the guard consults
- * and the file is user-editable, on write so a renderer sending junk cannot
- * park it on disk for the next reader to normalize again.
- */
-// KAN-77. Same "meaningful nonsense" bar as agentFreeSessions above: a
-// hand-edited `"notifySound": "yes"` is truthy in JS but was never one of the
-// two values this field can hold, so it falls back to DEFAULT rather than
-// being read as `true` (or, worse, as `false` via some other stringly-typed
-// guess) by whatever happens to consume it next.
+/** KAN-64 手動編集された上限値も保存前に正規化する。 */
+// KAN-77 通知の不正な設定値も読み込み時に修正する。
 const bool = (v: unknown, def: boolean): boolean => (typeof v === 'boolean' ? v : def)
 
 function normalize(s: Settings): Settings {
@@ -53,11 +31,7 @@ function normalize(s: Settings): Settings {
   const notifySound = bool(s.notifySound, DEFAULTS.notifySound)
   const notifyDesktop = bool(s.notifyDesktop, DEFAULTS.notifyDesktop)
   const autoSwitchOnInput = bool(s.autoSwitchOnInput, DEFAULTS.autoSwitchOnInput)
-  // `spaceKeybinds` is only `=== s.spaceKeybinds` in the common case where
-  // both are `undefined` (nobody has touched this yet) — otherwise
-  // `normalizeSpaceKeybinds` always returns a freshly built object, so this
-  // check exists to skip a needless rewrite for that common case, not to
-  // detect "no change" in the customized one.
+  // ショートカットの内容が変わらない場合は不要な更新を避ける。
   return (
     n === s.agentFreeSessions && spaceKeybinds === s.spaceKeybinds &&
     notifySound === s.notifySound && notifyDesktop === s.notifyDesktop &&
@@ -74,13 +48,7 @@ type SpaceKeybindsLike = NonNullable<Settings['spaceKeybinds']>
 function isMods(v: unknown): v is ModsLike {
   if (typeof v !== 'object' || v === null) return false
   const o = v as Record<string, unknown>
-  // At least one modifier must be true. A binding with none is not merely
-  // unusual — since neither switch action's window listener checks
-  // `isTypingTarget` (only the app's OWN inputs, `isTextBox`), an unmodified
-  // digit would fire on every plain "3" typed anywhere else in the app,
-  // including into a terminal — silently breaking ordinary typing rather
-  // than merely picking an odd chord. Same "dangerous, not just unusual"
-  // bar KAN-64's normalize applies to agentFreeSessions.
+  // KAN-64 通常の文字入力を妨げないよう修飾キーを必須とする。
   const hasAModifier = !!o.ctrl || !!o.shift || !!o.alt || !!o.meta
   return (
     hasAModifier &&
@@ -99,14 +67,7 @@ function isKeyBinding(v: unknown): v is KeyBindingLike {
 
 const modsSignature = (m: ModsLike): string => `${!!m.ctrl}|${!!m.shift}|${!!m.alt}|${!!m.meta}`
 
-/**
- * KAN-83, same spirit as `normalize` above: a stored binding that is missing,
- * wrongly shaped, or has no modifier at all is dropped back to "unset" field
- * by field — never left in a shape that could brick the ACTION it belongs
- * to — and `undefined` (not `{}`) when nothing survives, so a caller's
- * `resolveSpaceKeybinds` sees exactly what an old settings.json with no
- * keybinds section at all would give it.
- */
+/** KAN-83 不正なキー設定は未設定時と同じ既定値に戻す。 */
 function normalizeSpaceKeybinds(raw: unknown): Settings['spaceKeybinds'] {
   if (typeof raw !== 'object' || raw === null) return undefined
   const o = raw as Record<string, unknown>
@@ -116,15 +77,7 @@ function normalizeSpaceKeybinds(raw: unknown): Settings['spaceKeybinds'] {
   if (isKeyBinding(o.cycleNext)) out.cycleNext = o.cycleNext
   if (isKeyBinding(o.cyclePrev)) out.cyclePrev = o.cyclePrev
 
-  // Pairwise de-dup, fixed precedence (switchUnpinned/cycleNext win). A
-  // settings.json hand-edited into binding two actions identically would
-  // otherwise make the LOSER unreachable at match time — exactly what this
-  // whole function exists to prevent — rather than refused up front the way
-  // the Settings modal's own conflict check refuses it before it is ever
-  // saved. ponytail: one pass, not a fixed-point over all four; dropping the
-  // loser back to "unset" can only ever re-collide with a rebind that ALSO
-  // happens to equal that action's own built-in default, which the modal's
-  // capture flow already refuses on the way in. Revisit if that stops holding.
+  // 競合は決められた優先順で解消する。
   if (
     out.switchUnpinned && out.switchPinned &&
     modsSignature(out.switchUnpinned) === modsSignature(out.switchPinned)
