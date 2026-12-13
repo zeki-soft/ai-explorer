@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useEscape } from '../useEscape'
 import { CONFIRM_WORD, type ConfirmRequest } from '../opresult'
 
 /** KAN-57 ファイル操作とタブ操作の共通確認ダイアログ。 */
@@ -10,6 +11,8 @@ export function ConfirmDialog({
   onClose(): void
 }) {
   const [typed, setTyped] = useState('')
+  const boxRef = useRef<HTMLDivElement>(null)
+  useEscape(onClose, boxRef)
   const ready = !request.typed || typed === CONFIRM_WORD
   // 同期・非同期どちらの処理でも完了してから閉じる。
   const go = () => { if (ready) void Promise.resolve(request.confirm(typed)).finally(onClose) }
@@ -20,9 +23,8 @@ export function ConfirmDialog({
         className="modal"
         role="dialog"
         aria-modal="true"
+        ref={boxRef}
         onClick={(e) => e.stopPropagation()}
-        // 確認語の入力欄がない場合もモーダル全体でキーを扱う。
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }}
       >
         <p>{request.reason}</p>
         {request.typed && (

@@ -116,6 +116,8 @@ const api: Api = {
   setAttention: (needsAttention) => ipcRenderer.send(CH.setAttention, needsAttention),
   // KAN-89 ボリューム判定
   sameVolume: (a, b) => ipcRenderer.invoke(CH.sameVolume, a, b),
+  clipboardWriteFiles: (paths, cut) => ipcRenderer.invoke(CH.clipboardWriteFiles, paths, cut),
+  clipboardReadFiles: () => ipcRenderer.invoke(CH.clipboardReadFiles),
 };
 
 contextBridge.exposeInMainWorld('api', api);

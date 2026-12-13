@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useEscape } from '../useEscape'
 import { AGENT_FREE_SESSION_CHOICES, DEFAULT_AGENT_FREE_SESSIONS } from '../../shared/types'
 import {
-  DEFAULT_SPACE_KEYBINDS, findSpaceBindingConflict, formatMods, knownAppShortcut, resolveSpaceKeybinds,
+  DEFAULT_SPACE_KEYBINDS, findSpaceBindingConflict, formatMods, knownAppShortcut, knownDigitShortcut, resolveSpaceKeybinds,
   type KeyBinding, type Mods, type SpaceAction, type SpaceKeybinds,
 } from '../keys'
 
 const ACTION_LABEL: Record<SpaceAction, string> = {
   switchUnpinned: 'スペースに切り替え',
   switchPinned: 'ピン留めしたスペースに切り替え',
-  cycleNext: '次のスペース',
-  cyclePrev: '前のスペース',
+  cycleNext: '下のスペース',
+  cyclePrev: '上のスペース',
 }
 
 const CYCLE_ACTIONS: SpaceAction[] = ['cycleNext', 'cyclePrev']
@@ -53,6 +54,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     })
   }, [])
 
+  // #8 どこにフォーカスがあっても Esc で閉じる。キーの記録中の Esc は記録の取り消しに使う。
+  const boxRef = useRef<HTMLDivElement>(null)
+  useEscape(recording ? null : onClose, boxRef)
+
   // 記録中だけキャプチャ段階でキーを取得する。
   useEffect(() => {
     if (!recording) return
@@ -87,7 +92,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         setRecording(null)
         return
       }
-      const known = isCycle ? knownAppShortcut(candidate as KeyBinding) : null
+      const known = isCycle ? knownAppShortcut(candidate as KeyBinding) : knownDigitShortcut(candidate as Mods)
       setKeybinds((k) => ({ ...k, [recording]: candidate }))
       // 既存ショートカットとの競合は警告し、保存は許可する。
       setKeybindMsg(known ? `注意: その組み合わせは「${known}」にも使われています。` : null)
@@ -119,7 +124,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal settings-modal" onClick={(e) => e.stopPropagation()}>
+      <div ref={boxRef} className="modal settings-modal" onClick={(e) => e.stopPropagation()}>
         <h2>設定</h2>
         <label className="settings-field">
           <span>IDE コマンド</span>
@@ -129,7 +134,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             disabled={!loaded}
             autoFocus
             onChange={(e) => setIdeCommand(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') onClose() }}
+            onKeyDown={(e) => { if (e.key === 'Enter') save() }}
           />
         </label>
         <p className="settings-hint">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DirEntry, FileMode, GitStatusResult, TrashWarn } from '../../shared/types';
 import { crumbs, winBasename, winDirname } from '../../shared/pathutil';
 import { emptySelection, applyClick, type Selection } from '../selection';
+import { applyKeyMove, isNavKey, nextTypeAhead, typeAheadMatch, TYPE_AHEAD_MS, type NavKey, type TypeAhead } from '../listnav';
 import { initHistory, canBack, canForward, navigate, goBack, goForward } from '../history';
 import { renameCmd, moveCmd, copyCmd, mkdirCmd, newFileCmd, deleteCmd, OpError, type Command } from '../undo';
 import { unwrap, type ConfirmRequest } from '../opresult';
@@ -16,12 +17,16 @@ import { StatusBar } from './StatusBar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ContextMenu, type MenuItem } from './ContextMenu';
 import { SearchOverlay } from './SearchOverlay';
+import { clipStillOnOs, cutPathSet } from '../clipsync';
 
 /** 確認後の再試行では入力された語を渡して同じコマンドを作り直す。 */
 type CommandFactory = (confirm?: string) => Command;
 
 /** 再マウント後も復元できるよう、タブとフォルダーの組ごとにスクロール位置を保持する。 */
 const scrollOffsets = new Map<string, number>();
+
+/** #8 OS のクリップボードへの書き込みの順番。全ペインで共有する。 */
+let clipSeq = 0;
 
 // KAN-32 一時保管した項目は失われず次回再試行されることを伝える。
 const trashWarnMessage = (w: TrashWarn): string =>
@@ -42,6 +47,9 @@ const dateFormat = new Intl.DateTimeFormat('ja-JP', {
 });
 
 type SortKey = 'name' | 'modifiedMs' | 'type' | 'size';
+
+/** #8 Enter で一度に開くファイルの上限。 */
+const MAX_OPEN_AT_ONCE = 15;
 const collator = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' });
 
 function fileType(e: DirEntry) {
@@ -87,6 +95,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const [searching, setSearching] = useState(false);
+  const [addressRequest, setAddressRequest] = useState(0);
   const [git, setGit] = useState<GitStatusResult | null>(null);
   const noGit = useRef(false); // リポジトリ外や Git 未導入時は再確認を止める。
   const dragButton = useRef(0);
@@ -251,24 +260,66 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     }
   };
 
-  // KAN-62 アプリ内のファイル操作用情報を保持する。OS 側のファイルコピーはテキストで上書きしない。
+  // #8 エクスプローラーと同じ形式で OS のクリップボードにも書き込み、他のアプリへ貼り付けられるようにする。
+  // KAN-62 パスのテキストも一緒に載せるため、端末への貼り付けではパスが入る。
   const setClip = (c: NonNullable<Clipboard>) => {
     app.setClipboard(c);
-    if (!window.api.clipboardHasFileDrop()) window.api.clipboardWriteText(c.paths.join('\n'));
+    const seq = ++clipSeq;
+    void window.api.clipboardWriteFiles(c.paths, c.mode === 'cut').then((ok) => {
+      if (seq !== clipSeq) return; // 後から別の項目をコピーした場合は古い結果を反映しない。
+      if (ok) app.setClipboard({ ...c, shared: true });
+      // 書き込めない環境ではアプリ内だけで扱い、従来どおりパスをテキストで載せる。
+      else if (!window.api.clipboardHasFileDrop()) window.api.clipboardWriteText(c.paths.join('\n'));
+    });
   };
 
+  // #8 切り取りを取り消す。OS のクリップボードに自分の切り取りが残っていれば空にする。
+  const cancelCut = () => {
+    const c = app.clipboard;
+    if (c?.mode !== 'cut') return false;
+    ++clipSeq; // 書き込み中の結果で切り取り状態が戻らないようにする。
+    app.setClipboard(null);
+    void window.api.clipboardReadFiles().then((os) => {
+      if (os && clipStillOnOs(c, os)) void window.api.clipboardWriteFiles([], false);
+    });
+    return true;
+  };
+
+  // #8 貼り付けは OS のクリップボードを正とする。エクスプローラーでコピーしたファイルもここで受け取る。
   const paste = async (destDir: string) => {
-    const cb = app.clipboard;
-    if (!cb || !cb.paths.length) return;
+    const os = await window.api.clipboardReadFiles();
+    const local = app.clipboard;
+    const cb: Clipboard = os?.paths.length
+      ? { mode: os.cut ? 'cut' : 'copy', paths: os.paths }
+      // OS 側が空なら、共有済みのコピーは別の内容で置き換えられている。
+      : os && local?.shared ? null : local;
+    if (!cb || !cb.paths.length) { if (os && local?.shared) app.setClipboard(null); return; }
     for (const src of cb.paths) {
+      // 同じフォルダーへの移動は何もしない。
+      if (cb.mode === 'cut' && winDirname(src) === destDir) continue;
       const make: CommandFactory = cb.mode === 'copy'
         ? (c) => copyCmd(src, destDir, c)
         : (c) => moveCmd(src, destDir, c);
       if (!(await runGuarded([src, destDir], make))) return;
     }
-    if (cb.mode === 'cut') app.setClipboard(null);
+    if (cb.mode === 'cut') {
+      // エクスプローラーと同じく、移動したあとはクリップボードを空にする。
+      app.setClipboard(null);
+      if (os) void window.api.clipboardWriteFiles([], false);
+    }
     load();
   };
+
+  // #8 他のアプリでコピーしたファイルでも貼り付けを有効にする。ウィンドウに戻ったときに見直す。
+  const [, setClipCheck] = useState(0);
+  useEffect(() => {
+    const f = () => setClipCheck((n) => n + 1);
+    window.addEventListener('focus', f);
+    return () => window.removeEventListener('focus', f);
+  }, []);
+  const canPasteNow = !!app.clipboard?.paths.length || window.api.clipboardHasFileDrop();
+  // #8 エクスプローラーと同じく、切り取った項目は貼り付けるまで半透明で表示する。
+  const cutPaths = cutPathSet(app.clipboard);
 
   const commitRename = async () => {
     const r = renaming; setRenaming(null);
@@ -346,7 +397,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
   };
 
   const buildMenu = (entry: DirEntry | undefined, paths: string[]): MenuItem[] => {
-    const canPaste = !!app.clipboard && app.clipboard.paths.length > 0;
+    const canPaste = canPasteNow;
     if (!entry) {
       return [
         { label: '貼り付け', onClick: () => paste(dir), disabled: !canPaste },
@@ -375,6 +426,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     items.push({ separator: true });
     items.push({ label: '切り取り', onClick: () => setClip({ mode: 'cut', paths }) });
     items.push({ label: 'コピー', onClick: () => setClip({ mode: 'copy', paths }) });
+    items.push({ label: 'パスのコピー', onClick: () => copyPaths(paths) });
     items.push({ label: '貼り付け', onClick: () => paste(entry.path), disabled: !canPaste || !isDir });
     items.push({ separator: true });
     if (paths.length === 1) items.push({ label: '名前の変更', onClick: () => setRenaming({ path: entry.path, value: entry.name }) });
@@ -387,24 +439,119 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     return items;
   };
 
-  // キーボード操作
+  // #8 Enter で開く。ファイルはすべてタブで開き、フォルダーだけのときは移動する。
+  const openEntries = (list: DirEntry[], lead?: DirEntry) => {
+    const files = list.filter((e) => !e.isDirectory);
+    // 全選択からの Enter で大量のタブが開かないよう、エクスプローラーの確認と同じ15件で止める。
+    if (files.length > MAX_OPEN_AT_ONCE) { notify(`一度に開けるファイルは ${MAX_OPEN_AT_ONCE} 件までです`, 4000); return; }
+    if (files.length) { for (const f of files) onOpenFile(f.path); return; }
+    const folder = lead?.isDirectory ? lead : list[0];
+    if (folder) nav(folder.path);
+  };
+
+  // #8 エクスプローラーの「パスのコピー」と同じく、引用符で囲んで1行に1つ並べる。
+  const copyPaths = (paths: string[]) => {
+    if (!paths.length) return;
+    window.api.clipboardWriteText(paths.map((p) => `"${p}"`).join('\r\n'));
+    notify(paths.length === 1 ? 'パスをコピーしました' : `${paths.length} 件のパスをコピーしました`);
+  };
+
+  // #8 Shift+F10 とメニューキーでは、選択中の行の下に右クリックメニューを開く。
+  const openKeyboardMenu = () => {
+    const list = listRef.current;
+    if (!list) return;
+    const lead = selection.focus != null && selection.indices.has(selection.focus)
+      ? selection.focus
+      : [...selection.indices].sort((a, b) => a - b)[0];
+    const row = lead != null && shown[lead] ? (list.children[lead] as HTMLElement | undefined) : undefined;
+    if (row) {
+      row.scrollIntoView({ block: 'nearest' });
+      const r = row.getBoundingClientRect();
+      setMenu({ x: r.left + 24, y: r.bottom, items: buildMenu(shown[lead!], selectedPaths) });
+    } else {
+      const r = list.getBoundingClientRect();
+      setMenu({ x: r.left + 24, y: r.top + 8, items: buildMenu(undefined, []) });
+    }
+  };
+
+  // #8 1画面に収まる行数。PageUp / PageDown の移動量に使う。
+  const pageSize = () => {
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>('.entry');
+    if (!list || !row || !row.offsetHeight) return 1;
+    return Math.max(1, Math.floor(list.clientHeight / row.offsetHeight) - 1);
+  };
+
+  // #8 キー操作で選んだ行を表示範囲に入れる。
+  useEffect(() => {
+    if (selection.focus == null) return;
+    (listRef.current?.children[selection.focus] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' });
+  }, [selection]);
+
+  const typeAhead = useRef<TypeAhead | null>(null);
+  useEffect(() => { typeAhead.current = null; }, [dir]);
+
+  // キーボード操作。選択やメニューの状態を常に最新で読むため、描画のたびに登録し直す。
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       // KAN-62 ウィンドウ全体で受けるため他ペインの操作には反応しない。
       if (!focused) return;
+      // #8 確認ダイアログのボタンやメニューに届くキーを横取りしない。
+      if (confirmDel || confirmRequest) return;
+      if (menu) return; // #8 Esc はメニュー側で閉じる。
       const typing = isTypingTarget(e.target);
+      const noMods = !e.ctrlKey && !e.altKey && !e.metaKey;
       // KAN-69 入力欄の編集中は移動や更新を抑止する。
       if (!typing) {
         if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); setHistory(goBack); return; }
         if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); setHistory(goForward); return; }
         if (e.key === 'F5') { e.preventDefault(); refresh(); return; }
       }
-      // KAN-91 検索キーは入力中も受け付ける。
-      if (primaryMod(e) && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); setSearching(true); return; }
+      // KAN-91 検索キーは入力中も受け付ける。#8 Ctrl+E と F3 も同じ。
+      if (primaryMod(e) && !e.altKey && (e.key === 'f' || e.key === 'F' || e.key === 'e' || e.key === 'E')) { e.preventDefault(); setSearching(true); return; }
+      if (e.key === 'F3' && noMods) { e.preventDefault(); setSearching(true); return; }
       if (typing) return;
-      if (e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) { e.preventDefault(); if (parent) nav(parent); return; }
+      // #8 検索欄からカーソルが外れていても、Esc で検索を閉じる。
+      if (e.key === 'Escape' && searching) { e.preventDefault(); setSearching(false); return; }
+      // #8 アドレス欄へ移動する。
+      if ((primaryMod(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'l')
+        || (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'd')
+        || (e.key === 'F4' && noMods && !e.shiftKey)) {
+        e.preventDefault(); setAddressRequest((n) => n + 1); return;
+      }
+      // #8 エクスプローラーと同じく Backspace は「戻る」、Alt+↑ は「上へ」。
+      if (e.key === 'Backspace' && noMods) { e.preventDefault(); setHistory(goBack); return; }
+      if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); if (parent) nav(parent); return; }
+      // #8 上下・Home・End・PageUp・PageDown で選択を動かし、Shift 付きは範囲を選ぶ。
+      if (isNavKey(e.key) && noMods) {
+        e.preventDefault();
+        setSelection((s) => applyKeyMove(s, e.key as NavKey, shown.length, pageSize(), e.shiftKey));
+        return;
+      }
+      // #8 ボタンにフォーカスがあるときの Enter はボタンの操作に任せる。
+      if (e.key === 'Enter' && noMods && !e.shiftKey && (e.target as HTMLElement | null)?.tagName !== 'BUTTON') {
+        const picked = [...selection.indices].sort((a, b) => a - b).map((i) => shown[i]).filter(Boolean);
+        if (!picked.length) return;
+        e.preventDefault();
+        openEntries(picked, selection.focus != null ? shown[selection.focus] : undefined);
+        return;
+      }
+      if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); openKeyboardMenu(); return; }
       if (primaryMod(e) && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); setSelection({ anchor: 0, indices: new Set(shown.map((_, i) => i)) }); return; }
-      if (e.key === 'Escape') { setSelection(emptySelection()); setMenu(null); return; }
+      if (e.key === 'Escape') {
+        typeAhead.current = null;
+        // #8 エクスプローラーと同じく、切り取り中の Esc は切り取りだけを取り消し、選択は残す。
+        if (cancelCut()) return;
+        setSelection(emptySelection()); setMenu(null); return;
+      }
+      // #8 パスのコピーはファイルのコピー（Ctrl+C）より先に判定する。
+      if (primaryMod(e) && e.shiftKey && !e.altKey && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); copyPaths(selectedPaths); return; }
+      // #8 Ctrl+D は Delete と同じくごみ箱へ移動する。
+      if (primaryMod(e) && !e.shiftKey && !e.altKey && (e.key === 'd' || e.key === 'D')) {
+        e.preventDefault();
+        if (selectedPaths.length) setConfirmDel(selectedPaths);
+        return;
+      }
       if (primaryMod(e) && (e.key === 'x' || e.key === 'X')) { if (selectedPaths.length) setClip({ mode: 'cut', paths: selectedPaths }); return; }
       if (primaryMod(e) && (e.key === 'c' || e.key === 'C')) { if (selectedPaths.length) setClip({ mode: 'copy', paths: selectedPaths }); return; }
       if (primaryMod(e) && (e.key === 'v' || e.key === 'V')) { paste(dir); return; }
@@ -432,10 +579,29 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
         setConfirmDel(paths);
         return;
       }
+      // #8 文字を打つと、名前がその文字で始まる項目へ移動する。空白は入力の途中だけ受け付ける。
+      if (noMods && e.key.length === 1 && !e.isComposing) {
+        const now = Date.now();
+        const active = !!typeAhead.current && now - typeAhead.current.at <= TYPE_AHEAD_MS;
+        if (e.key === ' ' && !active) {
+          // 一覧がページ単位でスクロールしないようにする。ボタンの Space 操作はそのまま。
+          if ((e.target as HTMLElement | null)?.tagName !== 'BUTTON') e.preventDefault();
+          return;
+        }
+        const next = nextTypeAhead(typeAhead.current, e.key, now);
+        typeAhead.current = next;
+        e.preventDefault();
+        const current = selection.focus ?? selection.anchor;
+        const hit = typeAheadMatch(shown.map((x) => x.name), current, next.buffer);
+        if (hit !== null) setSelection(applyClick(emptySelection(), hit, { ctrl: false, shift: false }));
+      }
     };
+    // #8 メニューキーを離したときに既定の右クリックメニューが重ねて開かないようにする。
+    const up = (e: KeyboardEvent) => { if (focused && e.key === 'ContextMenu') e.preventDefault(); };
     window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [dir, shown, selectedPaths, app.clipboard, focused]);
+    window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', h); window.removeEventListener('keyup', up); };
+  });
 
   const command = (icon: IconName, title: string, action: () => void, disabled = false) => (
     <button title={title} aria-label={title} disabled={disabled} onClick={action}><Icon name={icon} /></button>
@@ -449,6 +615,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
         onSearch={() => setSearching(true)}
         canBack={canBack(history)}
         canForward={canForward(history)}
+        editRequest={addressRequest}
         onBack={() => setHistory(goBack)}
         onForward={() => setHistory(goForward)}
         onRefresh={refresh}
@@ -467,7 +634,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
         <i />
         {command('cut', '切り取り', () => setClip({ mode: 'cut', paths: selectedPaths }), !selectedPaths.length)}
         {command('copy', 'コピー', () => setClip({ mode: 'copy', paths: selectedPaths }), !selectedPaths.length)}
-        {command('paste', '貼り付け', () => paste(dir), loading || !!listError || !app.clipboard?.paths.length)}
+        {command('paste', '貼り付け', () => paste(dir), loading || !!listError || !canPasteNow)}
         {command('rename', '名前の変更', () => single && setRenaming({ path: single, value: winBasename(single) }), !single)}
         {command('delete', '削除', () => setConfirmDel(selectedPaths), !selectedPaths.length)}
         <i />
@@ -499,6 +666,10 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
           </div>
           <ul
             ref={listRef}
+            // #8 行をクリックしたあとのキー操作が、直前に押したボタンへ届かないよう一覧にフォーカスを移す。
+            tabIndex={0}
+            aria-label="ファイル一覧"
+            onMouseDown={(ev) => { if (!isTypingTarget(ev.target)) ev.currentTarget.focus({ preventScroll: true }); }}
             className={['entries', app.drag && dropTarget === dir ? 'dir-drop' : ''].join(' ').trim()}
             onScroll={(ev) => { if (!loading) scrollOffsets.set(scrollKey, ev.currentTarget.scrollTop); }}
             onContextMenu={(ev) => { ev.preventDefault(); setMenu({ x: ev.clientX, y: ev.clientY, items: buildMenu(undefined, []) }); }}
@@ -518,8 +689,10 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
                 <li
                   key={e.path}
                   draggable={!isRenamingThis}
-                  className={[selected ? 'entry selected' : 'entry', dropTarget === e.path ? 'drop-target' : ''].join(' ').trim()}
-                  style={e.hidden ? { opacity: 0.55 } : undefined}
+                  className={[selected ? 'entry selected' : 'entry', dropTarget === e.path ? 'drop-target' : '', cutPaths?.has(e.path) ? 'cut' : ''].join(' ').trim()}
+                  style={e.hidden || cutPaths?.has(e.path)
+                    ? { opacity: (e.hidden ? 0.55 : 1) * (cutPaths?.has(e.path) ? 0.5 : 1) }
+                    : undefined}
                   onMouseDown={(ev) => { dragButton.current = ev.button; }}
                   onClick={(ev) => setSelection((s) => applyClick(s, i, { ctrl: ev.ctrlKey, shift: ev.shiftKey }))}
                   onDoubleClick={isRenamingThis ? undefined : () => (e.isDirectory ? nav(e.path) : onOpenFile(e.path))}

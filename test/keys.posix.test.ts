@@ -156,9 +156,10 @@ describe('formatMods renders the platform\'s own symbols', () => {
 })
 
 describe('DEFAULT_SPACE_KEYBINDS is platform-aware at the shipped default', () => {
-  it('switchUnpinned/switchPinned are Cmd-based on a fresh macOS install', async () => {
+  // #8 Cmd+1〜9 はタブの切り替えに使うため、未固定スペースは Option+1〜9。
+  it('switchUnpinned is Option-based and switchPinned Cmd-based on a fresh macOS install', async () => {
     const mac = await loadKeysAs('darwin')
-    expect(mac.DEFAULT_SPACE_KEYBINDS.switchUnpinned).toEqual({ meta: true })
+    expect(mac.DEFAULT_SPACE_KEYBINDS.switchUnpinned).toEqual({ alt: true })
     expect(mac.DEFAULT_SPACE_KEYBINDS.switchPinned).toEqual({ meta: true, shift: true })
   })
 
@@ -168,21 +169,22 @@ describe('DEFAULT_SPACE_KEYBINDS is platform-aware at the shipped default', () =
   // against main (main's cycleNext/cyclePrev were already ctrl-only,
   // unconditionally, on every platform) — it is a regression guard proving a
   // later "fix" doesn't swap these onto Cmd by mistake.
-  it('cycleNext/cyclePrev stay Ctrl+Tab / Ctrl+Shift+Tab on macOS — Cmd+Tab is the OS app switcher', async () => {
+  // #8 Ctrl+Tab はタブの切り替えに移したため、スペースの順送りは Ctrl+PageDown / Ctrl+PageUp。
+  it('cycleNext/cyclePrev are Ctrl+PageDown / Ctrl+PageUp on macOS, not Cmd-based', async () => {
     const mac = await loadKeysAs('darwin')
-    expect(mac.DEFAULT_SPACE_KEYBINDS.cycleNext).toEqual({ mods: { ctrl: true }, key: 'Tab' })
-    expect(mac.DEFAULT_SPACE_KEYBINDS.cyclePrev).toEqual({ mods: { ctrl: true, shift: true }, key: 'Tab' })
+    expect(mac.DEFAULT_SPACE_KEYBINDS.cycleNext).toEqual({ mods: { ctrl: true }, key: 'PageDown' })
+    expect(mac.DEFAULT_SPACE_KEYBINDS.cyclePrev).toEqual({ mods: { ctrl: true }, key: 'PageUp' })
   })
 
   // Windows untouched, restated in full for this platform-forced re-import
   // specifically (test/keys.test.ts already covers the un-forced default).
-  it('is unchanged on win32', async () => {
+  it('is Alt+1..9 / Ctrl+Shift+1..9 / Ctrl+PageDown / Ctrl+PageUp on win32 (#8)', async () => {
     const win = await loadKeysAs('win32')
     expect(win.DEFAULT_SPACE_KEYBINDS).toEqual({
-      switchUnpinned: { ctrl: true },
+      switchUnpinned: { alt: true },
       switchPinned: { ctrl: true, shift: true },
-      cycleNext: { mods: { ctrl: true }, key: 'Tab' },
-      cyclePrev: { mods: { ctrl: true, shift: true }, key: 'Tab' },
+      cycleNext: { mods: { ctrl: true }, key: 'PageDown' },
+      cyclePrev: { mods: { ctrl: true }, key: 'PageUp' },
     })
   })
 })

@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { winBasename } from '../../shared/pathutil';
 import { Icon } from './Icon';
 import { Breadcrumb } from './Breadcrumb';
 
-export function NavBar({ cwd, parent, canBack, canForward, onBack, onForward, onRefresh, onSearch, onNavigate }: {
+export function NavBar({ cwd, parent, canBack, canForward, editRequest = 0, onBack, onForward, onRefresh, onSearch, onNavigate }: {
   cwd: string;
   parent?: string;
   canBack: boolean;
   canForward: boolean;
+  /** #8 値が増えるたびにアドレス欄を編集状態にする（Ctrl+L / Alt+D / F4）。 */
+  editRequest?: number;
   onBack: () => void;
   onForward: () => void;
   onSearch: () => void;
@@ -15,6 +17,7 @@ export function NavBar({ cwd, parent, canBack, canForward, onBack, onForward, on
   onNavigate: (p: string) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  useEffect(() => { if (editRequest) setEditing(cwd); }, [editRequest]);
 
   const commit = async () => {
     const p = (editing ?? '').trim();
@@ -27,7 +30,7 @@ export function NavBar({ cwd, parent, canBack, canForward, onBack, onForward, on
 
   return (
     <div className="navbar">
-      <button className="nav-btn" title="戻る (Alt+Left)" disabled={!canBack} onClick={onBack}><Icon name="back" /></button>
+      <button className="nav-btn" title="戻る (Alt+Left / Backspace)" disabled={!canBack} onClick={onBack}><Icon name="back" /></button>
       <button className="nav-btn" title="進む (Alt+Right)" disabled={!canForward} onClick={onForward}><Icon name="forward" /></button>
       <button className="nav-btn" title="上へ (Alt+Up)" disabled={!parent} onClick={() => parent && onNavigate(parent)}><Icon name="up" /></button>
       <button className="nav-btn" title="最新の情報に更新 (F5)" onClick={onRefresh}><Icon name="refresh" /></button>
@@ -51,7 +54,7 @@ export function NavBar({ cwd, parent, canBack, canForward, onBack, onForward, on
           <Breadcrumb cwd={cwd} onNavigate={onNavigate} />
         </div>
       )}
-      <button className="search-trigger" onClick={onSearch} title="このフォルダーを検索 (Ctrl+F)">
+      <button className="search-trigger" onClick={onSearch} title="このフォルダーを検索 (Ctrl+F / Ctrl+E / F3)">
         <span>{winBasename(cwd) || cwd} を検索</span><Icon name="search" />
       </button>
     </div>

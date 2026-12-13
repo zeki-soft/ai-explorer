@@ -246,7 +246,7 @@ console.log('\n1. holding the modifier opens a panel; a quick tap never does');
   const sfrom = await seqMark();
   // A tap: press and release inside one gesture, faster than the 120 ms grace.
   await win.keyboard.down('Control');
-  await win.keyboard.press('Tab');
+  await win.keyboard.press('PageDown');
   await win.keyboard.up('Control');
   await win.waitForTimeout(800);
   check('a QUICK TAP shows no panel at all — not even for one frame', GREEN,
@@ -262,7 +262,7 @@ console.log('\n1. holding the modifier opens a panel; a quick tap never does');
   await win.click('.tabbar');
   await win.waitForTimeout(150);
   await win.keyboard.down('Control');
-  await win.keyboard.press('Tab');
+  await win.keyboard.press('PageDown');
   await win.waitForTimeout(400);            // past the 120 ms grace period
   const rows = await panelRows();
   const hl = await highlight();
@@ -293,7 +293,7 @@ console.log('\n2. THE TICKET: first -> fourth under ONE held modifier is ONE swi
   const seen = [];
   await win.keyboard.down('Control');
   for (let i = 0; i < 3; i++) {
-    await win.keyboard.press('Tab');
+    await win.keyboard.press('PageDown');
     await win.waitForTimeout(180);
     seen.push((await highlight())[0] ?? '(none)');
   }
@@ -341,7 +341,7 @@ console.log('\n3. Escape cancels — WITH A TERMINAL FOCUSED, which is the whole
   const sfrom = await seqMark();
 
   await win.keyboard.down('Control');
-  await win.keyboard.press('Tab');
+  await win.keyboard.press('PageDown');
   await win.waitForTimeout(400);
   const panelsBefore = await panelCount();
   await win.keyboard.press('Escape');
@@ -370,7 +370,9 @@ console.log('\n3. Escape cancels — WITH A TERMINAL FOCUSED, which is the whole
 }
 
 // ===========================================================================
-console.log('\n4. Shift is the direction toggle, not a commit');
+// #8 the space cycle moved from Ctrl+Tab / Ctrl+Shift+Tab to Ctrl+PageDown / Ctrl+PageUp, so
+// PageUp (not Shift) is the backward direction; a stray Shift mid-hold must still not commit.
+console.log('\n4. PageUp is the backward direction; a stray Shift is not a commit');
 // ===========================================================================
 {
   await switchSpaceViaMenu('スペース');
@@ -380,28 +382,28 @@ console.log('\n4. Shift is the direction toggle, not a commit');
   const sfrom = await seqMark();
 
   await win.keyboard.down('Control');
-  await win.keyboard.down('Shift');
-  await win.keyboard.press('Tab');          // backward: wraps to the LAST space
+  await win.keyboard.press('PageUp');       // backward: wraps to the LAST space
   await win.waitForTimeout(300);
   const hlBack = (await highlight())[0] ?? '(none)';
-  await win.keyboard.up('Shift');           // Ctrl still down: NOT a release
+  await win.keyboard.down('Shift');         // a stray extra modifier...
+  await win.keyboard.up('Shift');           // ...Ctrl still down: NOT a release
   await win.waitForTimeout(400);
   const panelsAfterShift = await panelCount();
   const nameAfterShift = await spaceName();
   const seqAfterShift = await seqSince(sfrom);
-  await win.keyboard.press('Tab');          // forward again: back to the origin
+  await win.keyboard.press('PageDown');     // forward again: back to the origin
   await win.waitForTimeout(300);
   const hlFwd = (await highlight())[0] ?? '(none)';
   await win.keyboard.up('Control');
   await win.waitForTimeout(900);
   const seq = await seqSince(sfrom);
 
-  check('Shift+Tab under the hold highlights BACKWARD, wrapping to the last space', RED,
+  check('Ctrl+PageUp under the hold highlights BACKWARD, wrapping to the last space', RED,
     hlBack === DISPLAY[3], hlBack);
-  check('releasing SHIFT mid-gesture does not commit — the panel is still open', RED,
+  check('pressing and releasing SHIFT mid-gesture does not commit — the panel is still open', RED,
     panelsAfterShift === 1 && nameAfterShift === DISPLAY[0] && seqAfterShift.length === 0,
     `panels ${panelsAfterShift}, on "${nameAfterShift}", departures ${JSON.stringify(seqAfterShift)}`);
-  check('and Tab keeps cycling from where the highlight was left', RED,
+  check('and PageDown keeps cycling from where the highlight was left', RED,
     hlFwd === DISPLAY[0], hlFwd);
   check('the whole back-and-forth costs ZERO switches: it landed back where it began', RED,
     seq.length === 0 && (await spaceName()) === DISPLAY[0],
@@ -420,7 +422,7 @@ console.log('\n5. losing the window commits — the OS eats the keyup when you A
   await settle();
 
   await win.keyboard.down('Control');
-  await win.keyboard.press('Tab');
+  await win.keyboard.press('PageDown');
   await win.waitForTimeout(400);
   const panelsBefore = await panelCount();
   await win.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -458,7 +460,7 @@ console.log('\n6. a pointerdown commits, and does NOT also act on what it hit');
   // Four Tabs across four spaces wraps the highlight back to the origin, so the
   // commit is a no-op for the pane and the file list is still on screen.
   await win.keyboard.down('Control');
-  for (let i = 0; i < 4; i++) { await win.keyboard.press('Tab'); await win.waitForTimeout(150); }
+  for (let i = 0; i < 4; i++) { await win.keyboard.press('PageDown'); await win.waitForTimeout(150); }
   const panelsBefore = await panelCount();
   await win.locator(`${VIS}.entry`).nth(2).click();       // Ctrl is still down
   await win.waitForTimeout(500);
@@ -499,10 +501,10 @@ console.log('\n7. regression guards — what already worked must keep working');
   await settle();
 
   const wfrom = await writeMark();
-  await win.keyboard.press('Control+Tab');                // the plain tap path
+  await win.keyboard.press('Control+PageDown');           // the plain tap path
   await win.waitForTimeout(800);
   const sent = await sentTo(shellPty, wfrom);
-  check('a tapped Ctrl+Tab from a focused terminal still puts no tab byte on the wire (KAN-82)', GREEN,
+  check('a tapped Ctrl+PageDown from a focused terminal puts no byte on the wire (KAN-82)', GREEN,
     nonFocus(sent) === '',
     `${sent.length} pty:write — ${printable(sent.map((m) => m.data).join(''))}`);
   check('and it still cycles forward one space', GREEN,
@@ -511,9 +513,9 @@ console.log('\n7. regression guards — what already worked must keep working');
   await switchSpaceViaMenu('Gamma');
   await win.click('.tabbar');
   await win.waitForTimeout(150);
-  await win.keyboard.press('Control+1');
+  await win.keyboard.press('Alt+1');
   await win.waitForTimeout(800);
-  check('Ctrl+1 still selects the first space (KAN-45 untouched)', GREEN,
+  check('Alt+1 selects the first space (KAN-45; Ctrl+1 moved to tabs in #8)', GREEN,
     (await spaceName()) === DISPLAY[0], await spaceName());
 }
 
@@ -541,9 +543,9 @@ console.log('\n8. OVERSHOOT THEN REVERSE — a bare Shift keydown must not end t
   const sfrom = await seqMark();
 
   await win.keyboard.down('Control');
-  await win.keyboard.press('Tab');            // -> 2nd
+  await win.keyboard.press('PageDown');            // -> 2nd
   await win.waitForTimeout(180);
-  await win.keyboard.press('Tab');            // -> 3rd: the overshoot
+  await win.keyboard.press('PageDown');            // -> 3rd: the overshoot
   await win.waitForTimeout(320);
   const panelsBefore = await panelCount();
   const hlBefore = (await highlight())[0] ?? '(none)';
@@ -551,11 +553,11 @@ console.log('\n8. OVERSHOOT THEN REVERSE — a bare Shift keydown must not end t
   await win.waitForTimeout(320);
   const panelsAfterShift = await panelCount();
   const hlAfterShift = (await highlight())[0] ?? '(none)';
-  await win.keyboard.press('Tab');            // reverse: 3rd -> 2nd
+  await win.keyboard.up('Shift');             // Ctrl+Shift+PageUp is not the binding: let go of Shift first
+  await win.keyboard.press('PageUp');         // reverse: 3rd -> 2nd
   await win.waitForTimeout(320);
   const hlReversed = (await highlight())[0] ?? '(none)';
   await win.keyboard.up('Control');
-  await win.keyboard.up('Shift');
   await win.waitForTimeout(900);
   const seq = await seqSince(sfrom);
   const landed = await spaceName();
@@ -566,7 +568,7 @@ console.log('\n8. OVERSHOOT THEN REVERSE — a bare Shift keydown must not end t
   check('and does not drop the highlight — it stays on the space the overshoot reached', SAB,
     hlBefore === DISPLAY[2] && hlAfterShift === DISPLAY[2],
     `"${hlBefore}" -> "${hlAfterShift}"  (want "${DISPLAY[2]}" both sides)`);
-  check('the reversing Shift+Tab steps BACK from the highlight, not from the space we never left', SAB,
+  check('the reversing Ctrl+PageUp steps BACK from the highlight, not from the space we never left', SAB,
     hlReversed === DISPLAY[1], `${hlReversed}  (want ${DISPLAY[1]}; a fresh gesture would give ${DISPLAY[3]})`);
   check('so overshoot-then-reverse lands on the highlighted space, in ONE switch', SAB,
     landed === DISPLAY[1] && seq.length === 1 && seq[0] === DISPLAY[0],
@@ -608,7 +610,7 @@ console.log('\n9. a RIGHT-press commits WITHOUT arming a click-eater');
   // Four Tabs across four spaces wraps the highlight back to the origin, as in
   // §6, so the commit is a no-op for the pane and the file list stays on screen.
   await win.keyboard.down('Control');
-  for (let i = 0; i < 4; i++) { await win.keyboard.press('Tab'); await win.waitForTimeout(150); }
+  for (let i = 0; i < 4; i++) { await win.keyboard.press('PageDown'); await win.waitForTimeout(150); }
   const panelsBefore = await panelCount();
   const t0 = Date.now();
   await win.mouse.move(spot.x, spot.y);
@@ -659,7 +661,7 @@ console.log('\n10. the 70vh cap — the highlight stays visible when the list ov
   // list in a single press, which is the row furthest outside an unscrolled box.
   await win.keyboard.down('Control');
   await win.keyboard.down('Shift');
-  await win.keyboard.press('Tab');
+  await win.keyboard.press('PageDown');
   await win.waitForTimeout(500);
   const box = await win.evaluate(() => {
     const p = document.querySelector('.spaceswitch');

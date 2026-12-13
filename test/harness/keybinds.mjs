@@ -137,16 +137,19 @@ await win.waitForTimeout(2500);
 const shellPty = await visiblePty();
 check('a shell terminal is up and has a ptyId', !!shellPty, `pty ${shellPty}`);
 
+// #8 Ctrl+1..9 / Ctrl+Tab moved to tab switching, so the space defaults are now
+// Alt+1..9 and Ctrl+PageDown / Ctrl+PageUp, and the REBIND this file exercises
+// targets Ctrl+Alt (Alt alone would no longer be a rebind at all).
 console.log('\n1. the Keybinds section shows today\'s hardcoded defaults');
 {
   await openSettings();
-  check('switch-to-space: Ctrl+1..9', (await keybindValueOf('switchUnpinned')) === 'Ctrl+1..9',
+  check('switch-to-space: Alt+1..9', (await keybindValueOf('switchUnpinned')) === 'Alt+1..9',
     await keybindValueOf('switchUnpinned'));
   check('switch-to-pinned: Ctrl+Shift+1..9', (await keybindValueOf('switchPinned')) === 'Ctrl+Shift+1..9',
     await keybindValueOf('switchPinned'));
-  check('next space: Ctrl+Tab', (await keybindValueOf('cycleNext')) === 'Ctrl+Tab',
+  check('next space: Ctrl+PageDown', (await keybindValueOf('cycleNext')) === 'Ctrl+PageDown',
     await keybindValueOf('cycleNext'));
-  check('previous space: Ctrl+Shift+Tab', (await keybindValueOf('cyclePrev')) === 'Ctrl+Shift+Tab',
+  check('previous space: Ctrl+PageUp', (await keybindValueOf('cyclePrev')) === 'Ctrl+PageUp',
     await keybindValueOf('cyclePrev'));
   await cancelSettings();
 }
@@ -159,7 +162,7 @@ console.log('\n2. capture-a-keystroke: Escape cancels, a bare digit is refused, 
   await win.keyboard.press('Escape');
   await win.waitForTimeout(200);
   check('Escape cancels a capture without changing anything',
-    (await keybindValueOf('switchUnpinned')) === 'Ctrl+1..9', await keybindValueOf('switchUnpinned'));
+    (await keybindValueOf('switchUnpinned')) === 'Alt+1..9', await keybindValueOf('switchUnpinned'));
 
   await changeBtn('switchUnpinned').click();
   await win.keyboard.press('3'); // no modifier held at all
@@ -170,18 +173,18 @@ console.log('\n2. capture-a-keystroke: Escape cancels, a bare digit is refused, 
   await win.waitForTimeout(200);
 
   await changeBtn('switchUnpinned').click();
-  await win.keyboard.press('Alt+3');
+  await win.keyboard.press('Control+Alt+3');
   await win.waitForTimeout(200);
-  check('capturing Alt+3 rebinds switch-to-space to Alt — the digit pressed is discarded, only the mods are kept',
-    (await keybindValueOf('switchUnpinned')) === 'Alt+1..9', await keybindValueOf('switchUnpinned'));
+  check('capturing Ctrl+Alt+3 rebinds switch-to-space to Ctrl+Alt — the digit pressed is discarded, only the mods are kept',
+    (await keybindValueOf('switchUnpinned')) === 'Ctrl+Alt+1..9', await keybindValueOf('switchUnpinned'));
 }
 
-console.log('\n3. duplicate refusal (acceptance #5): switch-to-pinned cannot claim switch-to-space\'s new Alt');
+console.log('\n3. duplicate refusal (acceptance #5): switch-to-pinned cannot claim switch-to-space\'s new Ctrl+Alt');
 {
   await changeBtn('switchPinned').click();
-  await win.keyboard.press('Alt+5');
+  await win.keyboard.press('Control+Alt+5');
   await win.waitForTimeout(200);
-  check('rebinding switch-to-pinned onto Alt (switch-to-space\'s CURRENT, just-captured mods) is refused',
+  check('rebinding switch-to-pinned onto Ctrl+Alt (switch-to-space\'s CURRENT, just-captured mods) is refused',
     /すでに/.test((await keybindMsg()) ?? ''), String(await keybindMsg()));
   check('and switch-to-pinned keeps its old value — a refusal must not save anything',
     (await keybindValueOf('switchPinned')) === 'Ctrl+Shift+1..9', await keybindValueOf('switchPinned'));
@@ -208,13 +211,13 @@ console.log('\n4. warn-but-allow a known app shortcut, then Reset');
 
   await resetBtn('cycleNext').click();
   check('Reset restores the built-in default (acceptance #3)',
-    (await keybindValueOf('cycleNext')) === 'Ctrl+Tab', await keybindValueOf('cycleNext'));
+    (await keybindValueOf('cycleNext')) === 'Ctrl+PageDown', await keybindValueOf('cycleNext'));
 }
 
-console.log('\n5. Save persists the Alt rebind to settings.json — no restart has happened yet');
+console.log('\n5. Save persists the Ctrl+Alt rebind to settings.json — no restart has happened yet');
 await saveSettings();
-check('settings.json now stores the Alt-only switchUnpinned override',
-  JSON.stringify(onDisk()?.spaceKeybinds?.switchUnpinned) === JSON.stringify({ alt: true }),
+check('settings.json now stores the Ctrl+Alt switchUnpinned override',
+  JSON.stringify(onDisk()?.spaceKeybinds?.switchUnpinned) === JSON.stringify({ ctrl: true, alt: true }),
   JSON.stringify(onDisk()?.spaceKeybinds));
 
 // ===========================================================================
@@ -231,10 +234,10 @@ console.log('\n6. THE pair that matters: a REBOUND key switches AND is suppresse
   {
     const from = await mark();
     await focusTerm();
-    await win.keyboard.press('Alt+3');
+    await win.keyboard.press('Control+Alt+3');
     await win.waitForTimeout(700);
     const sent = await sentTo(shellPty, from);
-    check('Alt+3 — the REBOUND key, saved seconds ago with the app never restarted — switches to the third space',
+    check('Ctrl+Alt+3 — the REBOUND key, saved seconds ago with the app never restarted — switches to the third space',
       (await spaceName()) === 'Gamma', await spaceName());
     check('and the pty in that SAME tab receives NOTHING for it: Terminal.tsx suppresses the CURRENT binding',
       nonFocus(sent) === '', `${sent.length} pty:write — ${printable(sent.map((m) => m.data).join(''))}`);
@@ -249,12 +252,12 @@ console.log('\n6. THE pair that matters: a REBOUND key switches AND is suppresse
     await switchSpaceViaMenu('スペース');
     await focusTerm();
     const from = await mark();
-    await win.keyboard.press('Control+3');
+    await win.keyboard.press('Alt+3');
     await win.waitForTimeout(700);
     const sent = await sentTo(shellPty, from);
-    check('the OLD default Ctrl+3 no longer switches spaces — the rebind REPLACED it rather than adding to it',
+    check('the OLD default Alt+3 no longer switches spaces — the rebind REPLACED it rather than adding to it',
       (await spaceName()) === 'スペース', await spaceName());
-    check('and Ctrl+3 now reaches the pty as an ordinary control byte — Terminal.tsx stopped suppressing THAT chord',
+    check('and Alt+3 now reaches the pty as an ordinary key (ESC 3) — Terminal.tsx stopped suppressing THAT chord',
       nonFocus(sent) !== '', `${sent.length} pty:write — ${printable(sent.map((m) => m.data).join(''))}`);
   }
 }
@@ -276,8 +279,8 @@ console.log('\n7. KAN-95: the dropdown label ITSELF reflects the rebind, not the
   await openSpaceMenu();
   const gammaAccel = await win.locator('.spacemenu-item', { hasText: 'Gamma' })
     .locator('.spacemenu-accel').textContent();
-  check('the dropdown labels the 3rd unpinned space "Alt+3" — the rebound chord — not the stale default "Ctrl+3"',
-    gammaAccel === 'Alt+3', String(gammaAccel));
+  check('the dropdown labels the 3rd unpinned space "Ctrl+Alt+3" — the rebound chord — not the stale default "Alt+3"',
+    gammaAccel === 'Ctrl+Alt+3', String(gammaAccel));
   await win.locator('.spacemenu-btn').click(); // close, same toggle openSpaceMenu used to open
 }
 

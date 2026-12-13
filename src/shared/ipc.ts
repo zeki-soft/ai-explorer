@@ -16,6 +16,7 @@ import type {
   ControlReply,
   SpawnConfirmRequest,
   ClaudeState,
+  FileClip,
 } from './types'
 
 export const CH = {
@@ -81,6 +82,9 @@ export const CH = {
   setAttention: 'app:attention',
   // KAN-89 2つのパスのボリュームが同じかを読み取り専用で照合する。
   sameVolume: 'path:sameVolume',
+  // #8 ファイルのコピー・切り取り・貼り付けを他のアプリと共有する。
+  clipboardWriteFiles: 'clipboard:writeFiles',
+  clipboardReadFiles: 'clipboard:readFiles',
 } as const
 
 // レンダラーからメインへ呼び出す API 定義
@@ -172,4 +176,8 @@ export interface Api {
   // KAN-89 OS 共通のボリューム判定
   /** Ctrl なしのドロップは同一ボリュームなら移動、異なる場合や判定不能時はコピー。 */
   sameVolume(a: string, b: string): Promise<boolean>
+  // #8 成功すれば true。Windows 以外と失敗時は false。空の一覧はクリップボードを空にする。
+  clipboardWriteFiles(paths: string[], cut: boolean): Promise<boolean>
+  // #8 Windows 以外と失敗時は null。ファイルがなければ空の一覧。
+  clipboardReadFiles(): Promise<FileClip | null>
 }

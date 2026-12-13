@@ -528,7 +528,11 @@ console.log('\n10. KAN-59: what a Ctrl+digit puts on the wire (still ONE space)'
       `${sent.length} pty:write — ${sent.map((m) => printable(m.data)).join(' + ')}`);
   }
 
-  for (const d of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+  // #8 Ctrl+1〜9 はタブの切り替えになった。該当するタブがある数字はフォーカスを移すので、
+  // ここでは該当するタブがない数字だけを押す（端末が止めなければならないのはこちら）。
+  const tabCount = await win.evaluate(() => document.querySelectorAll('.tab:not(.add)').length);
+  console.log(`  (${tabCount} tab(s): Ctrl+1..${tabCount} select a tab and are covered by explorerkeys.mjs)`);
+  for (const d of [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => n > tabCount)) {
     const was = XTERM_SENT[d];
     const from = await mark();
     await win.keyboard.press(`Control+${d}`);
@@ -600,11 +604,11 @@ console.log('\n11. KAN-59: over a terminal, the space switches AND no byte escap
   {
     const from = await mark();
     const kfrom = await keyMark();
-    await win.keyboard.press('Control+3');
+    await win.keyboard.press('Alt+3');
     await win.waitForTimeout(800);
     const sent = await sentTo(shellPty, from);
     const keys = await keysSince(kfrom);
-    check('Ctrl+3 with a SHELL terminal focused switches to the third space',
+    check('Alt+3 with a SHELL terminal focused switches to the third space',
       (await spaceName()) === 'Gamma', await spaceName());
     check('and the pty it was typed into got no KEY byte — no ESC, only the hidden pane\'s focus report',
       nonFocus(sent) === '',
@@ -631,17 +635,19 @@ console.log('\n11. KAN-59: over a terminal, the space switches AND no byte escap
     await focusTerm();
     const from = await mark();
     const kfrom = await keyMark();
-    await win.keyboard.press('Control+4');   // there is no fourth space
+    await win.keyboard.press('Alt+4');   // there is no fourth space
     await win.waitForTimeout(700);
     const sent = await sentTo(shellPty, from);
     const keys = await keysSince(kfrom);
-    check('Ctrl+4 with only three spaces changes nothing',
+    check('Alt+4 with only three spaces changes nothing',
       (await spaceName()) === 'スペース', await spaceName());
     check('and still puts nothing on the wire — suppression does not depend on the space count',
       sent.length === 0,
       `${sent.length} pty:write — ${sent.map((m) => printable(m.data)).join(' + ')}; the unfixed build sends ${printable('\x1c')}`);
-    check('and it is NOT preventDefault-ed: the handler that declines does not cancel',
-      keys.some((k) => k.key === '4') && !keys.some((k) => k.key === '4' && k.prevented), JSON.stringify(keys));
+    // #8 Alt+数字は端末側が必ず打ち消す（macOS の Option+数字が ¡ などの文字を入力するのを防ぐため）。
+    // 「該当がないときアプリは打ち消さない」の確認は、Ctrl 系の固定スペース（Ctrl+Shift+2）の節が受け持つ。
+    check('and the terminal cancels it, so Option+digit cannot type a character on macOS',
+      keys.some((k) => k.key === '4' && k.prevented), JSON.stringify(keys));
   }
 }
 
@@ -789,10 +795,10 @@ console.log('\n15. KAN-59 in a Claude tab: the space switches, Claude gets nothi
     await focusTerm();
     {
       const from = await mark();
-      await win.keyboard.press('Control+3');
+      await win.keyboard.press('Alt+3');
       await win.waitForTimeout(800);
       const sent = await sentTo(claudePty, from);
-      check('Ctrl+3 with a CLAUDE terminal focused switches to the third space',
+      check('Alt+3 with a CLAUDE terminal focused switches to the third space',
         (await spaceName()) === 'Gamma', await spaceName());
       check('and Claude\'s pty got no KEY byte — no ESC to clear its prompt',
         nonFocus(sent) === '',
@@ -802,19 +808,19 @@ console.log('\n15. KAN-59 in a Claude tab: the space switches, Claude gets nothi
     await focusTerm();                                  // the Claude tab again
     {
       const from = await mark();
-      await win.keyboard.press('Control+2');
+      await win.keyboard.press('Alt+2');
       await win.waitForTimeout(800);
       const sent = await sentTo(claudePty, from);
-      check('Ctrl+2 over a Claude tab switches too — the app half works for every digit',
+      check('Alt+2 over a Claude tab switches too — the app half works for every digit',
         (await spaceName()) === 'Beta', await spaceName());
-      check('and still no key byte on Claude\'s wire  [REGRESSION GUARD: xterm sent nothing for Ctrl+2 already]',
+      check('and still no key byte on Claude\'s wire  [REGRESSION GUARD: xterm sent nothing for Alt+2 already]',
         nonFocus(sent) === '', `${sent.length} pty:write — ${printable(sent.map((m) => m.data).join(''))}`);
     }
   }
 }
 
 // ===========================================================================
-console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab (cycle)');
+console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+PageDown/Ctrl+PageUp (cycle)');
 // ===========================================================================
 {
   // §13 opened a CLAUDE tab inside this same 'スペース' space, and a space
@@ -898,11 +904,11 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     // Ctrl+Tab forward, from a SHELL terminal: Space -> Gamma.
     const from = await mark();
     const kfrom = await keyMark();
-    await win.keyboard.press('Control+Tab');
+    await win.keyboard.press('Control+PageDown');
     await win.waitForTimeout(700);
     const sent = await sentTo(shellPty, from);
     const keys = await keysSince(kfrom);
-    check('Ctrl+Tab with a SHELL terminal focused cycles forward to the next space in DISPLAY order',
+    check('Ctrl+PageDown with a SHELL terminal focused cycles forward to the next space in DISPLAY order',
       (await spaceName()) === 'Gamma', await spaceName());
     // RED-FIRST, measured (`git checkout f4fd0ec -- src/`, rebuild, rerun):
     // unmodified main's xterm sends exactly '\t' here (common/input/
@@ -919,8 +925,8 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     // that code at all, so "prevented" now traces to OUR preventDefault
     // instead — same observable outcome, different mechanism, which is
     // exactly why the byte check above is the one doing the real work here.
-    check('and the press was preventDefault-ed — Tab\'s native focus-move never fires  [REGRESSION GUARD]',
-      keys.some((k) => k.key === 'Tab' && k.prevented), JSON.stringify(keys));
+    check('and the press was preventDefault-ed — PageDown never scrolls anything  [REGRESSION GUARD]',
+      keys.some((k) => k.key === 'PageDown' && k.prevented), JSON.stringify(keys));
   }
 
   {
@@ -932,9 +938,9 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     // from either way).
     await win.click('.tabbar');
     await win.waitForTimeout(150);
-    await win.keyboard.press('Control+Tab');
+    await win.keyboard.press('Control+PageDown');
     await win.waitForTimeout(700);
-    check('Ctrl+Tab wraps from the LAST space in display order back to the FIRST',
+    check('Ctrl+PageDown wraps from the LAST space in display order back to the FIRST',
       (await spaceName()) === 'Beta', await spaceName());
   }
 
@@ -943,9 +949,9 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     // is Gamma, LAST. Also empty — same neutral-click reasoning as above.
     await win.click('.tabbar');
     await win.waitForTimeout(150);
-    await win.keyboard.press('Control+Shift+Tab');
+    await win.keyboard.press('Control+PageUp');
     await win.waitForTimeout(700);
-    check('Ctrl+Shift+Tab wraps the OTHER way — from the FIRST space back to the LAST',
+    check('Ctrl+PageUp wraps the OTHER way — from the FIRST space back to the LAST',
       (await spaceName()) === 'Gamma', await spaceName());
   }
 
@@ -961,11 +967,11 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     await focusTerm();
     const from = await mark();
     const kfrom = await keyMark();
-    await win.keyboard.press('Control+Shift+Tab');
+    await win.keyboard.press('Control+PageUp');
     await win.waitForTimeout(700);
     const sent = await sentTo(shellPty, from);
     const keys = await keysSince(kfrom);
-    check('Ctrl+Shift+Tab with a SHELL terminal focused cycles backward',
+    check('Ctrl+PageUp with a SHELL terminal focused cycles backward',
       (await spaceName()) === 'Beta', await spaceName());
     // RED-FIRST, measured the same way: unmodified main's xterm sends exactly
     // ESC+'[Z' here (case 9's shift branch) — unbracketed, straight to the
@@ -980,7 +986,7 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     // rather than fully re-derived; the byte check above is what actually
     // distinguishes the builds for this press.
     check('and this press was preventDefault-ed too  [REGRESSION GUARD]',
-      keys.some((k) => k.key === 'Tab' && k.prevented), JSON.stringify(keys));
+      keys.some((k) => k.key === 'PageUp' && k.prevented), JSON.stringify(keys));
   }
 }
 

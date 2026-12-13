@@ -548,7 +548,7 @@ console.log('\n6. a pinned space');
   await createSpace(win, 'Two');
   await win.click('.tabbar');
   await win.waitForTimeout(150);
-  await win.keyboard.press('Control+1');
+  await win.keyboard.press('Alt+1');
   await win.waitForTimeout(700);
   await tabMenu(win, 0, 'タブをピン留め');   // leave a pinned TAB here for run 2
 
@@ -633,7 +633,7 @@ console.log('\n7. after a restart');
   const toSpace = async (n) => {
     await win.click('.tabbar');
     await win.waitForTimeout(150);
-    await win.keyboard.press(`Control+${n}`);
+    await win.keyboard.press(`Alt+${n}`);
     await win.waitForTimeout(800);
   };
 
@@ -670,10 +670,10 @@ console.log('\n7. after a restart');
     check('PRE-STATE: closing the busy shell raised the confirm', (await modals(win)) === 1,
       JSON.stringify(await shape()));
 
-    await win.keyboard.press('Control+2');   // focus is the modal's Cancel button
+    await win.keyboard.press('Alt+2');   // focus is the modal's Cancel button
     await win.waitForTimeout(700);
     const away = await shape();
-    check('PRE-STATE: Ctrl+2 switched space with the dialog still up',
+    check('PRE-STATE: Alt+2 switched space with the dialog still up',
       away.space === 'Two' && away.modals === 1, JSON.stringify(away));
 
     await clickDanger(win);

@@ -4,9 +4,10 @@ import { DEFAULT_SPACE_KEYBINDS } from '../src/renderer/keys'
 import type { ClaudeState } from '../src/shared/types'
 
 describe('acceleratorLabel', () => {
-  it('labels the first nine UNPINNED indices Ctrl+1..Ctrl+9 with the DEFAULT binding', () => {
-    expect(acceleratorLabel(0, DEFAULT_SPACE_KEYBINDS.switchUnpinned)).toBe('Ctrl+1')
-    expect(acceleratorLabel(8, DEFAULT_SPACE_KEYBINDS.switchUnpinned)).toBe('Ctrl+9')
+  // #8 Ctrl+1〜9 はタブの切り替えに移したため、未固定スペースの既定は Alt+1〜9。
+  it('labels the first nine UNPINNED indices Alt+1..Alt+9 with the DEFAULT binding', () => {
+    expect(acceleratorLabel(0, DEFAULT_SPACE_KEYBINDS.switchUnpinned)).toBe('Alt+1')
+    expect(acceleratorLabel(8, DEFAULT_SPACE_KEYBINDS.switchUnpinned)).toBe('Alt+9')
   })
 
   it('has no label past the ninth index or below zero, unpinned or pinned', () => {
@@ -27,7 +28,7 @@ describe('acceleratorLabel', () => {
   // must come back with DIFFERENT labels distinguished only by which `mods`
   // the caller passes (SpaceMenu picks `.switchPinned`/`.switchUnpinned`).
   it('the same index means different spaces depending on which binding is passed — group-relative, not absolute', () => {
-    expect(acceleratorLabel(2, DEFAULT_SPACE_KEYBINDS.switchUnpinned)).toBe('Ctrl+3')
+    expect(acceleratorLabel(2, DEFAULT_SPACE_KEYBINDS.switchUnpinned)).toBe('Alt+3')
     expect(acceleratorLabel(2, DEFAULT_SPACE_KEYBINDS.switchPinned)).toBe('Ctrl+Shift+3')
   })
 

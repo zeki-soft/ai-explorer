@@ -68,6 +68,7 @@ import { CH } from '../src/shared/ipc'
 // order. Deliberately NOT importing index.ts itself — it calls
 // app.whenReady() and creates a real BrowserWindow.
 import { registerFsHandlers } from '../src/main/fs.handlers'
+import { registerFileClipHandlers } from '../src/main/fileclip.handlers'
 import { registerRecentsHandlers } from '../src/main/recents.handlers'
 import { registerSessionsHandlers } from '../src/main/sessions.handlers'
 import { registerExternalHandlers } from '../src/main/external.handlers'
@@ -91,6 +92,7 @@ import { registerBadgeHandlers } from '../src/main/badge.handlers'
 import '../src/preload/index'
 
 registerFsHandlers()
+registerFileClipHandlers()
 registerRecentsHandlers()
 registerSessionsHandlers()
 registerExternalHandlers()

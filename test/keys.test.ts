@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  DEFAULT_SPACE_KEYBINDS, findSpaceBindingConflict, formatMods, isTextBox, isTypingTarget, knownAppShortcut,
+  DEFAULT_SPACE_KEYBINDS, findSpaceBindingConflict, formatMods, isTextBox, isTypingTarget, knownAppShortcut, knownDigitShortcut, tabIndexKey,
   pinnedSpaceIndex, resolveSpaceKeybinds, spaceCycle, spaceIndex, type SpaceKeybinds,
 } from '../src/renderer/keys'
 
@@ -8,8 +8,9 @@ import {
 // its text from, rather than hand-writing a second copy of the same chord
 // text — the trap this ticket exists to prevent.
 describe('formatMods', () => {
-  it('formats the two default space-switch bindings exactly as the old hardcoded text did', () => {
-    expect(formatMods(DEFAULT_SPACE_KEYBINDS.switchUnpinned)).toBe('Ctrl')
+  // #8 Ctrl+1〜9 はタブの切り替えに移したため、未固定スペースの既定は Alt+1〜9。
+  it('formats the two default space-switch bindings', () => {
+    expect(formatMods(DEFAULT_SPACE_KEYBINDS.switchUnpinned)).toBe('Alt')
     expect(formatMods(DEFAULT_SPACE_KEYBINDS.switchPinned)).toBe('Ctrl+Shift')
   })
 
@@ -47,10 +48,13 @@ const key = (
   }) as KeyboardEvent
 
 describe('spaceIndex', () => {
-  it('Ctrl+1..Ctrl+9 map to 0-based indices 0..8', () => {
+  it('Alt+1..Alt+9 (the #8 default) map to 0-based indices 0..8', () => {
     for (let d = 1; d <= 9; d++) {
-      expect(spaceIndex(key(String(d), `Digit${d}`, { ctrl: true }))).toBe(d - 1)
+      expect(spaceIndex(key(String(d), `Digit${d}`, { alt: true }))).toBe(d - 1)
     }
+  })
+  it('Ctrl+1..Ctrl+9 no longer switch spaces by default — they switch tabs (#8)', () => {
+    expect(spaceIndex(key('3', 'Digit3', { ctrl: true }))).toBeNull()
   })
   it('is null with no ctrl at all', () => {
     expect(spaceIndex(key('3', 'Digit3'))).toBeNull()
@@ -97,18 +101,23 @@ describe('pinnedSpaceIndex', () => {
 })
 
 describe('spaceCycle', () => {
-  it('Ctrl+Tab is forward (+1)', () => {
-    expect(spaceCycle(key('Tab', 'Tab', { ctrl: true }))).toBe(1)
+  // #8 Ctrl+Tab はタブの切り替えに移したため、スペースは Ctrl+PageDown（下）/ Ctrl+PageUp（上）。
+  it('Ctrl+PageDown is forward (+1)', () => {
+    expect(spaceCycle(key('PageDown', 'PageDown', { ctrl: true }))).toBe(1)
   })
-  it('Ctrl+Shift+Tab is backward (-1)', () => {
-    expect(spaceCycle(key('Tab', 'Tab', { ctrl: true, shift: true }))).toBe(-1)
+  it('Ctrl+PageUp is backward (-1)', () => {
+    expect(spaceCycle(key('PageUp', 'PageUp', { ctrl: true }))).toBe(-1)
+  })
+  it('Ctrl+Tab / Ctrl+Shift+Tab no longer cycle spaces by default', () => {
+    expect(spaceCycle(key('Tab', 'Tab', { ctrl: true }))).toBeNull()
+    expect(spaceCycle(key('Tab', 'Tab', { ctrl: true, shift: true }))).toBeNull()
   })
   it('is null for plain Tab (no ctrl) — this must not hijack ordinary tabbing', () => {
     expect(spaceCycle(key('Tab', 'Tab'))).toBeNull()
   })
-  it('is null for Ctrl+Tab with Alt or Meta also held', () => {
-    expect(spaceCycle(key('Tab', 'Tab', { ctrl: true, alt: true }))).toBeNull()
-    expect(spaceCycle(key('Tab', 'Tab', { ctrl: true, meta: true }))).toBeNull()
+  it('is null for Ctrl+PageDown with Alt or Meta also held', () => {
+    expect(spaceCycle(key('PageDown', 'PageDown', { ctrl: true, alt: true }))).toBeNull()
+    expect(spaceCycle(key('PageDown', 'PageDown', { ctrl: true, meta: true }))).toBeNull()
   })
   it('is null for a non-Tab key even with Ctrl held', () => {
     expect(spaceCycle(key('3', 'Digit3', { ctrl: true }))).toBeNull()
@@ -155,11 +164,11 @@ describe('KAN-83: customizable Mods/KeyBinding parameters', () => {
     expect(spaceCycle(key('Tab', 'Tab', { ctrl: true, shift: true }), next, prev)).toBeNull()
   })
 
-  it('every function still falls back to the historical default with no argument', () => {
-    expect(spaceIndex(key('3', 'Digit3', { ctrl: true }))).toBe(2)
+  it('every function still falls back to the default with no argument', () => {
+    expect(spaceIndex(key('3', 'Digit3', { alt: true }))).toBe(2)
     expect(pinnedSpaceIndex(key('#', 'Digit3', { ctrl: true, shift: true }))).toBe(2)
-    expect(spaceCycle(key('Tab', 'Tab', { ctrl: true }))).toBe(1)
-    expect(spaceCycle(key('Tab', 'Tab', { ctrl: true, shift: true }))).toBe(-1)
+    expect(spaceCycle(key('PageDown', 'PageDown', { ctrl: true }))).toBe(1)
+    expect(spaceCycle(key('PageUp', 'PageUp', { ctrl: true }))).toBe(-1)
   })
 })
 
@@ -169,11 +178,51 @@ describe('resolveSpaceKeybinds', () => {
   })
 
   it('fills in only the missing fields — rebinding one action need not restate the other three', () => {
-    const resolved = resolveSpaceKeybinds({ switchUnpinned: { alt: true } })
-    expect(resolved.switchUnpinned).toEqual({ alt: true })
+    const resolved = resolveSpaceKeybinds({ switchUnpinned: { ctrl: true, alt: true } })
+    expect(resolved.switchUnpinned).toEqual({ ctrl: true, alt: true })
     expect(resolved.switchPinned).toEqual(DEFAULT_SPACE_KEYBINDS.switchPinned)
     expect(resolved.cycleNext).toEqual(DEFAULT_SPACE_KEYBINDS.cycleNext)
     expect(resolved.cyclePrev).toEqual(DEFAULT_SPACE_KEYBINDS.cyclePrev)
+  })
+
+  // #8 設定を保存すると既定値も書き込まれるため、以前の既定値はタブ用のキーと衝突しないよう新しい既定値に読み替える。
+  it('migrates the pre-#8 stored defaults (Ctrl+1..9, Ctrl+Tab, Ctrl+Shift+Tab) to the new defaults', () => {
+    const resolved = resolveSpaceKeybinds({
+      switchUnpinned: { ctrl: true },
+      switchPinned: { ctrl: true, shift: true },
+      cycleNext: { mods: { ctrl: true }, key: 'Tab' },
+      cyclePrev: { mods: { ctrl: true, shift: true }, key: 'Tab' },
+    })
+    expect(resolved).toEqual(DEFAULT_SPACE_KEYBINDS)
+  })
+  it('keeps a stored binding the user actually chose', () => {
+    const resolved = resolveSpaceKeybinds({
+      cycleNext: { mods: { ctrl: true }, key: ']' },
+      cyclePrev: { mods: { alt: true }, key: 'Tab' },
+    })
+    expect(resolved.cycleNext).toEqual({ mods: { ctrl: true }, key: ']' })
+    expect(resolved.cyclePrev).toEqual({ mods: { alt: true }, key: 'Tab' })
+  })
+})
+
+describe('tabIndexKey (#8)', () => {
+  it('Ctrl+1..Ctrl+9 select tabs 0..8', () => {
+    for (let d = 1; d <= 9; d++) expect(tabIndexKey(key(String(d), `Digit${d}`, { ctrl: true }))).toBe(d - 1)
+  })
+  it('is null with other modifiers, a bare digit, or a non-digit', () => {
+    expect(tabIndexKey(key('3', 'Digit3'))).toBeNull()
+    expect(tabIndexKey(key('#', 'Digit3', { ctrl: true, shift: true }))).toBeNull()
+    expect(tabIndexKey(key('3', 'Digit3', { alt: true }))).toBeNull()
+    expect(tabIndexKey(key('0', 'Digit0', { ctrl: true }))).toBeNull()
+    expect(tabIndexKey(key('3', 'Numpad3', { ctrl: true }))).toBeNull()
+  })
+})
+
+describe('knownDigitShortcut (#8)', () => {
+  it('warns when a space digit binding takes over the Ctrl+1..9 tab keys', () => {
+    expect(knownDigitShortcut({ ctrl: true })).toMatch(/番目のタブ/)
+    expect(knownDigitShortcut({ alt: true })).toBeNull()
+    expect(knownDigitShortcut({ ctrl: true, shift: true })).toBeNull()
   })
 })
 
@@ -184,12 +233,12 @@ describe('findSpaceBindingConflict (KAN-83 acceptance #5: refuse a duplicate)', 
   })
 
   it('does not refuse a binding that differs from every other action', () => {
-    expect(findSpaceBindingConflict('switchPinned', { alt: true }, DEFAULT_SPACE_KEYBINDS)).toBeNull()
+    expect(findSpaceBindingConflict('switchPinned', { ctrl: true, alt: true }, DEFAULT_SPACE_KEYBINDS)).toBeNull()
   })
 
   it('refuses cyclePrev rebinding onto cycleNext\'s current mods+key', () => {
     expect(
-      findSpaceBindingConflict('cyclePrev', { mods: { ctrl: true }, key: 'Tab' }, DEFAULT_SPACE_KEYBINDS),
+      findSpaceBindingConflict('cyclePrev', { mods: { ctrl: true }, key: 'PageDown' }, DEFAULT_SPACE_KEYBINDS),
     ).toBe('cycleNext')
   })
 
@@ -205,7 +254,7 @@ describe('findSpaceBindingConflict (KAN-83 acceptance #5: refuse a duplicate)', 
     // keypress time even though the two are stored in completely different
     // shapes (Mods vs KeyBinding).
     expect(
-      findSpaceBindingConflict('cycleNext', { mods: { ctrl: true }, key: '3' }, DEFAULT_SPACE_KEYBINDS),
+      findSpaceBindingConflict('cycleNext', { mods: { alt: true }, key: '3' }, DEFAULT_SPACE_KEYBINDS),
     ).toBe('switchUnpinned')
   })
 
@@ -222,6 +271,15 @@ describe('knownAppShortcut (KAN-83 acceptance: warn, do not block)', () => {
   })
   it('names Ctrl+F as Search, case-insensitively', () => {
     expect(knownAppShortcut({ mods: { ctrl: true }, key: 'F' })).toMatch(/検索/)
+  })
+  it('names the Explorer-style file list shortcuts added in #8', () => {
+    expect(knownAppShortcut({ mods: { ctrl: true }, key: 'l' })).toMatch(/アドレス欄/)
+    expect(knownAppShortcut({ mods: { alt: true }, key: 'd' })).toMatch(/アドレス欄/)
+    expect(knownAppShortcut({ mods: { ctrl: true }, key: 'e' })).toMatch(/検索/)
+    expect(knownAppShortcut({ mods: { ctrl: true }, key: 'd' })).toMatch(/削除/)
+    expect(knownAppShortcut({ mods: { ctrl: true, shift: true }, key: 'C' })).toMatch(/パスのコピー/)
+    expect(knownAppShortcut({ mods: { ctrl: true }, key: 'Tab' })).toMatch(/次のタブ/)
+    expect(knownAppShortcut({ mods: { ctrl: true, shift: true }, key: 'Tab' })).toMatch(/前のタブ/)
   })
   it('is null for a chord that collides with nothing the app already owns', () => {
     expect(knownAppShortcut({ mods: { ctrl: true, alt: true }, key: 'q' })).toBeNull()

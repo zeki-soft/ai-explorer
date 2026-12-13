@@ -84,24 +84,42 @@ export interface SpaceKeybinds {
   cyclePrev: KeyBinding
 }
 
-/** KAN-83 既定の割り当て。macOS のシステム操作との衝突を避ける。 */
+/** KAN-83 既定の割り当て。macOS のシステム操作との衝突を避ける。
+ *  #8 Ctrl+1〜9 と Ctrl+Tab はエクスプローラーと同じくタブの操作に使うため、スペースは Alt+1〜9 と Ctrl+PageUp / PageDown にする。 */
 export const DEFAULT_SPACE_KEYBINDS: SpaceKeybinds = {
-  switchUnpinned: primaryMods(),
+  switchUnpinned: { alt: true },
   switchPinned: primaryMods({ shift: true }),
-  cycleNext: { mods: { ctrl: true }, key: 'Tab' },
-  cyclePrev: { mods: { ctrl: true, shift: true }, key: 'Tab' },
+  cycleNext: { mods: { ctrl: true }, key: 'PageDown' },
+  cyclePrev: { mods: { ctrl: true }, key: 'PageUp' },
 }
+
+/** #8 以前の既定値。設定を保存すると既定値も書き込まれるため、これと同じ値は新しい既定値に読み替える。 */
+const LEGACY_DEFAULTS = {
+  switchUnpinned: primaryMods(),
+  cycleNext: { mods: { ctrl: true }, key: 'Tab' } as KeyBinding,
+  cyclePrev: { mods: { ctrl: true, shift: true }, key: 'Tab' } as KeyBinding,
+}
+const sameBinding = (a: KeyBinding, b: KeyBinding) => modsEqual(a.mods, b.mods) && a.key === b.key
 
 export type SpaceAction = keyof SpaceKeybinds
 
 /** 省略された設定を既定値で補う。 */
 export function resolveSpaceKeybinds(stored?: Partial<SpaceKeybinds>): SpaceKeybinds {
+  const unpinned = stored?.switchUnpinned
+  const next = stored?.cycleNext
+  const prev = stored?.cyclePrev
   return {
-    switchUnpinned: stored?.switchUnpinned ?? DEFAULT_SPACE_KEYBINDS.switchUnpinned,
+    switchUnpinned: unpinned && !modsEqual(unpinned, LEGACY_DEFAULTS.switchUnpinned)
+      ? unpinned : DEFAULT_SPACE_KEYBINDS.switchUnpinned,
     switchPinned: stored?.switchPinned ?? DEFAULT_SPACE_KEYBINDS.switchPinned,
-    cycleNext: stored?.cycleNext ?? DEFAULT_SPACE_KEYBINDS.cycleNext,
-    cyclePrev: stored?.cyclePrev ?? DEFAULT_SPACE_KEYBINDS.cyclePrev,
+    cycleNext: next && !sameBinding(next, LEGACY_DEFAULTS.cycleNext) ? next : DEFAULT_SPACE_KEYBINDS.cycleNext,
+    cyclePrev: prev && !sameBinding(prev, LEGACY_DEFAULTS.cyclePrev) ? prev : DEFAULT_SPACE_KEYBINDS.cyclePrev,
   }
+}
+
+/** #8 数字キーの割り当てがタブの切り替え（Ctrl+1〜9）と重なるか。重なる場合は警告して保存は許可する。 */
+export function knownDigitShortcut(mods: Mods): string | null {
+  return modsEqual(mods, primaryMods()) ? `1〜9番目のタブ (${formatMods(primaryMods())}+1..9)` : null
 }
 
 /** KAN-83 他のスペース操作と重複する割り当てを拒否する。 */
@@ -144,6 +162,19 @@ export function knownAppShortcut(binding: KeyBinding): string | null {
       label: `開発者モードの切り替え (${formatMods(primaryMods({ shift: true }))}+D)`,
     },
     { mods: primaryMods(), key: 'f', label: `検索 (${formatMods(primaryMods())}+F)` },
+    // #8 エクスプローラーと同じファイル一覧のキー。
+    { mods: primaryMods(), key: 'e', label: `検索 (${formatMods(primaryMods())}+E)` },
+    { mods: primaryMods(), key: 'l', label: `アドレス欄へ移動 (${formatMods(primaryMods())}+L)` },
+    { mods: { alt: true }, key: 'd', label: `アドレス欄へ移動 (${formatMods({ alt: true })}+D)` },
+    { mods: primaryMods(), key: 'd', label: `削除 (${formatMods(primaryMods())}+D)` },
+    // 比較時に入力を小文字にするため、名前付きのキーも小文字で持つ。
+    { mods: { ctrl: true }, key: 'tab', label: `次のタブ (${formatMods({ ctrl: true })}+Tab)` },
+    { mods: { ctrl: true, shift: true }, key: 'tab', label: `前のタブ (${formatMods({ ctrl: true, shift: true })}+Tab)` },
+    {
+      mods: primaryMods({ shift: true }),
+      key: 'c',
+      label: `パスのコピー (${formatMods(primaryMods({ shift: true }))}+C)`,
+    },
     {
       mods: primaryMods({ shift: true }),
       key: 'n',
@@ -164,6 +195,13 @@ export function spaceIndex(e: KeyboardEvent, mods: Mods = DEFAULT_SPACE_KEYBINDS
 /** KAN-82 固定済みのスペースだけを数えた添字を返す。 */
 export function pinnedSpaceIndex(e: KeyboardEvent, mods: Mods = DEFAULT_SPACE_KEYBINDS.switchPinned): number | null {
   if (!modsMatch(e, mods)) return null
+  const m = /^Digit([1-9])$/.exec(e.code)
+  return m ? Number(m[1]) - 1 : null
+}
+
+/** #8 Ctrl+1〜9（macOS は Cmd）で選ぶタブの添字を0始まりで返す。Shift 付きの数字にも対応するため e.code を読む。 */
+export function tabIndexKey(e: KeyboardEvent): number | null {
+  if (!modsMatch(e, primaryMods())) return null
   const m = /^Digit([1-9])$/.exec(e.code)
   return m ? Number(m[1]) - 1 : null
 }

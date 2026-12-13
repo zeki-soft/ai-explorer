@@ -1,4 +1,5 @@
-export interface Selection { anchor: number | null; indices: Set<number> }
+/** focus はキー操作の起点。範囲選択では anchor と異なる。 */
+export interface Selection { anchor: number | null; indices: Set<number>; focus?: number | null }
 export const emptySelection = (): Selection => ({ anchor: null, indices: new Set() })
 
 function range(a: number, b: number): number[] {
@@ -11,12 +12,12 @@ export function applyClick(sel: Selection, index: number, mods: { ctrl: boolean;
     const from = sel.anchor ?? 0
     const r = range(from, index)
     const indices = mods.ctrl ? new Set([...sel.indices, ...r]) : new Set(r)
-    return { anchor: mods.ctrl ? index : from, indices }
+    return { anchor: mods.ctrl ? index : from, indices, focus: index }
   }
   if (mods.ctrl) {
     const indices = new Set(sel.indices)
     indices.has(index) ? indices.delete(index) : indices.add(index)
-    return { anchor: index, indices }
+    return { anchor: index, indices, focus: index }
   }
-  return { anchor: index, indices: new Set([index]) }
+  return { anchor: index, indices: new Set([index]), focus: index }
 }

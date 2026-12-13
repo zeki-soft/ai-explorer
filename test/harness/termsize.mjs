@@ -217,7 +217,7 @@ await setWidth(900);                     // resized while the whole space is off
 await win.waitForTimeout(900);
 await win.click('.tabbar');
 await win.waitForTimeout(120);
-await win.keyboard.press('Control+1');
+await win.keyboard.press('Alt+1');
 await win.waitForTimeout(1400);
 await agrees('back in the space that owns the terminal');
 

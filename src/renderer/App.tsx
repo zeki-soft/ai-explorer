@@ -3,7 +3,7 @@ import { Icon } from './components/Icon';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   newFilesTab, newTerminalTab, toPersisted, toControlTab, fromPersisted, needsSpawn,
-  closeTabList, openViewerTabList, type Tab,
+  closeTabList, openViewerTabList, adjacentTabId, type Tab,
 } from './tabs';
 import {
   cellAt, cellKey, cellOf, closeCell, compact, insertAtSeam, layoutTabIds, moveCellBeside,
@@ -32,7 +32,7 @@ import type {
 } from '../shared/types';
 import {
   DEFAULT_SPACE_KEYBINDS, isTextBox, isTypingTarget, modsMatch, pinnedSpaceIndex, primaryMods, resolveSpaceKeybinds,
-  spaceCycle, spaceIndex, type SpaceKeybinds,
+  spaceCycle, spaceIndex, tabIndexKey, type Mods, type SpaceKeybinds,
 } from './keys';
 import { usePtyStatus } from './ptystatus';
 import { useClaudeState } from './claudestate';
@@ -911,8 +911,12 @@ export function App() {
     const canHold = [keybinds.cycleNext.mods, keybinds.cyclePrev.mods]
       .every((m) => !!(m.ctrl || m.shift || m.alt || m.meta));
     // どちらかの切り替え操作の修飾キーが押されている間は継続する。
+    // #8 Alt+Tab と同じく、ほかの修飾キー（Shift など）を足しても確定しない。完全一致にすると、
+    // Ctrl+PageDown の長押し中に Shift を押しただけで確定してしまう。
+    const held = (e: KeyboardEvent, m: Mods) =>
+      (!m.ctrl || e.ctrlKey) && (!m.shift || e.shiftKey) && (!m.alt || e.altKey) && (!m.meta || e.metaKey);
     const holdActive = (e: KeyboardEvent) =>
-      modsMatch(e, keybinds.cycleNext.mods) || modsMatch(e, keybinds.cyclePrev.mods);
+      held(e, keybinds.cycleNext.mods) || held(e, keybinds.cyclePrev.mods);
 
     const onKeyDown = (e: KeyboardEvent) => {
       const dir = spaceCycle(e, keybinds.cycleNext, keybinds.cyclePrev);
@@ -1262,6 +1266,36 @@ export function App() {
       e.stopPropagation();
       setPicker((p) => !p);
     };
+    window.addEventListener('keydown', h, true);
+    return () => window.removeEventListener('keydown', h, true);
+  }, []);
+
+  // #8 エクスプローラーと同じく、Ctrl+Tab / Ctrl+Shift+Tab で前後のタブ、Ctrl+1〜9 で n 番目のタブへ移動する。
+  // 対象はフォーカス中のペインのタブ列。端末に渡る前に受け取る。スペースの割り当てと重なる場合はスペースを優先する。
+  const tabKeys = useRef<(e: KeyboardEvent) => void>(() => {});
+  tabKeys.current = (e) => {
+    if (isTextBox(e.target)) return;
+    if (spaceCycle(e, keybinds.cycleNext, keybinds.cyclePrev) !== null) return;
+    if (spaceIndex(e, keybinds.switchUnpinned) !== null || pinnedSpaceIndex(e, keybinds.switchPinned) !== null) return;
+    const ids = sliceFor(focusedKey).map((t) => t.id);
+    let target: string | null = null;
+    if (e.key === 'Tab' && (modsMatch(e, { ctrl: true }) || modsMatch(e, { ctrl: true, shift: true }))) {
+      target = adjacentTabId(ids, active, e.shiftKey ? -1 : 1);
+      // 移動先がなくても、Tab でフォーカスが動かないようにする。
+      e.preventDefault();
+      e.stopPropagation();
+    } else {
+      const i = tabIndexKey(e);
+      if (i === null) return;
+      target = ids[i] ?? null;
+      if (!target) return; // 対象の番号がなければ入力を奪わない。
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (target && target !== active) selectTab(target);
+  };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => tabKeys.current(e);
     window.addEventListener('keydown', h, true);
     return () => window.removeEventListener('keydown', h, true);
   }, []);

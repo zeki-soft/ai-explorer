@@ -225,8 +225,8 @@ npm run dev         # or: live development</code></pre>
 <tbody>
 <tr><td>Open a folder</td><td class="c">Double-click, or <b>Open</b> in the right-click menu</td></tr>
 <tr><td>Open a file in the viewer</td><td class="c">Double-click, or <b>Open</b></td></tr>
-<tr><td>Up one level</td><td class="c"><kbd>Backspace</kbd></td></tr>
-<tr><td>Back / Forward</td><td class="c"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd>, or the ◀ ▶ buttons</td></tr>
+<tr><td>Up one level</td><td class="c"><kbd>Alt</kbd>+<kbd>↑</kbd>, or the ↑ button</td></tr>
+<tr><td>Back / Forward</td><td class="c"><kbd>Backspace</kbd> or <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd>, or the ◀ ▶ buttons</td></tr>
 <tr><td>Refresh listing and git status</td><td class="c"><kbd>F5</kbd>, or the ⟳ button</td></tr>
 <tr><td>Jump to a typed path</td><td class="c">Click empty space in the breadcrumb strip, type, <kbd>Enter</kbd></td></tr>
 <tr><td>Jump to an ancestor folder</td><td class="c">Click any breadcrumb segment</td></tr>
@@ -243,7 +243,7 @@ npm run dev         # or: live development</code></pre>
 <tr><td class="c"><kbd>Shift</kbd>+click</td><td>Select the range from the anchor to this row, replacing the selection.</td></tr>
 <tr><td class="c"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+click</td><td>Add that range to the existing selection, and move the anchor.</td></tr>
 <tr><td class="c"><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select every visible row.</td></tr>
-<tr><td class="c"><kbd>Esc</kbd></td><td>Clear the selection and close any open menu.</td></tr>
+<tr><td class="c"><kbd>Esc</kbd></td><td>Cancel a pending cut; otherwise clear the selection. Closes an open menu or search first.</td></tr>
 <tr><td class="c">Right-click</td><td>On an unselected row, selects just it first. On an already-selected row, keeps the whole multi-selection.</td></tr>
 </tbody>
 </table></div>
@@ -273,7 +273,7 @@ npm run dev         # or: live development</code></pre>
 </tbody>
 </table></div>
 
-<p>New Folder and New File both drop you straight into the rename box on the new item, so you can name it without a second gesture. Copy and Cut also put the selected paths on the system clipboard as text, so you can paste them into a Claude prompt &mdash; unless a real file-drop is already on the clipboard, which is left alone.</p>
+<p>New Folder and New File both drop you straight into the rename box on the new item, so you can name it without a second gesture. Copy and Cut share the system clipboard with Explorer and other apps, exactly as Explorer does: files you copy or cut here can be pasted in Explorer, and files copied or cut in Explorer can be pasted here. A cut item stays faded until it is pasted; <kbd>Esc</kbd>, or copying something else here or in another app, cancels the cut and the item returns to normal. The paths also go on the clipboard as text, so you can paste them into a Claude prompt.</p>
 
 <h3>Where deleted files go</h3>
 <p>A delete does not go straight to the Recycle Bin. Each item is first staged into a <code>.claude-explorer-trash</code> folder on the same drive, with a manifest recording where it came from. That is what makes <kbd>Ctrl</kbd>+<kbd>Z</kbd> a cheap, reliable rename back into place rather than a best-effort Recycle Bin restore.</p>
@@ -435,9 +435,9 @@ npm run dev         # or: live development</code></pre>
 <div class="tw"><table>
 <thead><tr><th>Action</th><th>How</th></tr></thead>
 <tbody>
-<tr><td>Switch space</td><td class="c"><kbd>Ctrl</kbd>+<kbd>1</kbd>..<kbd>9</kbd>, or click a row in the menu</td></tr>
+<tr><td>Switch space</td><td class="c"><kbd>Alt</kbd>+<kbd>1</kbd>..<kbd>9</kbd>, or click a row in the menu</td></tr>
 <tr><td>Switch to a <b>pinned</b> space</td><td class="c"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>..<kbd>9</kbd></td></tr>
-<tr><td>Cycle spaces</td><td class="c">Hold <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td></tr>
+<tr><td>Cycle spaces</td><td class="c">Hold <kbd>Ctrl</kbd>+<kbd>PageDown</kbd> / <kbd>Ctrl</kbd>+<kbd>PageUp</kbd> (the space below / above)</td></tr>
 <tr><td>New space</td><td class="c">Spaces menu ▸ <b>New empty space</b></td></tr>
 <tr><td>Rename / delete / pin</td><td class="c">Spaces menu</td></tr>
 <tr><td>Colour a space</td><td class="c">Spaces menu ▸ <b>Color</b> &mdash; a preset, or <b>Custom…</b> for your own light and dark values</td></tr>
@@ -500,7 +500,7 @@ npm run dev         # or: live development</code></pre>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></td><td>Paste. Clipboard <b>text</b> wins if present. If the clipboard holds only an <b>image</b> and this is a Claude tab, the keystroke is handed to Claude Code, which reads and attaches the image itself.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Insert a literal newline instead of submitting. Plain <kbd>Enter</kbd> submits.</td></tr>
 <tr><td class="k">Right-click</td><td>Pastes clipboard text &mdash; but only when nothing is selected <em>and</em> the program is not tracking the mouse. While Claude Code is running, Claude does its own clipboard read, so the app stands down to avoid pasting twice.</td></tr>
-<tr><td class="k">Space shortcuts</td><td><kbd>Ctrl</kbd>+<kbd>1</kbd>..<kbd>9</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>..<kbd>9</kbd> and <kbd>Ctrl</kbd>+<kbd>Tab</kbd> are taken by the app and never reach the shell.</td></tr>
+<tr><td class="k">Space shortcuts</td><td><kbd>Ctrl</kbd>+<kbd>1</kbd>..<kbd>9</kbd> and <kbd>Ctrl</kbd>+<kbd>Tab</kbd> (tabs), <kbd>Alt</kbd>+<kbd>1</kbd>..<kbd>9</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>..<kbd>9</kbd> and <kbd>Ctrl</kbd>+<kbd>PageUp</kbd> / <kbd>PageDown</kbd> (spaces) are taken by the app and never reach the shell.</td></tr>
 <tr><td class="k">Everything else</td><td>Goes straight through to the shell or to Claude.</td></tr>
 </tbody>
 </table></div>
@@ -543,21 +543,23 @@ npm run dev         # or: live development</code></pre>
 <section id="keys">
 <h2><span class="n">14</span>Keyboard shortcuts</h2>
 
-<p>Shortcuts are written for Windows and Linux. <b>On macOS</b>, every <kbd>Ctrl</kbd> below is <kbd>⌘</kbd> instead &mdash; except space cycling, which stays <kbd>Ctrl</kbd>+<kbd>Tab</kbd> because <kbd>⌘</kbd>+<kbd>Tab</kbd> belongs to the OS.</p>
+<p>Shortcuts are written for Windows and Linux. <b>On macOS</b>, every <kbd>Ctrl</kbd> below is <kbd>⌘</kbd> instead &mdash; except <kbd>Ctrl</kbd>+<kbd>Tab</kbd> (because <kbd>⌘</kbd>+<kbd>Tab</kbd> belongs to the OS), <kbd>Ctrl</kbd>+<kbd>PageUp</kbd> / <kbd>PageDown</kbd>, and <kbd>Alt</kbd>, which is <kbd>⌥</kbd>.</p>
 
 <h3>Spaces and window</h3>
 <p>These work anywhere, <b>including inside a terminal</b> &mdash; only the app's own text boxes decline them.</p>
 <div class="tw"><table>
 <thead><tr><th>Key</th><th>Does</th></tr></thead>
 <tbody>
-<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>9</kbd></td><td>Switch to the n-th unpinned space. <i>Rebindable.</i></td></tr>
+<tr><td class="k"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>9</kbd></td><td>Switch to the n-th unpinned space. <i>Rebindable.</i></td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>9</kbd></td><td>Switch to the n-th pinned space. <i>Rebindable.</i></td></tr>
-<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Next space. Hold for the Alt-Tab-style preview panel. <i>Rebindable.</i></td></tr>
-<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Previous space. <i>Rebindable.</i></td></tr>
+<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>PageDown</kbd></td><td>Next space (the one below). Hold for the Alt-Tab-style preview panel. <i>Rebindable.</i></td></tr>
+<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>PageUp</kbd></td><td>Previous space (the one above). <i>Rebindable.</i></td></tr>
 <tr><td class="k"><kbd>Esc</kbd></td><td>While holding the space switcher: cancel without switching.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td><td>Open the split-grid picker.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>New tab.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Close tab.</td></tr>
+<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>9</kbd></td><td>Select the n-th tab in the focused pane.</td></tr>
+<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next / previous tab in the focused pane, wrapping around at the ends.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Open Settings.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd></td><td>Toggle Explorer / Developer mode.</td></tr>
 </tbody>
@@ -568,17 +570,26 @@ npm run dev         # or: live development</code></pre>
 <div class="tw"><table>
 <thead><tr><th>Key</th><th>Does</th></tr></thead>
 <tbody>
-<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Search this folder.</td></tr>
-<tr><td class="k"><kbd>Backspace</kbd></td><td>Up one folder.</td></tr>
+<tr><td class="k"><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move the selection.</td></tr>
+<tr><td class="k"><kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></td><td>Extend the selection.</td></tr>
+<tr><td class="k"><kbd>Home</kbd> / <kbd>End</kbd>, <kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>First / last item, one screen up / down. Add <kbd>Shift</kbd> to extend the selection.</td></tr>
+<tr><td class="k">Letters</td><td>Jump to the next item whose name starts with what you type.</td></tr>
+<tr><td class="k"><kbd>Enter</kbd></td><td>Open the selection: files open in tabs; a folder is entered.</td></tr>
+<tr><td class="k"><kbd>Shift</kbd>+<kbd>F10</kbd> / Menu key</td><td>Open the context menu for the selection.</td></tr>
+<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>L</kbd> / <kbd>Alt</kbd>+<kbd>D</kbd> / <kbd>F4</kbd></td><td>Edit the address bar.</td></tr>
+<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>E</kbd> / <kbd>F3</kbd></td><td>Search this folder.</td></tr>
+<tr><td class="k"><kbd>Backspace</kbd></td><td>Back.</td></tr>
+<tr><td class="k"><kbd>Alt</kbd>+<kbd>↑</kbd></td><td>Up one folder.</td></tr>
 <tr><td class="k"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Back / forward.</td></tr>
 <tr><td class="k"><kbd>F5</kbd></td><td>Refresh the listing and git status.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all.</td></tr>
-<tr><td class="k"><kbd>Esc</kbd></td><td>Clear the selection; close any menu.</td></tr>
-<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>C</kbd> / <kbd>V</kbd></td><td>Cut / copy / paste.</td></tr>
+<tr><td class="k"><kbd>Esc</kbd></td><td>Cancel a pending cut; otherwise clear the selection. Closes an open menu or search first.</td></tr>
+<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>C</kbd> / <kbd>V</kbd></td><td>Cut / copy / paste, shared with Explorer and other apps.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / redo.</td></tr>
 <tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td><td>New folder, then rename it.</td></tr>
 <tr><td class="k"><kbd>F2</kbd></td><td>Rename &mdash; with exactly one item selected.</td></tr>
-<tr><td class="k"><kbd>Delete</kbd></td><td>Delete to the Recycle Bin, after a confirmation.</td></tr>
+<tr><td class="k"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></td><td>Copy the selected paths as text, quoted, one per line.</td></tr>
+<tr><td class="k"><kbd>Delete</kbd> / <kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Delete to the Recycle Bin, after a confirmation.</td></tr>
 <tr><td class="k"><kbd>Shift</kbd>+<kbd>Delete</kbd></td><td>Permanent delete. Developer mode only; no undo.</td></tr>
 </tbody>
 </table></div>
@@ -611,7 +622,7 @@ npm run dev         # or: live development</code></pre>
 </tbody>
 </table></div>
 
-<div class="note"><b>Rebinding.</b> The four space actions are rebindable in Settings ▸ Keybinds. A binding that collides with another space action is refused; one that collides with a fixed app shortcut is allowed with a warning. Nothing else in these tables is rebindable. Note that <kbd>Ctrl</kbd>+<kbd>T</kbd> and <kbd>Ctrl</kbd>+<kbd>W</kbd> are OS-level menu accelerators, so rebinding a space action onto them will save but will not fire.</div>
+<div class="note"><b>Rebinding.</b> The four space actions are rebindable in Settings ▸ Keybinds. A binding that collides with another space action is refused; one that collides with a fixed app shortcut is allowed with a warning. Nothing else in these tables is rebindable. Note that <kbd>Ctrl</kbd>+<kbd>T</kbd> and <kbd>Ctrl</kbd>+<kbd>W</kbd> are OS-level menu accelerators, so rebinding a space action onto them will save but will not fire. If you rebind a space action onto <kbd>Ctrl</kbd>+<kbd>1</kbd>..<kbd>9</kbd> or <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, the space action wins over tab switching. Settings saved before this change that still hold the old defaults (<kbd>Ctrl</kbd>+<kbd>1</kbd>..<kbd>9</kbd>, <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd>) are read as the new defaults.</div>
 </section>
 
 <!-- ============================================================ -->
@@ -654,7 +665,7 @@ npm run dev         # or: live development</code></pre>
 </div>
 
 <p><b>Open Recent</b> lists your recent folders, and under each one the Claude conversations you can resume &mdash; read straight from <code>~/.claude/projects</code>, so you can pick up an old session without remembering a session id or touching a terminal. Times are shown relative ("2 hours ago").</p>
-<p>The Edit, View and Window menus are the standard platform ones. Note that Edit's Cut/Copy/Paste act on whatever text field has focus &mdash; the file pane's own clipboard is the <a href="#fileops">Ctrl+X / C / V</a> described earlier, which is separate.</p>
+<p>The Edit, View and Window menus are the standard platform ones. Note that Edit's Cut/Copy/Paste act on whatever text field has focus &mdash; the file pane's <a href="#fileops">Ctrl+X / C / V</a> described earlier copy files, not text.</p>
 </section>
 
 <!-- ============================================================ -->
