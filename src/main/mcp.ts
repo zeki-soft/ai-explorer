@@ -9,7 +9,7 @@ import { control } from './control.handlers'
 import { ControlError } from './control'
 import { isAuthorized } from './mcpauth'
 import { canonicalizeAsync } from './policy'
-import { HOOK_PATH, stateFromHook } from './claudestate'
+import { HOOK_PATH, PTY_HEADER, stateFromHook } from './claudestate'
 import { agentSessionCount, deliverClaudeState } from './pty.handlers'
 import { getSettings } from './settings'
 import { promptSpawnConfirm } from './spawnconfirm.handlers'
@@ -233,7 +233,10 @@ function hookRequest(req: IncomingMessage, res: ServerResponse): void {
       return
     }
     const t = stateFromHook(parsed)
-    if (t) deliverClaudeState(t.sessionId, t.state)
+    if (!t) return
+    const ptyId = req.headers[PTY_HEADER]
+    const prompt = (parsed as Record<string, unknown>).hook_event_name === 'UserPromptSubmit'
+    deliverClaudeState(t.sessionId, t.state, prompt && typeof ptyId === 'string' ? ptyId : undefined)
   })
 }
 

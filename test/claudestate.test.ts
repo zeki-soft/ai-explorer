@@ -158,6 +158,8 @@ describe('stateFromHook: what Claude Code says it is doing', () => {
     ['a submitted prompt is work starting', USER_PROMPT_SUBMIT, 'working'],
     ['a tool about to run is work in progress', PRE_TOOL_USE, 'working'],
     ['a tool having run is work in progress', POST_TOOL_USE, 'working'],
+    ['a failed tool is no longer waiting', { ...POST_TOOL_USE, hook_event_name: 'PostToolUseFailure' }, 'working'],
+    ['an interrupted turn is idle', { ...STOP, hook_event_name: 'Interrupt' }, 'idle'],
     ['the turn ending is idle', STOP, 'idle'],
     ['a permission prompt is blocked on the user', notification('permission_prompt'), 'awaiting-input'],
     ['the idle notification is idle', notification('idle_prompt'), 'idle'],
@@ -179,7 +181,7 @@ describe('stateFromHook: what Claude Code says it is doing', () => {
     }
   })
 
-  it('clears a permission prompt on PostToolUse, which is the only event that can', () => {
+  it('clears a permission prompt on PostToolUse', () => {
     // Measured against a live dialog, the order is PreToolUse, THEN the prompt —
     // so the leave-transition the design expected from PreToolUse has already
     // fired before anyone is blocked. Nothing fires on the approval itself.
@@ -221,6 +223,27 @@ describe('stateFromHook: what Claude Code says it is doing', () => {
   })
 })
 
+describe('session changes within a live terminal', () => {
+  it('switches history on the first prompt after /clear and forgets the new ID on exit', () => {
+    const id = spawnViaIpc({ path: CWD, sessionId: UUID })
+    expect(deliverClaudeState(OTHER, 'working', id)).toBe(true)
+    expect(sent).toEqual([[CH.claudeSession, id, OTHER], [CH.claudeState, id, 'working']])
+    expect(deliverClaudeState(UUID, 'idle')).toBe(false)
+    expect(deliverClaudeState(OTHER, 'idle')).toBe(true)
+    exitCbs.at(-1)!({ exitCode: 0 })
+    expect(deliverClaudeState(OTHER, 'idle')).toBe(false)
+  })
+
+  it('never remaps to another terminal or a malformed session', () => {
+    const id = spawnViaIpc({ path: CWD, sessionId: UUID })
+    spawnViaIpc({ path: CWD, sessionId: OTHER })
+    expect(deliverClaudeState(OTHER, 'working', id)).toBe(false)
+    expect(deliverClaudeState('../bad', 'working', id)).toBe(false)
+    expect(sent).toEqual([])
+    expect(deliverClaudeState(UUID, 'idle')).toBe(true)
+  })
+})
+
 // --- the injected settings blob ---------------------------------------------
 
 describe('hookSettings: the blob that has to make a state arrive', () => {
@@ -251,6 +274,13 @@ describe('hookSettings: the blob that has to make a state arrive', () => {
     expect(hook.type).toBe('http')
   })
 
+  it('includes the originating terminal only on prompt submissions', () => {
+    const prompt = blob.hooks.UserPromptSubmit[0].hooks[0]
+    expect(prompt.headers['x-claude-explorer-pty']).toBe('${CLAUDE_EXPLORER_PTY_ID}')
+    expect(prompt.allowedEnvVars).toContain('CLAUDE_EXPLORER_PTY_ID')
+    expect(blob.hooks.Stop[0].hooks[0].headers['x-claude-explorer-pty']).toBeUndefined()
+  })
+
   it('registers exactly the events the state machine can act on, and all of them', () => {
     // Two-way closure, because both halves fail silently and neither is visible
     // in a running app: an event registered with no transition is a POST on
@@ -264,7 +294,7 @@ describe('hookSettings: the blob that has to make a state arrive', () => {
       event === 'Notification')
     expect(reachable).toEqual(registered)
     expect(registered).toEqual([
-      'Notification', 'PostToolUse', 'PreToolUse', 'Stop', 'UserPromptSubmit',
+      'Interrupt', 'Notification', 'PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'Stop', 'UserPromptSubmit',
     ])
   })
 })

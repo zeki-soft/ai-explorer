@@ -7,6 +7,8 @@ export const HOOK_PATH = '/claude-state'
 
 /** フックの Authorization ヘッダーに展開する環境変数名。 */
 const TOKEN_VAR = 'CLAUDE_EXPLORER_MCP_TOKEN'
+const PTY_VAR = 'CLAUDE_EXPLORER_PTY_ID'
+export const PTY_HEADER = 'x-claude-explorer-pty'
 
 /** KAN-65 単位は秒。フックは各ターンの途中で実行されるため、応答待ちは短く制限する。 */
 const HOOK_TIMEOUT_S = 2
@@ -21,10 +23,16 @@ export function hookSettings(port: number): object {
     timeout: HOOK_TIMEOUT_S,
   }
   const on = [{ hooks: [hook] }]
-  // 毎ターンの通信を抑えるため状態遷移に必要な5イベントだけを購読する。
+  // /clear 後の最初のプロンプトを、同じ端末の新しい会話に対応付ける。
+  const prompt = [{ hooks: [{
+    ...hook,
+    headers: { ...hook.headers, [PTY_HEADER]: '${' + PTY_VAR + '}' },
+    allowedEnvVars: [TOKEN_VAR, PTY_VAR],
+  }] }]
   return {
     hooks: {
-      UserPromptSubmit: on, PreToolUse: on, PostToolUse: on, Notification: on, Stop: on,
+      UserPromptSubmit: prompt, PreToolUse: on, PostToolUse: on, PostToolUseFailure: on,
+      Notification: on, Stop: on, Interrupt: on,
     },
   }
 }
@@ -40,9 +48,11 @@ export function stateFromHook(body: unknown): { sessionId: string; state: Claude
     case 'UserPromptSubmit':
     case 'PreToolUse':
     case 'PostToolUse':
+    case 'PostToolUseFailure':
       state = 'working'
       break
     case 'Stop':
+    case 'Interrupt':
       state = 'idle'
       break
     case 'Notification':

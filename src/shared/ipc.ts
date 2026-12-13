@@ -74,6 +74,7 @@ export const CH = {
   spawnConfirmAnswer: 'spawn:confirm-answer',
   // KAN-73 フックで報告された Claude の状態。端末終了も反映して古い状態を残さない。
   claudeState: 'claude:state', // メインからレンダラーへ通知
+  claudeSession: 'claude:session',
   // KAN-79 通知のクリック時はウィンドウの復帰をメイン側に依頼する。
   notifyFocusWindow: 'notify:focus-window',
   // KAN-78 入力待ちの有無だけを受け、OS ごとの通知表示に反映する。
@@ -161,6 +162,7 @@ export interface Api {
   // KAN-73 セッション状態
   /** 端末で稼働中の Claude Code が報告した状態を受け取る。 */
   onClaudeState(cb: (ptyId: string, state: ClaudeState) => void): () => void
+  onClaudeSession(cb: (ptyId: string, sessionId: string) => void): () => void
   // KAN-79 デスクトップ通知のクリック
   /** ウィンドウの復帰を依頼する。返信を待つ必要はない。 */
   notifyFocusWindow(): void

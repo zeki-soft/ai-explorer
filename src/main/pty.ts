@@ -223,16 +223,23 @@ export class PtyManager {
     const file = isBatch ? process.env.COMSPEC || 'cmd.exe' : CLAUDE
     const args = isBatch ? batchCommandLine(CLAUDE, claudeArgs) : claudeArgs
 
+    // 親が非対話端末でも、Claude が実際に描画する xterm.js の色数を伝える。
+    const env = launchEnv()
+    delete env.NO_COLOR
+    delete env.FORCE_COLOR
+    env.TERM = 'xterm-256color'
+    env.COLORTERM = 'truecolor'
+
     let proc: pty.IPty
     try {
       proc = pty.spawn(file, args, {
-        name: 'xterm-color',
+        name: env.TERM,
         cwd: opts.path,
         cols: 80,
         rows: 24,
         // 自分が動作している端末を識別できるよう、今回発行した ID を渡す。
         env: {
-          ...launchEnv(),
+          ...env,
           ...(agentControl
             ? { CLAUDE_EXPLORER_MCP_TOKEN: agentControl.token, CLAUDE_EXPLORER_PTY_ID: id }
             : {}),
@@ -253,12 +260,28 @@ export class PtyManager {
     proc.onData((d) => onData(id, d))
     proc.onExit(({ exitCode }) => {
       onExit(id, exitCode)
-      this.handles.delete(id)
-      if (sessionId) this.sessions.delete(sessionId)
+      this.forget(id)
     })
     this.handles.set(id, { proc, agentSpawned: opts.agentSpawned, sessionId })
     if (sessionId) this.sessions.set(sessionId, id)
     return id
+  }
+
+  private forget(id: string) {
+    const session = this.handles.get(id)?.sessionId
+    if (session && this.sessions.get(session) === id) this.sessions.delete(session)
+    this.handles.delete(id)
+  }
+
+  /** /clear 後も同じ Claude 端末に限って追跡を更新する。他タブの ID は奪わない。 */
+  changeSession(id: string, sessionId: string): boolean {
+    const handle = this.handles.get(id)
+    if (!handle?.sessionId || handle.agentSpawned || !SESSION_ID.test(sessionId)
+      || this.sessions.get(handle.sessionId) !== id || this.sessions.has(sessionId)) return false
+    this.sessions.delete(handle.sessionId)
+    handle.sessionId = sessionId
+    this.sessions.set(sessionId, id)
+    return true
   }
 
   /** KAN-73 対象の Claude セッションを実行中の端末を返す。 */
@@ -303,7 +326,6 @@ export class PtyManager {
   kill(id: string) {
     const h = this.handles.get(id)
     h?.proc.kill()
-    this.handles.delete(id)
-    if (h?.sessionId) this.sessions.delete(h.sessionId)
+    this.forget(id)
   }
 }

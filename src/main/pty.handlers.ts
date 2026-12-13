@@ -14,8 +14,13 @@ export const agentSessionCount = (): number => Math.max(mgr.agentSessions(), age
 let window: () => BrowserWindow | null = () => null;
 
 /** KAN-73 報告されたセッションを端末に対応付けてレンダラーへ通知する。 */
-export function deliverClaudeState(sessionId: string, state: ClaudeState): boolean {
-  const ptyId = mgr.ptyForSession(sessionId);
+export function deliverClaudeState(sessionId: string, state: ClaudeState, promptPty?: string): boolean {
+  let ptyId = mgr.ptyForSession(sessionId);
+  if (promptPty && promptPty !== ptyId) {
+    if (!mgr.changeSession(promptPty, sessionId)) return false;
+    window()?.webContents.send(CH.claudeSession, promptPty, sessionId);
+    ptyId = promptPty;
+  }
   if (!ptyId) return false;
   window()?.webContents.send(CH.claudeState, ptyId, state);
   return true;
