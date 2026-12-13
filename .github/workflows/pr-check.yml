@@ -47,7 +47,7 @@ jobs:
       # NODE_OPTIONS=--experimental-require-module is already set inside the
       # "test" script itself (package.json), so plain `npm test` is correct
       # here. The KAN-67 env-leak quirk that fails 2 pty.test.ts assertions
-      # when run inside a Claude Explorer terminal does not apply on a
+      # when run inside an AI Explorer terminal does not apply on a
       # runner: GitHub Actions sets no CLAUDE_EXPLORER_* variables.
       - name: Test
         run: npm test

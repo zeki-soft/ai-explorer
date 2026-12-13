@@ -101,7 +101,7 @@ export function createSpawnGuard(opts: SpawnGuardOpts): SpawnGuard {
     if (pending) {
       return {
         kind: 'refused',
-        reason: `Claude Explorer is already asking the user about ${pending.path}; wait for that to be answered`,
+        reason: `AI Explorer is already asking the user about ${pending.path}; wait for that to be answered`,
       }
     }
     return null
@@ -142,7 +142,7 @@ export function createSpawnGuard(opts: SpawnGuardOpts): SpawnGuard {
     const expiresAt = now() + ttlMs
     // 表示できない確認を記録しないよう先に表示する。
     if (!opts.prompt({ token, path, expiresAt })) {
-      return { kind: 'refused', reason: 'Claude Explorer has no window to ask the user in' }
+      return { kind: 'refused', reason: 'AI Explorer has no window to ask the user in' }
     }
     let settle!: (a: Answer) => void
     const answered = new Promise<Answer>((r) => {

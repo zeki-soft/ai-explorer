@@ -2,135 +2,136 @@
   <img src="img/icon.png" alt="" width="128" height="128">
 </p>
 
-<h1 align="center">Claude Explorer</h1>
+<h1 align="center">AI Explorer</h1>
 
 <p align="center">
-  A Windows file manager built around one thing: launching
-  <a href="https://claude.com/claude-code">Claude Code</a> from any folder in one click —
-  and keeping every session you start somewhere you can actually see it.
+  どのフォルダーからでもワンクリックで
+  <a href="https://claude.com/claude-code">Claude Code</a> を起動し、
+  始めたすべてのセッションを目の届く場所に置いておく。<br>
+  そのために作られた Windows 向けファイルマネージャーです。
 </p>
 
 <p align="center">
-  <b><a href="https://zeki-soft.github.io/ai-explorer/">Read the manual</a></b> —
-  every feature, menu, command and keyboard shortcut in one page.
+  <b><a href="https://zeki-soft.github.io/ai-explorer/">マニュアルを読む</a></b> —
+  すべての機能、メニュー、コマンド、キーボードショートカットを 1 ページにまとめています(英語)。
 </p>
 
 ---
 
-## Quickstart
+## クイックスタート
 
-Requires [Claude Code](https://claude.com/claude-code) on your `PATH`. Claude Explorer launches your existing `claude` CLI; it does not bundle one.
+[Claude Code](https://claude.com/claude-code) が `PATH` 上にある必要があります。AI Explorer はインストール済みの `claude` CLI を起動するもので、CLI は同梱していません。
 
-**Option A — Installer**
-1. Download the latest `Claude Explorer Setup x.y.z.exe` from the [Releases page](https://github.com/zeki-soft/ai-explorer/releases).
-2. Run it. You get a Desktop shortcut and a Start Menu entry; right-click the app → **Pin to taskbar** to pin it.
-3. Running a newer installer later upgrades in place, keeping your recent folders, settings and workspace.
+**方法 A — インストーラー**
+1. [Releases ページ](https://github.com/zeki-soft/ai-explorer/releases)から最新の `AI Explorer Setup x.y.z.exe` をダウンロードします。
+2. 実行すると、デスクトップのショートカットとスタートメニューの項目が作られます。タスクバーに固定するには、アプリを右クリックして**タスク バーにピン留めする**を選びます。
+3. 後から新しいインストーラーを実行すると上書きアップグレードになり、最近使ったフォルダー、設定、ワークスペースは引き継がれます。
 
-**Option B — Build from source**
+**方法 B — ソースからビルド**
 ```bash
 git clone https://github.com/zeki-soft/ai-explorer.git
 cd ai-explorer
 npm install
-npm run package          # → dist/Claude Explorer Setup x.y.z.exe
+npm run package          # → dist/AI Explorer Setup x.y.z.exe
 ```
-Then run the installer in `dist/`. For live development instead, `npm run dev`.
+できあがった `dist/` 内のインストーラーを実行します。開発しながら動かす場合は、代わりに `npm run dev` を使います。
 
-## What it is, and why it exists
+## どんなアプリで、なぜ作ったのか
 
-If you live in Claude Code, you spend a surprising amount of your day `cd`-ing into a project and typing `claude`. Then doing it again in another terminal for another project. Then losing track of which window was which.
+Claude Code を中心に作業していると、プロジェクトに `cd` して `claude` と打つ操作に、意外なほど時間を取られます。別のプロジェクトでは別のターミナルで同じことを繰り返し、やがてどのウィンドウが何だったか分からなくなります。
 
-Claude Explorer collapses that. It browses your filesystem like File Explorer does — rename, copy, move, delete, undo — but every folder row has an arrow that opens a Claude Code session in that directory, inside the app, in a tab.
+AI Explorer はこの手間をなくします。エクスプローラーと同じようにファイルシステムを閲覧でき(名前の変更、コピー、移動、削除、元に戻す)、さらにすべてのフォルダーの行にある矢印から、そのディレクトリの Claude Code セッションをアプリ内のタブで開けます。
 
-The interesting part is what happens once you have several. Sessions live in **spaces**: separate, named workspaces you switch between, each remembering its own tabs and layout. One space per project — and the app tells you when a session in a space you *aren't* looking at is waiting on you. That is the whole design goal: running several Claude sessions at once without any of them quietly stalling on a permission prompt you never saw.
+本領を発揮するのは、セッションが複数になってからです。セッションは**スペース**に入ります。スペースは名前を付けて切り替えられる独立したワークスペースで、それぞれがタブとレイアウトを記憶します。プロジェクトごとに 1 つ使えば、**いま見ていない**スペースのセッションがあなたの対応を待っているときに、アプリが知らせてくれます。複数の Claude セッションを同時に走らせても、見落とした許可プロンプトの前で黙って止まっているセッションが出ないようにする。これが設計全体の目標です。
 
-Editing stays in Claude. The file viewer is read-only on purpose — this app's job is to *supervise* the AI doing the editing (browse, launch, watch, review the diff), not to be a worse version of two tools you already have.
+編集は Claude に任せます。ファイルビューアーは意図的に読み取り専用です。このアプリの役割は、編集を行う AI を**見守る**こと(閲覧、起動、監視、差分の確認)であり、すでに手元にあるエディターの劣化版になることではありません。
 
-## Features
+## 機能
 
-**Spaces.** Named workspaces you switch between with `Ctrl+1..9`, each with its own tabs, layout and remembered active tab. Pin the ones you always want — they separate to the top of the list and take `Ctrl+Shift+1..9` — give each a soft background colour so you can tell at a glance which project you are in, and cycle with `Ctrl+Tab`. Every one of those keybinds is rebindable in Settings.
+**スペース。** 名前を付けたワークスペースを `Ctrl+1..9` で切り替えます。それぞれがタブ、レイアウト、最後に開いていたタブを記憶します。常に使うスペースはピン留めすると一覧の上部に分かれて並び、`Ctrl+Shift+1..9` が割り当てられます。淡い背景色を付ければ、どのプロジェクトにいるかがひと目で分かります。`Ctrl+Tab` で順に切り替えることもできます。これらのキー割り当てはすべて設定で変更できます。
 
-**It tells you when Claude needs you.** Sessions report what they are actually doing — working, waiting on your permission, finished — read from Claude Code's own hooks rather than guessed from terminal output. A session blocked in another space marks its tab, its space, and the spaces menu, so it cannot sit there unnoticed. The markers are always on; a sound (off by default) and a desktop notification (asked on first run) are yours to opt into.
+**Claude があなたを必要としているときに知らせます。** 各セッションは、作業中、許可待ち、完了といった実際の状態を報告します。ターミナル出力からの推測ではなく、Claude Code 自身のフックから読み取った情報です。別のスペースで止まっているセッションは、そのタブ、スペース、スペースメニューに印が付くため、気付かれないまま放置されることがありません。印は常に表示されます。通知音(既定はオフ)とデスクトップ通知(初回起動時に確認)は、必要に応じて有効にできます。
 
-**One click from any folder.** An arrow on every folder row opens Claude Code there. Or start from the CLI (`claude-explorer --open <path>`), or straight from a Windows Explorer context menu.
+**どのフォルダーからもワンクリック。** すべてのフォルダーの行にある矢印で、そこに Claude Code を開きます。コマンドライン(`claude-explorer --open <path>`)や、Windows エクスプローラーの右クリックメニューからも起動できます。
 
-**Open Recent.** Recent folders *and* resumable Claude sessions, read straight from `~/.claude/projects`. Pick up an old conversation without remembering a session id or touching a terminal.
+**最近使った項目。** 最近使ったフォルダー**と**再開できる Claude セッションを、`~/.claude/projects` から直接読み込んで表示します。セッション ID を覚えたりターミナルを操作したりせずに、以前の会話を再開できます。
 
-**Four kinds of tab, one window.** A tab is independently a folder listing, a read-only file viewer, a Claude session, or a plain shell. Group them into tab folders, split the window into a grid of panes, pin the ones you never want to lose. It all comes back on restart.
+**1 つのウィンドウに 4 種類のタブ。** タブはそれぞれ、フォルダー一覧、読み取り専用のファイルビューアー、Claude セッション、通常のシェルのいずれかです。タブフォルダーにまとめたり、ウィンドウを格子状のペインに分割したり、閉じたくないタブをピン留めしたりできます。再起動してもすべて元どおりになります。
 
-**See what Claude changed.** In a git repo every row carries git's own status letter, deleted files leave a struck-through ghost row, and **Show changes** opens a coloured unified diff with real file line numbers — the number you type back into Claude, not a position within the diff. The gutter refreshes when the terminal next door goes quiet, so it keeps up with a session that is editing while you watch.
+**Claude が何を変更したかを確認。** git リポジトリ内では、各行に git のステータス文字が表示され、削除されたファイルは打ち消し線の付いた行として残ります。**変更を表示**を選ぶと、実際のファイル行番号が付いた色分けの unified diff が開きます。表示される番号は差分内の位置ではなく、そのまま Claude に伝えられる行番号です。隣のターミナルの出力が止まると行の表示が更新されるので、編集中のセッションを見ながら追いかけられます。
 
-**Search.** Bundled ripgrep across both filenames and file contents — honouring `.gitignore` in Explorer mode, searching everything in Developer mode.
+**検索。** 同梱の ripgrep で、ファイル名とファイル内容の両方を検索します。エクスプローラーモードでは `.gitignore` に従い、開発者モードではすべてを検索します。
 
-**Let Claude drive the app.** A loopback-only MCP server gives sessions four tools: list tabs, close a tab, open a file in the viewer, open a new Claude session. See [Agent control](#agent-control).
+**Claude にアプリを操作させる。** ループバック専用の MCP サーバーが、タブの一覧表示、タブを閉じる、ファイルをビューアーで開く、新しい Claude セッションを開く、という 4 つのツールをセッションに提供します。詳しくは[エージェント制御](#エージェント制御)を参照してください。
 
-**Safety, in two modes.** Explorer mode hides system noise and refuses to mutate system paths at all; Developer mode unlocks that behind a typed confirmation. Deletes stage to a same-drive trash first, so `Ctrl+Z` genuinely undoes them.
+**2 つのモードによる安全対策。** エクスプローラーモードはシステムの不要な項目を隠し、システムパスの変更を一切拒否します。開発者モードでは、確認の文字列を入力することで変更が可能になります。削除した項目はまず同じドライブ上の一時的なごみ箱に退避するため、`Ctrl+Z` で確実に元に戻せます。
 
-And the ordinary things work: drag and drop with Windows move/copy conventions, multiselect, tab colours and reordering, back/forward/refresh, an editable address bar, full undo/redo.
+そのほか、基本的な操作もひととおり揃っています。Windows の移動・コピーの規則に沿ったドラッグ&ドロップ、複数選択、タブの色分けと並べ替え、戻る・進む・更新、編集できるアドレスバー、元に戻す・やり直しに対応しています。
 
-## Agent control
+## エージェント制御
 
-Claude sessions this app launches receive an `--mcp-config` pointing at a loopback HTTP server on an ephemeral port, authenticated with a bearer token minted per app run that never touches disk. The server binds to `127.0.0.1` only, and the token is the whole authentication — an unauthenticated local process gets a 401.
+このアプリが起動した Claude セッションには `--mcp-config` が渡されます。指し先は一時ポートで動くループバックの HTTP サーバーで、アプリの起動ごとに発行され、ディスクには一切書き込まれないベアラートークンで認証します。サーバーは `127.0.0.1` にのみバインドし、認証はこのトークンだけで行います。トークンを持たないローカルプロセスには 401 が返ります。
 
-Four tools, deliberately: `list_tabs`, `close_tab`, `open_viewer_tab`, `open_claude_session`. A session spawned *by* an agent receives neither the tools nor the token, so fan-out cannot compound. `open_claude_session` has a free allowance (default 8 concurrent) past which it asks you — it throttles, it never refuses outright. One switch in Settings takes the entire surface away.
+ツールは意図的に `list_tabs`、`close_tab`、`open_viewer_tab`、`open_claude_session` の 4 つに絞っています。エージェント**によって**起動されたセッションにはツールもトークンも渡されないため、セッションが連鎖的に増えることはありません。`open_claude_session` には自由に使える枠(既定は同時 8 件)があり、超えるとあなたに確認します。抑制はしますが、一律に拒否することはありません。設定のスイッチ 1 つで、この仕組み全体を無効にできます。
 
-## Safety
+## 安全性
 
-- **Explorer mode** (default) — behaves like File Explorer. Hidden files and Windows noise (`.git`, `$Recycle.Bin`, `System Volume Information`, …) stay out of the listing, and anything that would mutate a **system path** is refused outright with a plain-English reason.
-- **Developer mode** — hidden files and dotfiles appear, dimmed; mutating a system path is allowed behind a typed `CONFIRM`; `Shift+Del` performs a permanent delete that skips the trash and cannot be undone.
+- **エクスプローラーモード**(既定) — エクスプローラーと同じように動作します。隠しファイルと Windows の不要な項目(`.git`、`$Recycle.Bin`、`System Volume Information` など)は一覧に表示せず、**システムパス**を変更する操作は、理由を分かりやすく示したうえで拒否します。
+- **開発者モード** — 隠しファイルとドットファイルが薄く表示されます。システムパスの変更は、`CONFIRM` と入力して確認すれば実行できます。`Shift+Del` はごみ箱を経由しない完全削除で、元に戻せません。
 
-`C:\Windows`, `C:\Program Files`, `C:\Program Files (x86)`, `C:\ProgramData` and drive roots are system paths, and the rule matches the folder *and everything beneath it*. The app's own trash staging folder is off-limits in **both** modes, because changing it would break pending undo. Browsing is never restricted; only mutation is.
+`C:\Windows`、`C:\Program Files`、`C:\Program Files (x86)`、`C:\ProgramData`、ドライブのルートがシステムパスです。このルールは、そのフォルダー**と配下のすべて**に適用されます。アプリ自身のごみ箱用フォルダーは、変更すると保留中の「元に戻す」が壊れるため、**どちらの**モードでも変更できません。閲覧はどこでも制限されず、制限されるのは変更だけです。
 
-Every decision is made in the main process, not the UI, so no call site can forget to ask. This is a guardrail against mis-drags and mistaken deletes — yours or an AI's — not a security sandbox: the app runs a real shell for you on request.
+判定はすべて UI ではなくメインプロセスで行うため、呼び出し側が確認を忘れることはありません。これは誤ったドラッグや削除(あなたや AI によるもの)を防ぐためのガードレールであり、セキュリティサンドボックスではありません。アプリは要求に応じて本物のシェルを実行します。
 
-## Updating
+## アップデート
 
-**Installed from a release:** Claude Explorer checks GitHub Releases on start, downloads new versions in the background, and offers to restart. Windows and Linux only — see [Platform support](#platform-support) for why macOS updates by hand.
+**リリース版をインストールした場合:** AI Explorer は起動時に GitHub Releases を確認し、新しいバージョンをバックグラウンドでダウンロードして、再起動を提案します。対象は Windows と Linux のみです。macOS を手動で更新する理由は[対応プラットフォーム](#対応プラットフォーム)を参照してください。
 
-**Built from source:** auto-update is off, since local builds are not tied to the release feed. `git pull && npm install && npm run package`, then run the freshly built installer.
+**ソースからビルドした場合:** ローカルビルドはリリースの配信元と紐付いていないため、自動アップデートは無効です。`git pull && npm install && npm run package` を実行し、新しくできたインストーラーを実行してください。
 
-## Platform support
+## 対応プラットフォーム
 
-**Windows** is the tested platform. Every release is built, run and QA'd there, and auto-update works.
+**Windows** が動作確認の対象です。すべてのリリースは Windows 上でビルド、実行、品質確認を行っており、自動アップデートも動作します。
 
-**macOS** and **Linux** builds are produced from the same release as of v0.10.0. They are new — the packaging is verified in CI, but they have had far less real-world use than the Windows build. Please report anything that looks wrong.
+**macOS** と **Linux** のビルドは、v0.10.0 以降、同じリリースから作成されます。まだ新しく、パッケージングは CI で検証していますが、実際の利用実績は Windows 版よりずっと少ない状態です。おかしな点があれば報告してください。
 
-| | Artifact | Auto-update |
+| | 配布ファイル | 自動アップデート |
 |---|---|---|
-| Windows | `Claude-Explorer-Setup-x.y.z.exe` | Yes |
-| macOS (Apple Silicon) | `Claude-Explorer-x.y.z-arm64.dmg` | **No** — see below |
-| macOS (Intel) | `Claude-Explorer-x.y.z-x64.dmg` | **No** — see below |
-| Linux (x64) | `Claude-Explorer-x.y.z-x86_64.AppImage` | Yes |
+| Windows | `AI-Explorer-Setup-x.y.z.exe` | あり |
+| macOS (Apple Silicon) | `AI-Explorer-x.y.z-arm64.dmg` | **なし**(下記参照) |
+| macOS (Intel) | `AI-Explorer-x.y.z-x64.dmg` | **なし**(下記参照) |
+| Linux (x64) | `AI-Explorer-x.y.z-x86_64.AppImage` | あり |
 
-### macOS: the app is not notarized, and Gatekeeper will say so
+### macOS: 公証されていないため、Gatekeeper が警告します
 
-Claude Explorer is not signed with an Apple `Developer ID` certificate and is not notarized. That requires an Apple Developer Program membership at $99/year, which this project does not have. Nothing is wrong with your download — Apple simply has no way to attest to it.
+AI Explorer は Apple の `Developer ID` 証明書で署名されておらず、公証も受けていません。どちらも年額 99 ドルの Apple Developer Program への加入が必要で、このプロジェクトは加入していません。ダウンロードしたファイルに問題があるわけではなく、Apple がその安全性を証明する手段がないというだけです。
 
-The first time you open it, macOS refuses and says it cannot verify the app is free of malware. To open it anyway:
+初めて開くとき、macOS はマルウェアがないことを確認できないとして起動を拒否します。それでも開くには、次の手順を行います。
 
-1. Try to open the app once, so macOS records the refusal.
-2. Open **System Settings → Privacy & Security**, scroll to the message about Claude Explorer, click **Open Anyway**, and confirm.
-3. On macOS 14 and earlier, right-clicking the app and choosing **Open** also works. macOS 15 removed that shortcut, so use step 2 there.
+1. 一度アプリを開こうとして、macOS に拒否を記録させます。
+2. **システム設定 → プライバシーとセキュリティ**を開き、AI Explorer に関するメッセージまでスクロールして**このまま開く**をクリックし、確認します。
+3. macOS 14 以前では、アプリを右クリックして**開く**を選ぶ方法も使えます。macOS 15 ではこの方法が廃止されたため、手順 2 を使ってください。
 
-You only have to do this once per installed version.
+この操作は、インストールしたバージョンごとに 1 回だけ必要です。
 
-Builds up to v0.10.1 carried an incomplete signature, so macOS may instead say one of those **"is damaged and can't be opened"**, or open nothing at all. Nothing is damaged — clear the quarantine flag and it will open:
+v0.10.1 までのビルドは署名が不完全だったため、macOS が**「壊れているため開けません」**と表示したり、何も開かなかったりすることがあります。ファイルは壊れていません。隔離フラグを解除すれば開けます。
 
 ```bash
-xattr -cr "/Applications/Claude Explorer.app"
+xattr -cr "/Applications/AI Explorer.app"
 ```
 
-**Auto-update is switched off on macOS** as a direct consequence, deliberately rather than by accident. macOS verifies an update against the app's Developer ID signature before installing it, so a build without one cannot update itself; rather than download ~100 MB on every launch and fail at the last step, the app does not try. Watch the [Releases page](https://github.com/zeki-soft/ai-explorer/releases) and drag the new DMG over the old app. Windows and Linux update themselves normally.
+その結果、**macOS では自動アップデートを意図的に無効にしています。** macOS は、アップデートをインストールする前にアプリの Developer ID 署名と照合するため、署名のないビルドは自身を更新できません。起動のたびに約 100 MB をダウンロードして最後の段階で失敗するより、最初から試みないようにしています。[Releases ページ](https://github.com/zeki-soft/ai-explorer/releases)を確認し、新しい DMG を古いアプリの上にドラッグしてください。Windows と Linux は通常どおり自動で更新されます。
 
 ### Linux
 
-Download the AppImage, `chmod +x` it, and run it. It updates itself in place.
+AppImage をダウンロードし、`chmod +x` してから実行します。アップデートはその場で適用されます。
 
-Two differences from Windows, neither a bug: the unread-session badge goes through the Unity Launcher API, so Unity, KDE and GNOME-with-Dash-to-Dock show it while plain GNOME Shell shows nothing (the in-app markers carry the feature either way), and **Open in Terminal** tries a list of known terminal emulators — with none of them installed it declines rather than guessing.
+Windows との違いは 2 つで、どちらも不具合ではありません。1 つ目は、未読セッションのバッジが Unity Launcher API を使うことです。Unity、KDE、Dash-to-Dock を入れた GNOME では表示されますが、素の GNOME Shell では表示されません(アプリ内の印があるため、機能自体は使えます)。2 つ目は、**ターミナルで開く**が既知のターミナルエミュレーターを順に試すことです。どれもインストールされていない場合は、推測で実行せずに中止します。
 
-## Tech stack
+## 技術スタック
 
-Electron + electron-vite · React + TypeScript · [node-pty](https://github.com/microsoft/node-pty) · [@xterm/xterm](https://xtermjs.org/) · [Shiki](https://shiki.style) for syntax highlighting · bundled [ripgrep](https://github.com/BurntSushi/ripgrep) · Vitest + Playwright. Packaged with electron-builder — NSIS on Windows, DMG on macOS, AppImage on Linux.
+Electron + electron-vite · React + TypeScript · [node-pty](https://github.com/microsoft/node-pty) · [@xterm/xterm](https://xtermjs.org/) · シンタックスハイライトに [Shiki](https://shiki.style) · 同梱の [ripgrep](https://github.com/BurntSushi/ripgrep) · Vitest + Playwright。パッケージングは electron-builder で、Windows は NSIS、macOS は DMG、Linux は AppImage です。
 
-## License
+## ライセンス
 
-[Apache License 2.0](LICENSE) © Claude Explorer contributors.
+[Apache License 2.0](LICENSE) © AI Explorer contributors.

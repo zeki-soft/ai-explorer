@@ -15,7 +15,7 @@ export function NotifSetupCard({
       <div className="modal notif-setup" onClick={(e) => e.stopPropagation()}>
         <h2>セッション通知</h2>
         <p>
-          Claude Explorer は、すべてのスペースで開いているすべての Claude セッションを監視します。
+          AI Explorer は、すべてのスペースで開いているすべての Claude セッションを監視します。
           セッションが許可を求めたり、処理を終えてあなたを待っていたりすると、タブ・スペース・
           スペースメニューに印を付けます — 見ていないスペースで止まっているセッションが
           気付かれないまま放置されることはありません。
@@ -34,7 +34,7 @@ export function NotifSetupCard({
             checked={notifyDesktop}
             onChange={(e) => setNotifyDesktop(e.target.checked)}
           />
-          <span>デスクトップ通知 — Claude Explorer がアクティブなウィンドウでないときもシステム通知を表示します。</span>
+          <span>デスクトップ通知 — AI Explorer がアクティブなウィンドウでないときもシステム通知を表示します。</span>
         </label>
         <label className="settings-checkbox">
           <input

@@ -50,10 +50,10 @@ jobs:
         run: npx electron-builder --win --publish never
 
       # electron-builder writes dist/latest.yml referencing the HYPHENATED
-      # asset name ("Claude-Explorer-Setup-<version>.exe") because GitHub
+      # asset name ("AI-Explorer-Setup-<version>.exe") because GitHub
       # mangles spaces in release asset filenames, but the NSIS installer it
       # actually produces is named with spaces
-      # ("Claude Explorer Setup <version>.exe"). release.ps1 copies the
+      # ("AI Explorer Setup <version>.exe"). release.ps1 copies the
       # built files to the hyphenated names before uploading so the asset
       # electron-updater fetches matches what latest.yml points at — mirror
       # that exactly here.
@@ -62,17 +62,17 @@ jobs:
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $dist = Join-Path $PWD 'dist'
-          $exe = Join-Path $dist "Claude-Explorer-Setup-$version.exe"
-          Copy-Item (Join-Path $dist "Claude Explorer Setup $version.exe") $exe -Force
-          Copy-Item (Join-Path $dist "Claude Explorer Setup $version.exe.blockmap") "$exe.blockmap" -Force
+          $exe = Join-Path $dist "AI-Explorer-Setup-$version.exe"
+          Copy-Item (Join-Path $dist "AI Explorer Setup $version.exe") $exe -Force
+          Copy-Item (Join-Path $dist "AI Explorer Setup $version.exe.blockmap") "$exe.blockmap" -Force
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-installer
           path: |
-            dist/Claude-Explorer-Setup-*.exe
-            dist/Claude-Explorer-Setup-*.exe.blockmap
+            dist/AI-Explorer-Setup-*.exe
+            dist/AI-Explorer-Setup-*.exe.blockmap
             dist/latest.yml
           if-no-files-found: error
 
@@ -157,10 +157,10 @@ jobs:
       - name: Verify packaged resources
         run: |
           set -euo pipefail
-          app=$(ls -d dist/mac*/'Claude Explorer.app')
+          app=$(ls -d dist/mac*/'AI Explorer.app')
           echo "bundle: $app"
-          file "$app/Contents/MacOS/Claude Explorer"
-          file "$app/Contents/MacOS/Claude Explorer" | grep -q '${{ matrix.macho }}'
+          file "$app/Contents/MacOS/AI Explorer"
+          file "$app/Contents/MacOS/AI Explorer" | grep -q '${{ matrix.macho }}'
           file "$app/Contents/Resources/rg"
           file "$app/Contents/Resources/rg" | grep -q '${{ matrix.macho }}'
           "$app/Contents/Resources/rg" --version
@@ -175,8 +175,8 @@ jobs:
       - name: Verify a terminal can start
         run: |
           set -euo pipefail
-          app="$PWD/$(ls -d dist/mac*/'Claude Explorer.app')"
-          ELECTRON_RUN_AS_NODE=1 "$app/Contents/MacOS/Claude Explorer" build/verify-pty.cjs \
+          app="$PWD/$(ls -d dist/mac*/'AI Explorer.app')"
+          ELECTRON_RUN_AS_NODE=1 "$app/Contents/MacOS/AI Explorer" build/verify-pty.cjs \
             "$app/Contents/Resources/app.asar/node_modules/node-pty"
 
       # Only the DMG. latest-mac.yml is generated but deliberately NOT
@@ -186,7 +186,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: macos-dmg-${{ matrix.arch }}
-          path: dist/Claude-Explorer-*.dmg
+          path: dist/AI-Explorer-*.dmg
           if-no-files-found: error
 
   # KAN-93. AppImage only: the one Linux artifact electron-updater can update,
@@ -234,7 +234,7 @@ jobs:
       - name: Verify packaged AppImage
         run: |
           set -euo pipefail
-          appimage=$(ls dist/Claude-Explorer-*.AppImage)
+          appimage=$(ls dist/AI-Explorer-*.AppImage)
           echo "artifact: $appimage"
           "$appimage" --appimage-extract >/dev/null
           echo '--- generated .desktop entry ---'
@@ -256,7 +256,7 @@ jobs:
         with:
           name: linux-appimage
           path: |
-            dist/Claude-Explorer-*.AppImage
+            dist/AI-Explorer-*.AppImage
             dist/latest-linux.yml
           if-no-files-found: error
 
@@ -305,9 +305,9 @@ jobs:
         run: |
           gh release create "${{ github.ref_name }}" \
             --draft --title "${{ github.ref_name }}" --generate-notes \
-            dist/Claude-Explorer-Setup-*.exe \
-            dist/Claude-Explorer-Setup-*.exe.blockmap \
+            dist/AI-Explorer-Setup-*.exe \
+            dist/AI-Explorer-Setup-*.exe.blockmap \
             dist/latest.yml \
-            dist/Claude-Explorer-*.dmg \
-            dist/Claude-Explorer-*.AppImage \
+            dist/AI-Explorer-*.dmg \
+            dist/AI-Explorer-*.AppImage \
             dist/latest-linux.yml

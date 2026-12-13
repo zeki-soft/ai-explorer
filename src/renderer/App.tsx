@@ -762,7 +762,7 @@ export function App() {
         notifyIfEnteredAwaitingInput(prev.get(ptyId), state, !s.notifySound);
         if (shouldToast({ notifyDesktop: s.notifyDesktop, appFocused, tabVisible })) {
           showToast({
-            spaceName: space?.name ?? 'Claude Explorer',
+            spaceName: space?.name ?? 'AI Explorer',
             folder: basename(tab.cwd),
             onClick: () => {
               window.api.notifyFocusWindow();

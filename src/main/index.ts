@@ -1,6 +1,6 @@
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import { join } from 'path'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { registerFsHandlers } from './fs.handlers'
 import { registerRecentsHandlers } from './recents.handlers'
 import { registerSessionsHandlers } from './sessions.handlers'
@@ -31,6 +31,15 @@ import { CH } from '../shared/ipc'
 
 // KAN-67 外部端末などからも機密情報が継承されないよう、起動時に環境変数を整理する。
 stripInheritedAppSecrets()
+
+// 製品名変更前の設定とワークスペースを引き継ぐ。明示されたプロファイルは優先する。
+const appData = app.getPath('appData')
+const oldProfile = join(appData, 'Claude Explorer')
+const defaultProfile = join(appData, 'AI Explorer')
+if (!app.commandLine.hasSwitch('user-data-dir') && app.getPath('userData') === defaultProfile
+  && !existsSync(defaultProfile) && existsSync(oldProfile)) {
+  app.setPath('userData', oldProfile)
+}
 
 // KAN-79 Windows の通知をスタートメニューのショートカットに関連付ける。
 app.setAppUserModelId('com.danma.claude-explorer')

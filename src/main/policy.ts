@@ -144,7 +144,7 @@ export function check(
     if (cls === 'trash') {
       return {
         kind: 'deny',
-        reason: `${p} は Claude Explorer 自身の元に戻す用の一時フォルダーです — 変更すると保留中の元に戻す操作が壊れます。`,
+        reason: `${p} は AI Explorer 自身の元に戻す用の一時フォルダーです — 変更すると保留中の元に戻す操作が壊れます。`,
       }
     }
     if (cls === 'system' || cls === 'driveRoot') {

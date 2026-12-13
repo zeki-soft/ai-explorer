@@ -20,7 +20,7 @@ import type { ControlOp, ControlResult, ControlTab } from '../shared/types'
 
 /** モデルに伝わるのはツールの説明だけ。 */
 const LIST_TABS_DESCRIPTION =
-  'List the tabs currently open in Claude Explorer, the file manager hosting this ' +
+  'List the tabs currently open in AI Explorer, the file manager hosting this ' +
   'session. Returns a JSON array of tab objects: id, view ("files" | "terminal" | ' +
   '"viewer"), cwd (absolute Windows path), title, and — for a terminal tab — ptyId, ' +
   'terminalKind ("claude" | "shell"), status ("running" | "waiting" | "stopped") and ' +
@@ -31,7 +31,7 @@ const LIST_TABS_DESCRIPTION =
   'closes tabs.'
 
 const CLOSE_TAB_DESCRIPTION =
-  'Close one tab in Claude Explorer, the file manager hosting this session. `tabId` ' +
+  'Close one tab in AI Explorer, the file manager hosting this session. `tabId` ' +
   'is an `id` from list_tabs — no other id works, and ids do not survive a restart. ' +
   'Closing a terminal tab ENDS the process in it: a Claude session there is ' +
   'terminated. Returns {"ok":true}; call list_tabs to see the result. On a timeout ' +
@@ -39,7 +39,7 @@ const CLOSE_TAB_DESCRIPTION =
   'blindly.'
 
 const OPEN_VIEWER_TAB_DESCRIPTION =
-  'Open a read-only tab in Claude Explorer showing the GIT DIFF of one file — the ' +
+  'Open a read-only tab in AI Explorer showing the GIT DIFF of one file — the ' +
   'same output as `git diff` for that path. `path` is an ABSOLUTE Windows path to a ' +
   'file (e.g. C:\\Users\\me\\repo\\src\\index.ts) inside a git repository; an ' +
   'unchanged file opens an empty diff. If the file is NOT inside a git repository ' +
@@ -50,12 +50,12 @@ const OPEN_VIEWER_TAB_DESCRIPTION =
 
 /** KAN-64 設定変更を即時反映するため、要求ごとに最新の上限で説明を組み立てる。 */
 const openClaudeSessionDescription = (free: number): string =>
-  'Start a NEW Claude Code session in a new terminal tab of Claude Explorer, in the ' +
+  'Start a NEW Claude Code session in a new terminal tab of AI Explorer, in the ' +
   'folder `path` (an ABSOLUTE Windows path, e.g. C:\\Users\\me\\repo). It runs with ' +
   "the user's own permissions and that folder's CLAUDE.md, hooks and settings — " +
   'treat it as the user launching Claude Code there themselves. ' +
   'WHETHER IT ASKS THE USER FIRST DEPENDS ON HOW MANY SESSIONS THIS TOOL ALREADY HAS ' +
-  'OPEN, against a number the user sets in Claude Explorer under Settings > ' +
+  'OPEN, against a number the user sets in AI Explorer under Settings > ' +
   `Preferences…, currently ${free}. ` +
   (free === 0
     ? 'It is 0, so this tool ASKS EVERY TIME. Nothing you have open, and nothing that ' +
@@ -65,7 +65,7 @@ const openClaudeSessionDescription = (free: number): string =>
       'returns {"started":true} — no token, no prompt, nothing for the user to answer. ' +
       `Once ${free} are open, it asks. `) +
   'WHEN IT ASKS, it takes two calls: call it with `path` alone and it returns ' +
-  '{"needsConfirm":true,"token":…,"path":…,"expiresAt":…} while Claude Explorer asks ' +
+  '{"needsConfirm":true,"token":…,"path":…,"expiresAt":…} while AI Explorer asks ' +
   'the user to Allow or Deny that exact folder. Then call it AGAIN with the same ' +
   '`path` and that `token`. If that call returns needsConfirm again, the user has not ' +
   'answered yet — call again with the same token. On success it returns ' +
@@ -76,16 +76,16 @@ const openClaudeSessionDescription = (free: number): string =>
   'IF THE USER DENIES, STOP: this tool then refuses for a short cooldown and the ' +
   'refusal tells you how many seconds. Do not retry to wait it out — only ask again ' +
   'if the user themselves asks you to. ' +
-  'The new session has NO Claude Explorer tools: it cannot open tabs or start ' +
+  'The new session has NO AI Explorer tools: it cannot open tabs or start ' +
   'further sessions. ' +
   // 上限が有効な場合だけ件数を案内する。
   (free === 0
     ? ''
-    : 'A session counts for as long as its TAB stays open in Claude ' +
-      'Explorer — including one restored from before Claude Explorer last restarted that ' +
+    : 'A session counts for as long as its TAB stays open in AI Explorer — ' +
+      'including one restored from before AI Explorer last restarted that ' +
       'has not been reactivated yet. The process ending does not free the slot by itself, ' +
       'but you do not have to close those tabs: when a new session would otherwise need ' +
-      'the user to be asked, Claude Explorer first closes the tabs THIS TOOL opened whose ' +
+      'the user to be asked, AI Explorer first closes the tabs THIS TOOL opened whose ' +
       'Claude process has already exited, and if that brings the count back under the ' +
       'number your session starts with no prompt after all. Tabs whose session is still ' +
       'running, and every tab the user opened themselves, are never closed for you — ' +
@@ -137,12 +137,12 @@ async function runControl(op: ControlOp, what: string): Promise<ControlResult> {
   } catch (e) {
     if (e instanceof ControlError && e.code === 'timeout') {
       throw new Error(
-        `Claude Explorer's window did not answer in time. ${what} may or may not have ` +
+        `AI Explorer's window did not answer in time. ${what} may or may not have ` +
           'happened — call list_tabs to find out. Do NOT call this again blindly.',
       )
     }
     if (e instanceof ControlError && e.code === 'no-window') {
-      throw new Error('Claude Explorer has no open window, so nothing was done.')
+      throw new Error('AI Explorer has no open window, so nothing was done.')
     }
     // 存在しないタブや期限切れなど、レンダラーが返した理由を使う。
     throw e instanceof Error ? e : new Error(String(e))
