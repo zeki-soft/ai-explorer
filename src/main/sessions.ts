@@ -33,58 +33,11 @@ export function parseSession(id: string, folderPath: string, jsonl: string, mtim
   return { id, folderPath, title: title || '(無題)', updated: updated || mtime };
 }
 
-/**
- * Parsed sessions, keyed by `<fullPath>:<size>:<mtimeMs>`. Exists because
- * KAN-55 moved Open Recent into the NATIVE menu, whose whole tree is built
- * ahead of the click (Electron menus are static templates): every rebuild
- * would otherwise re-read and re-parse every jsonl of every recent folder.
- *
- * Size is in the key because mtime ALONE is not enough on Windows: the system
- * clock ticks at ~15.6ms and NTFS timestamps follow it, so an append landing in
- * the same tick as the previous write keeps an identical mtimeMs (measured
- * here: 111 of 200 back-to-back write+append pairs) and would be served stale
- * forever. A jsonl only ever grows, so an append always moves the size.
- *
- * What still slips through: an in-place edit that preserves the byte length AND
- * lands inside the same clock tick. Claude only appends, so that is not a shape
- * this cache sees.
- *
- * Bounded by evicting the OLDEST keys (a Map iterates in insertion order), not
- * by clearing. The ceiling is genuinely unbounded: the MENU contributes at most
- * recents (20 folders) x its own cap (20) = 400 keys, but sessions:list is
- * uncapped by design — it is the resume oracle (see listSessions below) — so a
- * single folder inserts one key per transcript it owns, 44 measured on this
- * repo, and transcripts only accumulate. 20 recents averaging 150 transcripts
- * is 3000 keys, past the limit. clear() made that a cliff: one overflow threw
- * away every entry and the next menu rebuild re-parsed every file of every
- * recent folder. Evicting the coldest few has no such edge.
- *
- * ponytail: FIFO, not LRU — a hit does not move a key back to the end. Every
- * rebuild touches the same keys in the same order, so insertion order and
- * recency largely agree here. Reach for a real LRU if a profile shows the
- * re-parse mattering.
- */
+/** KAN-55 パス、サイズ、更新日時をキーに解析結果を再利用する。 */
 const parsed = new Map<string, ClaudeSession>();
 const PARSED_MAX = 2000;
 
-/**
- * Newest-first sessions for a folder; `cap` limits how many are parsed.
- *
- * Order of work is load-bearing: readdir + stat FIRST, sort by mtime, slice,
- * and only then read/parse the survivors. A long-lived repo has hundreds of
- * jsonl files and the old shape read every one of them to display twenty.
- *
- * mtime is the proxy for `updated` while ranking (the real value is inside the
- * file we haven't read yet). They agree except when something touches a jsonl
- * without appending a newer timestamp, which is not a case worth a second pass.
- *
- * The default is UNCAPPED, and must stay that way: sessions:list is not only a
- * display list, it is the resume ORACLE. App.tsx's spawnFor() asks whether a
- * restored tab's sessionId appears here and picks `--resume` vs `--session-id`
- * on the answer (claude rejects --session-id for an id that already has a
- * transcript, see pty.ts). A cap here silently makes every conversation outside
- * the newest N unresumable. Capping is a MENU concern — menu.ts passes its own.
- */
+/** 新しいセッションから返す。メニューの表示上限は呼び出し元で指定する。 */
 export async function listSessions(folderPath: string, cap = Infinity): Promise<ClaudeSession[]> {
   const dir = join(homedir(), '.claude', 'projects', slugForPath(folderPath));
   let files: string[];
@@ -92,7 +45,7 @@ export async function listSessions(folderPath: string, cap = Infinity): Promise<
   catch { return []; }
   const stats = await Promise.all(files.map(async (f) => {
     const full = join(dir, f);
-    // Raced against a delete, or unreadable: skip it rather than fail the list.
+    // 削除と競合した項目や読めない項目だけを飛ばす。
     try { const st = await stat(full); return { f, full, mtimeMs: st.mtimeMs, size: st.size }; }
     catch { return null; }
   }));

@@ -1,6 +1,5 @@
-# Builds the installer and creates ONE draft GitHub Release with all three
-# update-feed assets. Uses `gh` auth — no GH_TOKEN/.env needed.
-# (electron-builder's own --publish races itself into duplicate drafts on 26.x.)
+# 更新用の3ファイルをまとめたリリース下書きを1件作成する。
+# electron-builder 26 系での下書き重複を避け、認証済みの gh を使う。
 $ErrorActionPreference = 'Stop'
 
 npm run package
@@ -9,8 +8,7 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 $version = (Get-Content "$PSScriptRoot\package.json" -Raw | ConvertFrom-Json).version
 $dist = Join-Path $PSScriptRoot 'dist'
 
-# latest.yml references hyphenated asset names (GitHub mangles spaces);
-# copy the built files to the names electron-updater will look for.
+# GitHub の空白変換に備え、latest.yml が参照するハイフン区切りの名前でコピーする。
 $exe = Join-Path $dist "Claude-Explorer-Setup-$version.exe"
 Copy-Item (Join-Path $dist "Claude Explorer Setup $version.exe") $exe -Force
 Copy-Item (Join-Path $dist "Claude Explorer Setup $version.exe.blockmap") "$exe.blockmap" -Force

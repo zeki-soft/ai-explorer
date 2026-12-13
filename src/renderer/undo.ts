@@ -3,8 +3,7 @@ import type { OpResult, TrashRecord } from '../shared/types'
 
 export interface Command { label: string; do(): Promise<void>; undo(): Promise<void> }
 
-/** Thrown when the main-process policy gate blocks an operation. Carries the
- *  structured verdict so the caller can offer a confirmation instead of a toast. */
+/** メイン側が拒否した結果を保持し、確認が必要な場合はダイアログへ渡す。 */
 export class OpError extends Error {
   constructor(public result: Extract<OpResult<unknown>, { ok: false }>) {
     super(result.reason)
@@ -12,8 +11,7 @@ export class OpError extends Error {
   }
 }
 
-/** Unwraps or throws, so a blocked command never reaches the undo stack:
- *  UndoStack.run() pushes only after do() resolves. */
+/** 拒否時は例外にして履歴への追加を防ぐ。 */
 async function must<T>(p: Promise<OpResult<T>>): Promise<T> {
   const r = await p
   if (!r.ok) throw new OpError(r)
@@ -32,14 +30,12 @@ export class UndoStack {
     this.future = []
     while (this.past.length > this.capacity) this.onEvict?.(this.past.shift()!)
   }
-  // Peek, await, then move: a rejected undo/redo must leave both stacks exactly
-  // as they were, or the next Ctrl+Z reverses an unrelated earlier operation.
+  // 実行成功後に履歴を移す。失敗時は元の履歴を維持する。
   async undo() { const c = this.past.at(-1); if (!c) return; await c.undo(); this.past.pop(); this.future.unshift(c) }
   async redo() { const c = this.future[0]; if (!c) return; await c.do(); this.future.shift(); this.past.push(c) }
 }
 
-// --- factories (do() captures the actual result so undo() reverses reality) ---
-// The trailing `confirm` carries the typed word on a retry; main re-validates it.
+// 実行結果を保持するコマンドを生成する。再試行時にもメイン側で確認する。
 export function renameCmd(from: string, to: string, confirm?: string): Command {
   return {
     label: `Rename ${winBasename(from)}`,
@@ -61,7 +57,7 @@ export function copyCmd(src: string, destDir: string, confirm?: string): Command
   return {
     label: `Copy ${winBasename(src)}`,
     do: async () => { finalPath = await must(window.api.fsCopy(src, destDir, confirm)) },
-    undo: async () => { await must(window.api.fsDelete([finalPath], { confirm })) }, // remove the copy
+    undo: async () => { await must(window.api.fsDelete([finalPath], { confirm })) }, // 複製した項目を削除する。
   }
 }
 export function mkdirCmd(parentDir: string, name: string, confirm?: string): Command {

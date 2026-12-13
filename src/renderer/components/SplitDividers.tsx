@@ -4,64 +4,26 @@ import {
   type Divider, type GridPlacement,
 } from '../splitgrid';
 
-/** One arrow-key press. Roughly a terminal line; big enough to feel, small
- *  enough to land on a target with a few presses. */
+/** 矢印キー1回分の移動量。 */
 const KEY_STEP_PX = 16;
 
 export interface SplitDividersProps {
-  /** From `gridPlacement()`. Renders nothing when `placement.split` is false. */
+  /** 分割時だけ区切りを描画する。 */
   placement: GridPlacement;
-  /**
-   * The element `placement.container` was spread onto. The handles are grid
-   * items ON that grid — they inherit the live template, so they follow the
-   * seam during a drag with no second position to keep in sync — so they must
-   * be rendered as its children, and the drag needs its box to convert pixels
-   * to fractions.
-   */
+  /** ピクセルを比率に変換するための親要素。 */
   containerRef: RefObject<HTMLElement | null>;
-  /**
-   * Fired ONCE per drag, on pointerup, and once per arrow-key press, with both
-   * axes' fractions. The caller must store these and feed them back down:
-   * mid-drag the template is written straight to the DOM (see onMove), and this
-   * is the only moment React is told about it.
-   *
-   * Not fired when nothing moved, so a stray click on a handle does not
-   * materialise `[1, 1, ...]` into caller state and cost a `workspace.json`
-   * write (review finding 6).
-   */
+  /** ドラッグ終了時に変更がある場合だけ一度保存する。 */
   onResize?: (cols: number[], rows: number[]) => void;
 }
 
-/**
- * The draggable seams of a split view, as an overlay on the caller's own grid.
- *
- * This component renders ONLY the handles. It does not own, wrap, or re-parent
- * a single pane — see the header of `splitgrid.ts` for why (KAN-23: an xterm
- * that changes parent loses alt-screen mode and its scrollback). The panes are
- * the caller's existing flat, always-mounted list; `gridPlacement()` gives them
- * a `grid-area` each and this places handles on the same grid.
- *
- * Wired into `App.tsx`'s `.content` since KAN-46 integration: that element gets
- * `ref` + `style={placement.container}`, each existing `.pane` gets
- * `style={placement.panes[t.id]}` and a capture-phase `selectTab` (xterm stops
- * propagation, so a bubbling handler never sees a click inside a terminal —
- * exactly the pane you most need to focus by clicking it), and this component
- * is the last child. Because the boxes really change on every pointermove, each
- * pane's own ResizeObserver fires ~8x per move; `Terminal.tsx` coalesces those
- * down to a handful of `ptyResize` calls per drag, ending on the resting size.
- * That is a CORRECTNESS fix, not a flooding one — see the resize comment there
- * (KAN-50) for why a TUI mis-wraps when the pty is resized once per frame.
- *
- * Styles live in `index.css` under "M5: split view", with the rest of the app's.
- */
+/** KAN-23 分割グリッドの境界をドラッグできるようにする。 */
 export function SplitDividers({ placement, containerRef, onResize }: SplitDividersProps) {
   const drag = useRef<{
     d: Divider; start: number; extent: number;
     base: number[]; next: number[]; cols: number; rows: number;
   } | null>(null);
 
-  /** The space the TRACKS get: the box minus the gutters, which belong to no
-   *  track. Without this every px<->fr conversion is off by up to a seam. */
+  /** 区切りの幅を引いた領域を比率計算に使う。 */
   const trackExtent = (axis: 'col' | 'row') => {
     const box = containerRef.current?.getBoundingClientRect();
     if (!box) return 0;
@@ -69,18 +31,12 @@ export function SplitDividers({ placement, containerRef, onResize }: SplitDivide
     return (axis === 'col' ? box.width : box.height) - (n - 1) * SEAM_PX;
   };
 
-  /**
-   * A pane closing mid-drag is real and asynchronous (a pty exits), and it
-   * re-shapes the grid under the pointer. Anything written after that would be
-   * a template for a grid that no longer exists, so the drag is abandoned
-   * rather than finished against stale geometry (review finding 5). Compared by
-   * value, not by object identity: the caller is not required to memoise.
-   */
+  /** ドラッグ中にペインが閉じた場合も最新の状態を参照する。 */
   const stale = (g: NonNullable<typeof drag.current>) =>
     g.cols !== placement.cols.length || g.rows !== placement.rows.length
     || !placement.dividers.some((d) => d.axis === g.d.axis && d.index === g.d.index && d.start === g.d.start);
 
-  /** Both axes, because the caller stores both — but only if something moved. */
+  /** 変更があった場合だけ両軸の値を渡す。 */
   const commit = (axis: 'col' | 'row', next: number[], base: number[]) => {
     if (next.every((v, i) => Math.abs(v - base[i]) < 1e-9)) return;
     onResize?.(axis === 'col' ? next : placement.cols, axis === 'col' ? placement.rows : next);
@@ -89,9 +45,8 @@ export function SplitDividers({ placement, containerRef, onResize }: SplitDivide
   const onDown = (d: Divider) => (e: ReactPointerEvent<HTMLDivElement>) => {
     const extent = trackExtent(d.axis);
     if (!extent) return;
-    e.preventDefault(); // no text selection / native drag while resizing
-    // Pointer capture keeps the events coming from a 9px handle even when the
-    // pointer outruns it — no window-level listeners to add and forget to remove.
+    e.preventDefault(); // サイズ変更中の文字選択と標準ドラッグを防ぐ。
+    // ポインターを捕捉して要素外でも追跡する。
     e.currentTarget.setPointerCapture(e.pointerId);
     e.currentTarget.classList.add('dragging');
     const base = d.axis === 'col' ? placement.cols : placement.rows;
@@ -108,14 +63,10 @@ export function SplitDividers({ placement, containerRef, onResize }: SplitDivide
     if (!g || !node) return;
     if (stale(g)) { drag.current = null; e.currentTarget.classList.remove('dragging'); return; }
     const horiz = g.d.axis === 'col';
-    // Delta from the drag ORIGIN against the pointerdown snapshot, so a drag
-    // that pushes into the clamp and comes back is exactly reversible.
+    // 開始位置からの差分を使い、元の位置で寸法も戻るようにする。
     const delta = (horiz ? e.clientX : e.clientY) - g.start;
     g.next = resizeFractions(g.base, g.base.length, g.d.index, delta, g.extent);
-    // Written to the DOM, not to state: a setState per pointermove would
-    // re-render the whole app ~60x/second for the whole drag. The boxes really
-    // do change, so each pane's own ResizeObserver still fires and content
-    // still re-fits — continuous resize with zero React work.
+    // ドラッグ中は再描画を避けて DOM を直接更新する。
     node.style[horiz ? 'gridTemplateColumns' : 'gridTemplateRows'] = gridTemplate(g.next, g.next.length);
   };
 
@@ -150,8 +101,7 @@ export function SplitDividers({ placement, containerRef, onResize }: SplitDivide
             className={`split-divider ${d.axis}`}
             style={dividerArea(d)}
             data-divider={dividerId(d)}
-            // A window splitter. Vertical/horizontal name the SEAM's own
-            // orientation, not the axis it moves: a column seam is a vertical line.
+            // 列の境界は縦、行の境界は横の区切りとなる。
             role="separator"
             aria-orientation={d.axis === 'col' ? 'vertical' : 'horizontal'}
             aria-label={d.axis === 'col' ? '列のサイズを変更' : '行のサイズを変更'}

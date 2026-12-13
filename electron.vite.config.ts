@@ -2,8 +2,7 @@ import { resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 
-// node-pty and other native/runtime deps stay external (loaded from node_modules,
-// not bundled) via externalizeDepsPlugin — required for the native pty binary.
+// ネイティブバイナリが必要な node-pty などはバンドルせず、実行時に node_modules から読む。
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],

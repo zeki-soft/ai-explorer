@@ -2,9 +2,7 @@ import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { DirEntry, ListResult } from '../shared/types'
 
-// ponytail: name-based hidden detection, not real FILE_ATTRIBUTE_HIDDEN.
-// Reading true Win32 attributes needs a native dep or an `attrib` spawn per
-// listing. Upgrade behind this same function; no call sites change.
+// 隠し属性の取得にはネイティブ依存が必要なため、名前で判定する。
 const NOISE = new Set([
   '$recycle.bin',
   'system volume information',
@@ -45,27 +43,23 @@ export async function listDir(path: string): Promise<ListResult> {
     return { ok: false, reason: humanizeFsError(err) }
   }
 
-  const entries = await Promise.all(
-    raw.map(async (e): Promise<DirEntry> => {
+  // 大きなディレクトリでも、属性取得で他のファイル操作を待たせないようにする。
+  const entries: DirEntry[] = []
+  const batchSize = 32
+  for (let i = 0; i < raw.length; i += batchSize) {
+    const batch = await Promise.all(raw.slice(i, i + batchSize).map(async (e): Promise<DirEntry> => {
       const full = join(path, e.name)
       const isSymlink = e.isSymbolicLink()
-      let isDirectory = e.isDirectory()
-      // Dirent reports junctions/symlinks as neither file nor directory, so a
-      // junction to a folder would otherwise render as a file. stat() follows
-      // the link; a dangling target falls back to "not a directory".
-      if (isSymlink) {
-        try {
-          isDirectory = (await stat(full)).isDirectory()
-        } catch {
-          isDirectory = false
-        }
+      // 権限不足やリンク切れでも、名前と取得できた属性は一覧に残す。
+      const info = await stat(full).catch(() => undefined)
+      const isDirectory = info?.isDirectory() ?? e.isDirectory()
+      return {
+        name: e.name, path: full, isDirectory, isSymlink, hidden: isHidden(e.name),
+        modifiedMs: info?.mtimeMs, size: info?.isFile() ? info.size : undefined,
       }
-      return { name: e.name, path: full, isDirectory, isSymlink, hidden: isHidden(e.name) }
-    }),
-  )
+    }))
+    entries.push(...batch)
+  }
 
-  entries.sort((a, b) =>
-    a.isDirectory === b.isDirectory ? a.name.localeCompare(b.name) : a.isDirectory ? -1 : 1,
-  )
   return { ok: true, entries }
 }

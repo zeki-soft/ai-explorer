@@ -7,6 +7,8 @@ import type {
 
 const api: Api = {
   fsList: (p) => ipcRenderer.invoke(CH.fsList, p),
+  fsPlaces: () => ipcRenderer.invoke(CH.fsPlaces),
+  showMenu: () => ipcRenderer.send(CH.showMenu),
   fsHome: () => ipcRenderer.invoke(CH.fsHome),
   recentsList: () => ipcRenderer.invoke(CH.recentsList),
   recentsAdd: (p) => ipcRenderer.invoke(CH.recentsAdd, p),
@@ -16,7 +18,7 @@ const api: Api = {
   ptyWrite: (id, d) => ipcRenderer.send(CH.ptyWrite, id, d),
   ptyResize: (id, c, r) => ipcRenderer.send(CH.ptyResize, id, c, r),
   ptyKill: (id) => ipcRenderer.send(CH.ptyKill, id),
-  // KAN-100. `invoke`, not `send`: the close decision waits on the answer.
+  // KAN-100 閉じる判定は応答が必要なので invoke を使う。
   ptyBusy: (ids) => ipcRenderer.invoke(CH.ptyBusy, ids),
   onPtyData: (cb) => {
     const h = (_e: unknown, id: string, d: string) => cb(id, d);
@@ -28,7 +30,7 @@ const api: Api = {
     ipcRenderer.on(CH.ptyExit, h);
     return () => ipcRenderer.off(CH.ptyExit, h);
   },
-  // --- v2 file operations ---
+  // ファイル操作
   fsRename: (from, to, confirm) => ipcRenderer.invoke(CH.fsRename, from, to, confirm),
   fsMkdir: (p, confirm) => ipcRenderer.invoke(CH.fsMkdir, p, confirm),
   fsNewFile: (p, confirm) => ipcRenderer.invoke(CH.fsNewFile, p, confirm),
@@ -51,11 +53,7 @@ const api: Api = {
   clipboardReadText: () => clipboard.readText(),
   clipboardHasImage: () => !clipboard.readImage().isEmpty(),
   clipboardWriteText: (t) => clipboard.writeText(t),
-  // KAN-62 finding #2. Chromium exposes a real Windows CF_HDROP (an Explorer
-  // file copy) through its generic clipboard formats as something
-  // uri-list/filename shaped rather than a literal 'CF_HDROP' string — this
-  // was measured directly (PowerShell `Set-Clipboard -Path` → `text/uri-list`
-  // is the only entry in availableFormats()).
+  // KAN-62 Windows のファイル貼り付け形式を調べ、既存のファイルコピーを保護する。
   clipboardHasFileDrop: () => clipboard.availableFormats().some((f) => /uri-list|hdrop|filename/i.test(f)),
   onMenuCommand: (cb) => {
     const h = (_e: unknown, cmd: string, arg?: string) => cb(cmd, arg);
@@ -67,11 +65,11 @@ const api: Api = {
     ipcRenderer.on(CH.menuSession, h);
     return () => ipcRenderer.off(CH.menuSession, h);
   },
-  // --- M2 viewer + diff (read-only) ---
+  // 閲覧専用のファイルと差分
   fsRead: (p) => ipcRenderer.invoke(CH.fsRead, p),
   gitStatus: (dir) => ipcRenderer.invoke(CH.gitStatus, dir),
   gitDiff: (p) => ipcRenderer.invoke(CH.gitDiff, p),
-  // --- M3 search ---
+  // 検索
   searchStart: (q) => ipcRenderer.invoke(CH.searchStart, q),
   searchCancel: (id) => ipcRenderer.send(CH.searchCancel, id),
   onSearchHits: (cb) => {
@@ -84,34 +82,34 @@ const api: Api = {
     ipcRenderer.on(CH.searchDone, h);
     return () => ipcRenderer.off(CH.searchDone, h);
   },
-  // --- M5 workspace ---
+  // ワークスペース
   workspaceGet: () => ipcRenderer.invoke(CH.workspaceGet),
   workspaceSet: (w) => ipcRenderer.invoke(CH.workspaceSet, w),
-  // --- KAN-39 control channel ---
+  // KAN-39 操作チャネル
   onControlRequest: (cb) => {
     const h = (_e: unknown, req: ControlRequest) => cb(req);
     ipcRenderer.on(CH.controlRequest, h);
     return () => ipcRenderer.off(CH.controlRequest, h);
   },
   controlReply: (reply) => ipcRenderer.send(CH.controlReply, reply),
-  // --- KAN-41 agent spawn confirmation ---
+  // KAN-41 エージェントの起動確認
   onSpawnConfirm: (cb) => {
     const h = (_e: unknown, req: SpawnConfirmRequest) => cb(req);
     ipcRenderer.on(CH.spawnConfirm, h);
     return () => ipcRenderer.off(CH.spawnConfirm, h);
   },
   spawnConfirmAnswer: (token, allow) => ipcRenderer.send(CH.spawnConfirmAnswer, token, allow),
-  // --- KAN-73 session state ---
+  // KAN-73 セッション状態
   onClaudeState: (cb) => {
     const h = (_e: unknown, ptyId: string, state: ClaudeState) => cb(ptyId, state);
     ipcRenderer.on(CH.claudeState, h);
     return () => ipcRenderer.off(CH.claudeState, h);
   },
-  // --- KAN-79 toast click ---
+  // KAN-79 通知のクリック
   notifyFocusWindow: () => ipcRenderer.send(CH.notifyFocusWindow),
-  // --- KAN-78 desktop/taskbar unread indicator ---
+  // KAN-78 デスクトップとタスクバーの未読表示
   setAttention: (needsAttention) => ipcRenderer.send(CH.setAttention, needsAttention),
-  // --- KAN-89 volume identity ---
+  // KAN-89 ボリューム判定
   sameVolume: (a, b) => ipcRenderer.invoke(CH.sameVolume, a, b),
 };
 

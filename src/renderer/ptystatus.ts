@@ -5,11 +5,10 @@ export const IDLE_MS = 700
 
 type Event = { id: string; kind: 'data' | 'idle' | 'exit' }
 
-// Pure transition. Returns the SAME map reference when nothing changes so the
-// hook can skip re-rendering on the (very frequent) data events.
+// 頻繁な出力通知で状態が変わらなければ同じ参照を返す。
 export function applyEvent(prev: Map<string, PtyStatus>, ev: Event): Map<string, PtyStatus> {
   const cur = prev.get(ev.id)
-  if (cur === 'stopped') return prev // terminal state
+  if (cur === 'stopped') return prev // 終了後は更新しない。
   const next: PtyStatus | undefined =
     ev.kind === 'exit' ? 'stopped' : ev.kind === 'data' ? 'running' : 'waiting'
   if (next === cur) return prev

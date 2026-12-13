@@ -21,8 +21,7 @@ export function registerTrashHandlers() {
       if (v) return blocked(v)
       try {
         if (opts?.permanent) {
-          // Bypasses staging entirely: no TrashRecord, so no undo entry. Try the
-          // Recycle Bin first so the OS still has a copy; fall back to a hard rm.
+          // 完全削除は一時保管と取り消しを経由しない。
           for (const p of paths) {
             try {
               await shell.trashItem(p)
@@ -41,11 +40,7 @@ export function registerTrashHandlers() {
   ipcMain.handle(
     CH.fsRestore,
     async (_e, records: TrashRecord[], confirm?: string): Promise<OpResult<void>> => {
-      // Restore is a rename of caller-supplied paths, i.e. a move: gate it as one.
-      // The destination (r.original) is what matters and is always gated. The
-      // source is gated too, EXCEPT when it is a trash-staging path — reading out
-      // of .claude-explorer-trash is the one legitimate case, and classify()
-      // denies that path in both modes, so gating it would break Ctrl+Z entirely.
+      // 復元も呼び出し元指定のパスへの移動なので判定が必要。正規の取り消しは許可する。
       const paths = records.flatMap((r) =>
         classify(r.staged) === 'trash' ? [r.original] : [r.original, r.staged],
       )

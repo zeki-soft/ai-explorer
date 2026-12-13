@@ -1,29 +1,6 @@
 import { useState } from 'react'
 
-/**
- * KAN-79. The ONE screen a user ever sees this feature introduced on — not a
- * bare "Allow notifications?" prompt. Dan's own framing: a naked yes/no
- * "teaches them nothing and they will decline it out of habit", so this card
- * states what the feature does (always-on, not a choice) before it asks
- * anything, then collects the three real choices with their stated defaults.
- *
- * Writes the SAME three `Settings` keys the Notifications section in
- * SettingsModal edits (`notifySound`, `notifyDesktop`, `autoSwitchOnInput`) —
- * this is a first-run VIEW of that section, not a second store for the same
- * three switches. `autoSwitchOnInput`'s actual auto-switch BEHAVIOUR belongs
- * to KAN-80; this card only collects the choice, same as the Settings section
- * does.
- *
- * Reuses the plain .modal shell (no fourth dialog chrome) but is deliberately
- * NOT backdrop-dismissible like SettingsModal/ConfirmDialog: this is the one
- * place the user learns the feature exists at all, so an accidental outside
- * click must not skip it unread. `notifyDesktop` starts CHECKED here
- * specifically — unlike the Settings section, which always mirrors whatever
- * is actually saved (default `false`) — because the ticket marks this row
- * "ask here" rather than "off" like the other two: the card is proposing an
- * answer to a question nobody has answered yet, not reporting one already on
- * disk. See the `notifyDesktop` doc comment in shared/types.ts.
- */
+/** KAN-79 初回の通知設定案内。回答の有無も設定に記録する。 */
 export function NotifSetupCard({
   onDone,
 }: {

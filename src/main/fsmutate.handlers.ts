@@ -7,15 +7,14 @@ import { getSettings } from './settings'
 import { humanizeFsError } from './fs'
 import { winDirname } from '../shared/pathutil'
 
-/** Maps a blocking verdict to the wire type. `gate()` never yields 'allow' (it
- *  returns null instead), but `Verdict` includes it, so narrow explicitly. */
+/** 拒否または確認要求を通信用の型に絞る。 */
 export function blocked(v: Verdict): OpResult<never> {
   if (v.kind === 'confirm')
     return { ok: false, code: 'NEEDS_CONFIRM', reason: v.reason, typed: v.typed }
   return { ok: false, code: 'DENIED', reason: v.kind === 'deny' ? v.reason : '操作がブロックされました' }
 }
 
-/** Single wrapper so no handler can forget the gate. */
+/** すべての変更処理が必ず事前判定を通るようにする。 */
 async function guarded<T>(
   op: Op,
   paths: string[],
@@ -35,7 +34,7 @@ export function registerFsMutateHandlers() {
   ipcMain.handle(CH.fsRename, (_e, from: string, to: string, confirm?: string) =>
     guarded('rename', [from, to], confirm, () => rename(from, to)),
   )
-  // mkdir/newFile create INSIDE a directory, so the parent is what gets gated.
+  // 新規作成では親ディレクトリを判定する。
   ipcMain.handle(CH.fsMkdir, (_e, path: string, confirm?: string) =>
     guarded('mkdir', [winDirname(path)], confirm, () => mkdir(path)),
   )
@@ -45,7 +44,7 @@ export function registerFsMutateHandlers() {
   ipcMain.handle(CH.fsCopy, (_e, src: string, destDir: string, confirm?: string) =>
     guarded('copy', [destDir], confirm, () => copy(src, destDir)),
   )
-  // move both removes from src and writes to dest — gate both.
+  // 移動は元と先の両方を判定する。
   ipcMain.handle(CH.fsMove, (_e, src: string, destDir: string, confirm?: string) =>
     guarded('move', [src, destDir], confirm, () => move(src, destDir)),
   )

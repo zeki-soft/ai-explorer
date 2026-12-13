@@ -4,41 +4,20 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import type { GitFileStatus, GitStatusResult, ReadResult } from '../shared/types'
 import { humanizeFsError } from './fs'
-// A diff is viewer text like any other, so it gets the viewer's caps (KAN-19)
-// rather than a second set of numbers that could drift apart.
+// KAN-19 差分にもビューアーと同じ表示上限を適用する。
 import { MAX_BYTES, MAX_CHARS, MAX_LINES } from './fileread'
 
 const exec = promisify(execFile)
 
-/**
- * KAN-68: this was `existsSync`, reached with a renderer-supplied directory on
- * EVERY navigation — FileBrowser fires gitStatus from a `[dir]` effect. On an
- * unreachable UNC path that pinned the whole main process for ~21 seconds (no
- * IPC, no pty:data, no paint): the same freeze KAN-41/65/68 took out of the
- * three path resolvers, arriving through a different door. Async parks one of
- * libuv's four workers instead of the process. Measured in test/harness/gate.mjs
- * — a folder listing issued during this call took 21,048 ms before, 54 ms after.
- *
- * Ungated on purpose. This is the user's own navigation over authenticated
- * renderer IPC, one call per navigation, and the argument written down at
- * policy.ts's `gateOne` applies unchanged: a queue here would bound nothing a
- * caller outside the app can reach, and would put the user behind themselves.
- */
+/** KAN-68 到達できない共有でメイン処理を止めないよう非同期で確認する。 */
 const exists = (dir: string) => access(dir).then(() => true, () => false)
 
-/**
- * execFile with an argv array — NEVER exec/shell:true. Every path below is
- * user-controlled, and a shell would interpret `&` in a folder name: exactly the
- * injection fixed in ide.ts under KAN-15 R6.
- */
+/** KAN-15 パスにシェルの特殊文字が含まれても解釈されないよう、execFile に引数配列を渡す。 */
 function git(cwd: string, args: string[]) {
   return exec('git', args, { cwd, maxBuffer: MAX_BYTES, windowsHide: true, encoding: 'utf8' })
 }
 
-/**
- * Most folders a user opens are not repos and git may not be installed at all —
- * both are ordinary states with their own empty state, not errors.
- */
+/** Git 未導入とリポジトリ外は通常の空状態として扱う。 */
 function classify(err: unknown): { kind: 'notrepo' | 'nogit' | 'error'; reason: string } {
   const e = err as (NodeJS.ErrnoException & { stderr?: string }) | undefined
   if (e?.code === 'ENOENT') return { kind: 'nogit', reason: 'Git がインストールされていません' }
@@ -58,35 +37,29 @@ function mapStatus(xy: string): GitFileStatus['status'] {
   return 'modified'
 }
 
-/**
- * Parses `git status --porcelain=v1 -z`. Records are `XY<space>path\0` with NO
- * trailing newline; -z is what keeps git from quoting and backslash-escaping any
- * path with a space or non-ASCII byte.
- */
+/** git status --porcelain=v1 -z の XY とパスを読む。空白や非 ASCII 文字を保持する。 */
 export function parseStatusZ(out: string, root: string): GitFileStatus[] {
   const fields = out.split('\0')
   const files: GitFileStatus[] = []
   for (let i = 0; i < fields.length; i++) {
     const rec = fields[i]
-    if (!rec || rec.length < 4) continue // final field after the terminating NUL
+    if (!rec || rec.length < 4) continue // 末尾の NUL の後の空欄
     const xy = rec.slice(0, 2)
-    // R and C emit a SECOND field (the path renamed/copied FROM). Skipping it is
-    // what stops the next record from being read as a path.
+    // 改名とコピーでは元パスが次の欄に入るため読み飛ばす。
     if (xy.includes('R') || xy.includes('C')) i++
     files.push({ path: join(root, rec.slice(3)), status: mapStatus(xy) })
   }
   return files
 }
 
-/** Working-tree status for the repo containing `dir` (any path inside it). */
+/** 指定ディレクトリを含むリポジトリの作業ツリーの状態。 */
 export async function gitStatus(dir: string): Promise<GitStatusResult> {
-  // A missing cwd also makes spawn fail with ENOENT, which would cry "git is not
-  // installed" at a folder that was merely deleted.
+  // cwd が消えた場合の ENOENT と Git 未導入を区別する。
   if (!(await exists(dir)))
     return { ok: false, kind: 'error', reason: humanizeFsError({ code: 'ENOENT' }) }
   try {
     const top = await git(dir, ['rev-parse', '--show-toplevel'])
-    // git answers with forward slashes ("C:/Users/..."); resolve() makes it Windows.
+    // Git が返す区切り文字を実行環境に合わせる。
     const repoRoot = resolve(top.stdout.trim())
     const { stdout } = await git(dir, ['status', '--porcelain=v1', '-z'])
     return { ok: true, repoRoot, files: parseStatusZ(stdout, repoRoot) }
@@ -96,37 +69,24 @@ export async function gitStatus(dir: string): Promise<GitStatusResult> {
   }
 }
 
-/**
- * Unified diff of one file against HEAD, as text for the viewer.
- *
- * Diffed against HEAD, not the index: the gutter marks come from
- * `git status --porcelain`, which counts STAGED changes too. Plain `git diff`
- * shows only unstaged work, so any file that has been `git add`-ed showed a
- * change marker next to an empty diff pane. Claude Code stages files routinely,
- * so that was the common case failing, not an edge case.
- */
+/** HEAD と作業ツリーの差分を取得する。ステージ済みの変更も含める。 */
 export async function gitDiff(path: string): Promise<ReadResult> {
   try {
     const dir = dirname(path)
     if (!(await exists(dir)))
       return { ok: false, kind: 'error', reason: humanizeFsError({ code: 'ENOENT' }) }
-    // --literal-pathspecs because `--` stops option parsing but NOT pathspec
-    // wildmatch: `[` and `]` are legal Windows filename characters, so a file
-    // named "[test].md" would glob-expand and pull OTHER files' hunks into this
-    // file's diff. Run in the file's own folder and pass the bare name.
+    // -- だけではワイルドカードが効くため --literal-pathspecs で名前をそのまま渡す。
     const args = ['--literal-pathspecs', 'diff', 'HEAD', '--', basename(path)]
     let stdout: string
     try {
       ;({ stdout } = await git(dir, args))
     } catch (headErr) {
-      // A repo with no commits yet has no HEAD to diff against; fall back to the
-      // working-tree diff rather than reporting a fault the user cannot act on.
+      // 初回コミット前は HEAD がないため、作業ツリーの差分に切り替える。
       if (!/unknown revision|bad revision|ambiguous argument/i.test(String(headErr)))
         throw headErr
       ;({ stdout } = await git(dir, ['--literal-pathspecs', 'diff', '--', basename(path)]))
     }
-    // ponytail: the char/line cap is 6 lines duplicated from readTextFile. Pull it
-    // out into a shared capText() the moment a third caller wants it.
+    // 文字数と行数の制限は readTextFile と共通。利用箇所が増えたら共通化する。
     let content = stdout
     let truncated = false
     if (content.length > MAX_CHARS) {

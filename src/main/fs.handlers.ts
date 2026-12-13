@@ -6,13 +6,15 @@ import { sameVolume } from './volume'
 
 export function registerFsHandlers(): void {
   ipcMain.handle(CH.fsList, (_e, path: string) => listDir(path))
+  ipcMain.handle(CH.fsPlaces, () => {
+    const places: Record<string, string> = {}
+    for (const key of ['home', 'desktop', 'downloads', 'documents', 'pictures', 'music', 'videos'] as const) {
+      try { places[key] = app.getPath(key) } catch { /* OS が提供しない場所は省く。 */ }
+    }
+    return places
+  })
   ipcMain.handle(CH.fsHome, () => app.getPath('home'))
-  // Read-only existence probe for the address bar. It had a CH constant, an Api
-  // method and a preload binding but no handler, so every call rejected with
-  // "No handler registered for 'fs:exists'" — which meant typing a path into
-  // the address bar never navigated. Invisible until KAN-24 made that bar
-  // reachable at all. Resolves false rather than throwing: "does not exist" and
-  // "cannot be reached" are the same answer to the only caller.
+  // KAN-24 アドレスバー用。存在しないパスも到達できないパスも false とする。
   ipcMain.handle(CH.fsExists, async (_e, path: string) => {
     if (typeof path !== 'string' || !path) return false
     try {
@@ -22,10 +24,7 @@ export function registerFsHandlers(): void {
       return false
     }
   })
-  // KAN-89. The renderer's move-vs-copy drop decision: on Windows this is a
-  // string compare main could have shipped to the renderer, but on POSIX it is
-  // an st_dev compare and only main has fs. Non-string arguments answer false
-  // (= copy, which keeps the source) rather than reaching stat with them.
+  // KAN-89 ドロップ時の移動・コピー判定。POSIX では st_dev が必要。不正な引数ならコピー側に倒す。
   ipcMain.handle(CH.sameVolume, async (_e, a: string, b: string) => {
     if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false
     return sameVolume(a, b)

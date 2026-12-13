@@ -1,24 +1,13 @@
+import { useLayoutEffect, useRef } from 'react';
+
 export type MenuItem =
   | { separator: true }
-  /** A SUBMENU: a label that opens a nested list on hover and does nothing when
-   *  clicked (KAN-66). Its own variant rather than an optional field on the leaf
-   *  below, so `onClick` stays required where it is the whole point of the item
-   *  and every pre-existing call site type-checks untouched. A parent with no
-   *  children is the caller's problem — omit the item instead. */
+  /** KAN-66 子項目を持つ場合はホバーで開く。空のサブメニューは呼び出し元で省く。 */
   | { label: string; items: MenuItem[] }
-  /** `swatch` is any CSS colour (in practice a GROUP_COLORS `var()` name) shown
-   *  as a chip before the label — a colour menu with no colour in it is unusable. */
+  /** 色選択用に名前の前に見本を表示する。 */
   | { label: string; onClick: () => void; disabled?: boolean; swatch?: string };
 
-/**
- * The item rows, shared by the menu and by every nested one — recursion is the
- * whole of what submenu support costs, because a submenu IS a menu.
- *
- * Opening is CSS hover (`.ctx-sub:hover > .ctx-menu`), not state: the nested
- * `<ul>` is a CHILD of its parent `<li>`, so the pointer moving onto it keeps
- * the parent hovered and the list stays up with nothing to time out, nothing to
- * close and no second "which one is open" truth to keep in step.
- */
+/** メニュー項目を再帰描画する。親の内側に置くことで子に移動してもホバーが続く。 */
 function Items({ items, onClose }: { items: MenuItem[]; onClose: () => void }) {
   return (
     <>
@@ -49,9 +38,22 @@ function Items({ items, onClose }: { items: MenuItem[]; onClose: () => void }) {
 }
 
 export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
+  const menuRef = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+    // 画面の右端・下端で開いた場合も全項目が見えるようにする。
+    const left = Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 4));
+    const top = Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 4));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    menu.classList.toggle('open-up', top + menu.offsetHeight > window.innerHeight - 180);
+    menu.classList.toggle('open-left', left > 190 && left + menu.offsetWidth + 190 > window.innerWidth);
+  }, [x, y, items]);
+
   return (
     <div className="ctx-backdrop" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
-      <ul className="ctx-menu" style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
+      <ul ref={menuRef} className="ctx-menu" onClick={(e) => e.stopPropagation()}>
         <Items items={items} onClose={onClose} />
       </ul>
     </div>

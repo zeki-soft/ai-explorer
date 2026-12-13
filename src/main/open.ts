@@ -1,6 +1,6 @@
 import { shell } from 'electron'
 export async function openPath(path: string): Promise<void> {
-  const err = await shell.openPath(path) // '' on success
+  const err = await shell.openPath(path) // 成功時は空文字
   if (err) throw new Error(err)
 }
 export function revealPath(path: string): void {

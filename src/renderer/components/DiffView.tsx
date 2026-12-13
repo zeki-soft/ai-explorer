@@ -3,25 +3,14 @@ import type { ReadResult } from '../../shared/types'
 import { winBasename } from '../../shared/pathutil'
 import { parseUnifiedDiff } from '../diffparse'
 
-/**
- * The answer to "what did Claude just change?" — a read-only unified diff of one
- * file's working-tree changes.
- *
- * Unified, not side-by-side: at tab width a two-column view halves the space for
- * code that is mostly long lines, and it costs three times the layout code for
- * no extra information.
- *
- * Line numbers come from the @@ headers (see diffparse), so they are the file's
- * real numbers — the number you type into Claude, not a position in the diff.
- */
+/** 作業ツリーの差分を閲覧する。行番号には元ファイルと変更後の実際の位置を使う。 */
 export function DiffView({ filePath }: { filePath: string }) {
   const [res, setRes] = useState<ReadResult | null>(null)
 
   useEffect(() => {
     let dead = false
     setRes(null)
-    // The contract says gitDiff never rejects, but a missing handler still would,
-    // and a blank pane is a worse answer than a sentence.
+    // 取得できない場合は空白の代わりに理由を表示する。
     window.api
       .gitDiff(filePath)
       .catch((e): ReadResult => ({ ok: false, kind: 'error', reason: String(e) }))
@@ -71,8 +60,7 @@ export function DiffView({ filePath }: { filePath: string }) {
           長い差分のため、先頭 {res.lines.toLocaleString()} 行を表示しています。
         </p>
       )}
-      {/* ponytail: one row per diff line, capped at MAX_LINES (20k) by main.
-          Virtualise only if a 20k-line diff actually feels slow. */}
+      {/* 表示上限内の差分を1行ずつ描画する。 */}
       <div className="viewer-code diff-body">
         <div className="diff-rows">
           {diff.hunks.map((h, hi) => (

@@ -2,25 +2,7 @@ import { useEffect } from 'react'
 import type { SpawnConfirmRequest } from '../../shared/types'
 import { isMac } from '../keys'
 
-/**
- * KAN-41. The one prompt standing between a prompt-injected agent and Bash at
- * the user's own privilege in a folder the AGENT named. Everything here is
- * about making the user able to see WHAT they are approving:
- *
- *  - the path is shown IN FULL, verbatim, never truncated and never elided in
- *    the middle. `.spawn-path` wraps it instead (see index.css) — a path is
- *    dangerous precisely at the part an ellipsis eats, and
- *    `C:\Users\me\repo\...\node_modules\evil` reads as trustworthy.
- *  - nothing on this dialog is pre-answered: Deny holds initial focus, so a
- *    stray Enter into a window the user is not looking at refuses.
- *  - Escape and the backdrop are an explicit DENY, not a dismissal. The tool is
- *    blocked on the answer; silence would cost it the full expiry.
- *
- * No new modal shell: this reuses .modal-backdrop / .modal / .modal-actions,
- * the same three classes ConfirmDialog uses. No typed word — CONFIRM is the
- * gate for destructive file operations, and demanding it here would train the
- * user to type it at whatever asks.
- */
+/** KAN-41 エージェントの起動を利用者に確認する。承認用の情報は内部で処理する。 */
 export function SpawnConfirm({
   request,
   onAnswer,
@@ -28,9 +10,7 @@ export function SpawnConfirm({
   request: SpawnConfirmRequest
   onAnswer(allow: boolean): void
 }) {
-  // Main forgets the token at `expiresAt`, so the prompt goes with it — an
-  // answer sent after that is one nothing is listening for, and a dialog left
-  // on screen would be inviting a click that silently does nothing.
+  // 失効したトークンで回答できないよう期限に合わせて閉じる。
   useEffect(() => {
     const ms = request.expiresAt - Date.now()
     if (ms <= 0) { onAnswer(false); return }
@@ -55,12 +35,7 @@ export function SpawnConfirm({
           あなたの権限と、そのフォルダーの CLAUDE.md・フック・設定で実行されます —
           そこで自分で Claude Code を起動した場合と同じです。
         </p>
-        {/* KAN-64. This dialog is only shown once the free allowance is used
-            up, and that number is the user's. Someone meeting it for the ninth
-            time should not have to go looking for where it lives: name the menu
-            path and the accelerator, and say which way it turns in both
-            directions. `.settings-hint` is the existing small-print style —
-            no second palette, no new class. */}
+        {/* 確認不要枠を超えた場合にだけ表示する。 */}
         <p className="settings-hint">
           Claude が自動で開けるセッション数の上限に達したため、確認を求めています。
           <b>設定 &rsaquo; 環境設定…</b> ({isMac() ? '⌘,' : 'Ctrl+,'}) で変更できます: 値を増やすと確認の頻度が減り、

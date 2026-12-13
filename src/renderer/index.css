@@ -1,130 +1,70 @@
-/* ===== Retro Claude design system ===== */
+/* 共通の配色と寸法 */
 :root {
-  --bg:        #F5F1E8;   /* warm paper */
-  --bg-panel:  #FAF7F0;
-  --bg-sunken: #EDE7D9;
-  --ink:       #2B2622;
-  --ink-soft:  #6B6358;
-  --line:      #D9CFBE;
-  --clay:      #C15F3C;
-  --clay-soft: #E4B49C;
-  --sel:       #EADFC8;
-  --term-bg:   #262019;
-  --term-fg:   #E8E0D0;
-  --font-serif: "Times New Roman", Georgia, serif;
-  --font-mono:  "Cascadia Mono", "Consolas", ui-monospace, monospace;
-  --radius: 3px;
-  /* A pane's own tab strip (KAN-56). MUST equal splitgrid.ts's STRIP_PX: the
-     pane's grid-area style is built in JS, so the JS copy is load-bearing too.
-     ponytail: two sources for one number; fold into a CSS var read if it
-     drifts. */
+  color-scheme: light dark;
+  --bg: light-dark(#f5f6f8, #202020);
+  --bg-panel: light-dark(#fff, #191919);
+  --bg-sunken: light-dark(#e7ebf0, #292929);
+  --field: light-dark(#fff, #323232);
+  --ink: light-dark(#1a1a1a, #f5f5f5);
+  --ink-soft: light-dark(#555b61, #c3c3c3);
+  --line: light-dark(#e1e3e6, #393939);
+  --hover: light-dark(#0000000c, #ffffff12);
+  /* 保存済みのグループ色が参照する変数名を維持する。 */
+  --clay: light-dark(#0067c0, #60cdff);
+  --clay-soft: light-dark(#e5f3ff, #24465a);
+  --sel: light-dark(#cce8ff, #064e78);
+  --on-accent: light-dark(#fff, #101010);
+  --term-bg: #0c0c0c;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --radius: 5px;
+  --shadow: 0 8px 24px #0002, 0 2px 6px #0001;
+  /* splitgrid.ts の STRIP_PX と揃える。 */
   --panestrip-h: 30px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg:#22201B; --bg-panel:#2B2822; --bg-sunken:#1C1A16;
-    --ink:#ECE4D4; --ink-soft:#A79B85; --line:#3D3830;
-    --clay:#D2795A; --clay-soft:#5A4436; --sel:#3A342A;
-  }
-}
-
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-serif);
-  /* faint paper grain */
-  background-image: radial-gradient(rgba(120,100,70,0.035) 1px, transparent 1px);
-  background-size: 3px 3px;
+body { background: var(--bg); color: var(--ink); font: 13px/1.45 var(--font-ui); accent-color: var(--clay); }
+button, input, select { font: inherit; }
+button:focus-visible { outline: 2px solid var(--clay); outline-offset: -2px; }
+svg { flex: none; pointer-events: none; }
+:where(.places, .entries, .modal, .search-results, .viewer-code) { scrollbar-width: thin; }
+.app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+/* Windows のウィンドウ操作ボタンの幅を確保し、空白だけをドラッグ可能にする。 */
+.app[data-windows] > .tabbar {
+  -webkit-app-region: drag;
+  padding-right: clamp(12px, 100% - env(titlebar-area-width, 100%) + 12px, 170px);
 }
-
-.app { display: flex; flex-direction: column; height: 100vh; }
-
-/* ===== Tab strip (boxy file-folder tabs) ===== */
-/* ponytail: no overflow-x here, so a strip wide enough (several groups, or
-   enough loose tabs) pushes the `+` button off-screen with no scrollbar and
-   no way back — pre-existing (tabs already silently overflowed before
-   KAN-44), but groups add real width per run (padding + border + label chip)
-   and make it easier to hit. Add `overflow-x: auto` (+ likely a fade/scroll
-   affordance so the cut-off is visible) when someone does. */
+.app[data-windows] > .tabbar > *, .modal-backdrop, .ctx-backdrop { -webkit-app-region: no-drag; }
 .tabbar {
-  display: flex; align-items: flex-end; gap: 2px;
-  padding: 6px 8px 0 8px;
-  background: var(--bg-sunken);
-  border-bottom: 1px solid var(--line);
-  min-height: 40px; user-select: none;
+  display: flex; align-items: flex-end; gap: 2px; padding: 5px 8px 0;
+  background: var(--bg-sunken); min-height: 40px; user-select: none;
 }
+.app-menu { align-self: center; margin-right: 2px; }
 .tab {
-  display: inline-flex; align-items: center; gap: 6px;
-  max-width: 220px; padding: 6px 12px;
-  font-family: var(--font-serif); font-size: 14px; color: var(--ink-soft);
-  /* Root cause of the file/terminal tab height mismatch: this never set its
-     own line-height, so it fell back to the UA default of `normal`, which is
-     computed per FONT rather than per element. The leading glyph differs by
-     tab type — 📁 (files) and ▶ (shell) fall outside Times New Roman and get
-     silently substituted with the platform's symbol/emoji font, whose
-     `normal` metrics are taller; the Claude tab's leading element is the
-     `.tab-status` dot (a sized span, not a glyph), so it never triggers that
-     substitution and rendered ~3px shorter. A single explicit line-height
-     (the same token `.nav-btn` already uses for 14px chrome text) makes the
-     row height deterministic regardless of which font a given icon glyph
-     happens to fall back to — one rule fixes all three tab types. */
-  line-height: 1.4;
-  background: var(--bg-sunken);
-  border: 1px solid var(--line); border-bottom: none;
-  border-radius: var(--radius) var(--radius) 0 0;
-  cursor: pointer; white-space: nowrap; overflow: hidden;
-  position: relative; top: 1px;
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+  max-width: 220px; padding: 6px 10px; color: var(--ink);
+  line-height: 1.4; background: transparent; border: 0; border-radius: 8px 8px 0 0;
+  cursor: pointer; white-space: nowrap; overflow: hidden; position: relative;
 }
-.tab:hover { background: var(--bg-panel); }
-.tab.active {
-  background: var(--bg-panel); color: var(--ink);
-  border-top: 2px solid var(--clay);
-  padding-top: 5px; /* compensate the 2px border so text doesn't jump */
-  /* Focused-tab growth ceiling: 40ch. Unfocused tabs stay at the existing
-     220px cap; a focused tab is allowed to grow to fit its full title, up to
-     40 characters of this serif font (280px in this stack) — roughly double
-     the unfocused cap, enough to show a realistic folder/session name in
-     full without one long-named tab being able to push the rest of the
-     strip (and the + button) off screen. Past 40ch it still ellipsizes,
-     same as an unfocused tab. */
-  max-width: 40ch;
-}
-/* The icon (folder / play-triangle / status dot) and the close button are
-   fixed-size chrome, not something a long title is allowed to displace —
-   `flex: none` keeps their content size guaranteed regardless of tab width. */
+.app > .tabbar .tab:not(.add) { height: 35px; }
+.app > .tabbar .tabgroup { flex: 0 1 auto; }
+.app > .tabbar .tab.active:not(.pinned) { min-width: min(210px, 20vw); }
+.app > .tabbar .tab:not(.add, .pinned) { flex: 0 1 210px; }
+.tab:hover { background: var(--hover); }
+.tab.active { background: var(--bg); max-width: 40ch; box-shadow: 0 -1px 3px #0001; }
 .tab-icon { display: inline-flex; align-items: center; flex: none; }
-.tab-title {
-  flex: 1 1 auto; min-width: 0; /* let the title be the thing that shrinks */
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.tab .close {
-  flex: none;
-  color: var(--ink-soft); font-size: 15px; line-height: 1;
-  padding: 0 2px; border-radius: 2px;
-}
-.tab .close:hover { color: #fff; background: var(--clay); }
-.tab.add { color: var(--ink-soft); font-size: 18px; padding: 4px 12px; }
+.tab-title { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .close { flex: none; text-align: center; font-size: 16px; line-height: 22px; width: 22px; border-radius: var(--radius); }
+.tab.add { flex: none; font-size: 19px; padding: 0 9px; border-radius: var(--radius); margin: 0 2px 4px; }
 
-/* ===== Pinned tabs (KAN-53) =====
-   Icon only: TabBar renders no title and no close button. Symmetric padding
-   centres the one remaining child. KAN-33's height strut is `.tab-title`'s
-   line-height — deleting the title for a pinned tab deletes the strut too, so
-   `.tab-icon` needs its own (a Claude tab's icon is an 8px status dot with no
-   text, so it has nothing else to inherit the height from). */
-.tab.pinned { padding-left: 8px; padding-right: 8px; }
+.tab.pinned { flex: none; padding-left: 8px; padding-right: 8px; }
 .tab.pinned .tab-icon { min-height: 1.4em; }
 
-/* ===== Tab folders (KAN-44) =====
-   A group is a contiguous run of this same strip, wrapped in one flex box so
-   the 2px colour bar spans exactly the run. The wrapper deliberately repeats
-   .tabbar's `align-items: flex-end; gap: 2px` — it is a nested flex line, not a
-   new layout — which is what keeps a grouped tab byte-identical in height to an
-   ungrouped one (KAN-33's one line-height still does all the work). --group-color
-   is set inline from TabGroup.color, which is a `var()` NAME, so dark mode
-   follows the existing palette for free. */
+/* KAN-44 グループ単位で色の帯を付ける。タブの高さは通常と同じ。 */
 .tabgroup {
+  min-width: 0;
   display: flex; align-items: flex-end; gap: 2px;
   padding: 0 3px;
   border-top: 2px solid var(--group-color);
@@ -135,42 +75,16 @@ body {
   flex: none; align-self: center; display: flex; align-items: baseline;
   max-width: 16ch;
   margin: 2px 1px 4px 1px; padding: 1px 8px;
-  font-family: var(--font-serif); font-size: 13px; line-height: 1.4; color: var(--ink);
+  font-family: var(--font-ui); font-size: 13px; line-height: 1.4; color: var(--ink);
   background: color-mix(in srgb, var(--group-color) 45%, var(--bg-panel));
   border-radius: var(--radius); cursor: pointer;
 }
 .group-label:hover { background: color-mix(in srgb, var(--group-color) 70%, var(--bg-panel)); }
-/* The name is the thing that shrinks (same min-width:0 + ellipsis pattern as
-   .tab-title); the "(n)" count is fixed-size chrome that must survive the
-   16ch cap intact — collapsing exists specifically to preserve that number. */
+/* 折りたたみ時の件数を残して名前だけ省略する。 */
 .group-label-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group-label-count { flex: none; white-space: nowrap; }
 
-/* ===== Per-space ambient wash (KAN-84/85) =====
-   `.app-colored` is applied to the root `.app` element ONLY when the active
-   space has a color (App.tsx) — never unconditionally — so an uncolored
-   space runs no color-mix() at all and its chrome stays byte-identical to
-   before this feature. (color-mix(in srgb, transparent N%, X) is NOT the
-   same paint as X: it also blends alpha, so "tint with transparent" would
-   have been a subtle regression on every uncolored space, not a no-op.)
-
-   `--space-color-light`/`--space-color-dark` are set inline on `.app` by
-   spaceColorStyle() (shared/spacecolor.ts) — a preset sets both to the SAME
-   `var()` name (which itself repaints under dark mode), a custom pair
-   (KAN-85) sets two different resolved colors. Either way this is the ONE
-   rule that picks between them per theme, same as :root's own light/dark
-   swap above.
-
-   Scope is the CHROME BAND ONLY: the tab strip (`.tabbar`, which is also
-   `.spacebar` in split view — same element) and the file pane's `.navbar`.
-   Never `.filebrowser`/`.viewer`/`.terminal` — tinting behind the file list
-   or the xterm is a readability risk and fights the paper background.
-   `--space-color` inherits from `.app` down through `.content` into a
-   FileBrowser nested many panes deep, so no prop-drilling was needed to
-   reach `.navbar` — only the two rules below actually PAINT with it.
-
-   Recipe is `.tabgroup`'s `color-mix()` above, verbatim, just mixed against
-   each element's own existing base color instead of `transparent`. */
+/* KAN-84 スペースに色を設定した場合だけ、テーマに応じてタブとナビゲーションの背景に混ぜる。 */
 .app-colored { --space-color: var(--space-color-light); }
 @media (prefers-color-scheme: dark) {
   .app-colored { --space-color: var(--space-color-dark); }
@@ -178,24 +92,22 @@ body {
 .app-colored .tabbar { background: color-mix(in srgb, var(--space-color) 14%, var(--bg-sunken)); }
 .app-colored .navbar { background: color-mix(in srgb, var(--space-color) 14%, var(--bg-panel)); }
 
-/* ===== Content region ===== */
+/* コンテンツ領域 */
 .content { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--bg-panel); }
 
-/* Terminal tabs stay mounted and are hidden when inactive (see App.tsx). */
+/* 端末は非表示の間もマウントしたままにする。 */
 .pane { position: absolute; inset: 0; }
 .pane[hidden] { display: none; }
 
-/* ===== File browser ===== */
-.filebrowser { display: flex; flex-direction: column; height: 100%; position: relative; }
+/* ファイル一覧 */
+.filebrowser { container-type: inline-size; min-width: 0; display: flex; flex-direction: column; height: 100%; position: relative; }
 
-/* ===== Search overlay (M3) =====
-   Floats over the list rather than replacing it, so closing it puts you back
-   exactly where you were. Same hard drop shadow as .ctx-menu. */
-.search-overlay { position: absolute; top: 6px; right: 10px; z-index: 40; width: 420px; max-width: calc(100% - 20px); }
+/* 一覧を置き換えず、検索を閉じたときにスクロール位置を保つ。 */
+.search-overlay { position: absolute; top: 8px; right: 12px; z-index: 40; width: 420px; max-width: calc(100% - 20px); }
 .search-box {
   display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px;
   background: var(--bg-panel); border: 1px solid var(--clay);
-  border-radius: var(--radius); box-shadow: 3px 3px 0 var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow);
 }
 .search-input {
   flex: 1; min-width: 0; border: none; background: transparent; outline: none;
@@ -206,11 +118,11 @@ body {
   border: none; background: transparent; cursor: pointer; padding: 0 4px;
   color: var(--ink-soft); font-size: 16px; line-height: 1; border-radius: 2px;
 }
-.search-close:hover { color: #fff; background: var(--clay); }
+.search-close:hover { color: var(--on-accent); background: var(--clay); }
 
 .search-results {
   list-style: none; margin: 4px 0 0; padding: 4px 0; max-height: 60vh; overflow-y: auto;
-  background: var(--bg-panel); border: 1px solid var(--line); box-shadow: 3px 3px 0 var(--line);
+  background: var(--bg-panel); border: 1px solid var(--line); box-shadow: var(--shadow);
 }
 .search-row {
   display: flex; flex-direction: column; gap: 1px; padding: 4px 10px; cursor: pointer;
@@ -223,70 +135,122 @@ body {
   color: var(--ink-soft); font-size: 11px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.toolbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 8px 12px; background: var(--bg-panel); border-bottom: 1px solid var(--line);
+/* エクスプローラーの移動欄とコマンドバー */
+.navbar, .commands {
+  display: flex; align-items: center; gap: 4px; padding: 8px 12px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
 }
-.toolbar button {
-  font-family: var(--font-serif); font-size: 13px; color: #fff;
-  background: var(--clay); border: 1px solid var(--clay);
-  padding: 5px 12px; border-radius: var(--radius); cursor: pointer; white-space: nowrap;
+.commands { background: var(--bg-panel); padding: 5px 12px; overflow-x: auto; scrollbar-width: thin; flex: none; }
+.commands i { width: 1px; height: 20px; background: var(--line); margin: 0 6px; flex: none; }
+.commands button, .nav-btn, .crumb, .places button, .entry-open, .app-menu {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  gap: 8px; min-width: 32px; height: 32px; padding: 0 7px; color: var(--ink);
+  background: transparent; border: 0; border-radius: var(--radius);
+  white-space: nowrap; cursor: pointer;
 }
-.toolbar button:hover { filter: brightness(1.06); }
+.commands button:hover:enabled, .nav-btn:hover:enabled, .crumb:hover, .places button:hover,
+.entry-open:hover, .app-menu:hover, .tab .close:hover, .tab.add:hover { background: var(--hover); }
+.commands button:disabled, .nav-btn:disabled { opacity: .35; cursor: default; }
+.commands svg:first-child, .entry-open { color: var(--clay); }
+.address, .address-input, .search-trigger {
+  height: 34px; min-width: 0; background: var(--field); color: var(--ink); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 0 10px; display: flex; align-items: center; gap: 8px;
+}
+.address, .address-input { flex: 1; margin-left: 6px; cursor: text; }
+.address-input, .search-box { outline: none; box-shadow: inset 0 -2px var(--clay); }
+.search-trigger { flex: 0 1 26%; margin-left: 4px; color: var(--ink-soft); justify-content: space-between; cursor: text; }
+.breadcrumb { display: flex; min-width: 0; max-width: calc(100% - 42px); overflow: hidden; justify-content: flex-end; }
+.crumb { height: 28px; padding: 0 6px; gap: 6px; max-width: 100%; }
+.crumb svg { color: var(--ink-soft); }
+.crumb span, .search-trigger span, .places span, .entry-label span, .entry-label s, .entry > span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 
-/* Sized to its content, so the rest of .address stays empty and clickable —
-   that gap is what opens the editable path input (NavBar). KAN-24. */
-.breadcrumb { display: flex; flex-wrap: wrap; width: max-content; max-width: 100%; font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); }
-.crumb { cursor: pointer; }
-.crumb:hover { color: var(--clay); text-decoration: underline; }
-
-.entries { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 4px 0; }
-.entry {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 4px 8px 4px 14px; font-family: var(--font-mono); font-size: 13px; color: var(--ink);
-  cursor: pointer;
+/* ナビゲーションと詳細一覧 */
+.browser-body, .details { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.places { flex: 0 0 clamp(174px, 20%, 244px); overflow: auto; padding: 8px; border-right: 1px solid var(--line); }
+.places button { position: relative; width: 100%; justify-content: flex-start; padding: 0 14px; gap: 10px; }
+.places svg { color: var(--clay); }
+.places button:first-child svg { color: #d66842; }
+.places button:nth-child(3) svg { color: #15956b; }
+.places button:nth-child(7) svg { color: #ad69d6; }
+.places button[aria-current] { background: var(--hover); }
+.places button[aria-current]::before {
+  content: ""; position: absolute; left: 0; height: 16px; width: 3px; border-radius: 2px; background: var(--clay);
 }
-.entry:hover { background: var(--clay-soft); }
-.entry.selected { background: var(--sel); box-shadow: inset 2px 0 0 var(--clay); }
-.entry-label { flex: 1; display: flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* orange "take me to Claude" arrow, per folder row */
-.entry-open {
-  flex: none; background: transparent; border: none; cursor: pointer;
-  color: var(--clay); font-family: var(--font-mono); font-size: 16px; font-weight: bold; line-height: 1;
-  padding: 1px 8px; border-radius: 2px; opacity: 0.5;
+.places hr { border: none; border-top: 1px solid var(--line); margin: 10px; }
+.places h2 { margin: 12px 12px 6px; font-weight: 500; font-size: 12px; color: var(--ink-soft); }
+.details {
+  flex-direction: column; padding: 0 8px;
+  --columns: minmax(0, 1fr) 152px min(18%, 170px) 96px;
 }
-.entry:hover .entry-open, .entry.selected .entry-open { opacity: 1; }
-.entry-open:hover { background: var(--clay); color: #fff; }
-
-/* ===== Context menu (hard retro drop, no soft glow) ===== */
+.columns, .entry { display: grid; grid-template-columns: var(--columns); align-items: center; min-height: 30px; }
+.columns { color: var(--ink-soft); margin: 4px 0; }
+.columns button {
+  min-width: 0; padding: 0 12px; text-align: left; color: inherit; line-height: 24px;
+  border: none; border-right: 1px solid var(--line); background: transparent; cursor: pointer;
+}
+.columns button:hover { background: var(--hover); }
+.columns button.size { text-align: right; }
+.columns button svg { margin-left: 5px; vertical-align: middle; }
+.columns .ascending svg { transform: rotate(180deg); }
+.entries { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 0; }
+.entries .empty { text-align: center; padding: 18px; font: inherit; }
+.entry { position: relative; border-radius: var(--radius); user-select: none; }
+.entry:hover { background: var(--hover); }
+.entry.selected { background: var(--sel); }
+.entry-name, .entry-label { display: flex; align-items: center; min-width: 0; gap: 6px; }
+.entry-name { padding: 0 36px 0 12px; }
+.entry-label { gap: 8px; }
+.entry > span { padding: 0 12px; color: var(--ink-soft); }
+.size { text-align: right; }
+.entry-open { grid-column: 1; right: 4px; position: absolute; top: 2px; height: 26px; min-width: 26px; padding: 0; opacity: 0; }
+.entry:hover .entry-open, .entry.selected .entry-open, .entry-open:focus-visible { opacity: 1; }
+.rename-input { grid-column: 1 / -1; border-radius: 3px; margin-left: 8px; height: 26px; }
+@container (max-width: 870px) {
+  .places { display: none; }
+}
+@container (max-width: 650px) {
+  .details { --columns: minmax(0, 1fr) 150px 90px; }
+  .file-type, .commands button span { display: none; }
+  .search-overlay { top: 4px; right: 4px; }
+  .navbar, .commands { gap: 1px; padding: 4px; }
+}
+@container (max-width: 470px) {
+  .details { --columns: minmax(0, 1fr) 90px; }
+  .modified, .search-trigger span, .address > svg { display: none; }
+  .search-trigger { flex: none; padding: 0 6px; }
+  .commands i { margin: 0 2px; }
+}
+@container (max-width: 340px) {
+  .details { --columns: minmax(0, 1fr); }
+  .size, .commands, .nav-btn:nth-child(2), .nav-btn:nth-child(3) { display: none; }
+  .address, .address-input { margin: 0; padding: 0 2px; }
+  .breadcrumb { max-width: 100%; }
+}
+@media (max-height: 440px) { .commands { display: none; } }
 .ctx-backdrop { position: fixed; inset: 0; z-index: 50; }
 .ctx-menu {
-  position: fixed; min-width: 190px; list-style: none; margin: 0; padding: 4px 0;
+  position: fixed; width: max-content; max-width: calc(100vw - 8px); min-width: 190px; list-style: none; margin: 0; padding: 4px 0;
   background: var(--bg-panel); border: 1px solid var(--line);
-  box-shadow: 3px 3px 0 var(--line); font-family: var(--font-serif); font-size: 14px;
+  box-shadow: var(--shadow); font-family: var(--font-ui); font-size: 14px;
 }
-.ctx-menu li { padding: 6px 14px; cursor: pointer; color: var(--ink); }
-.ctx-menu li:hover { background: var(--clay-soft); }
 
-/* ===== Space menu (left edge of the tab strip, KAN-45) ===== */
-/* Same trigger-button treatment and hard-drop dropdown as .ctx-menu. No new
-   palette: every value here is an existing Retro Claude custom property, so
-   it repaints under the dark-mode media query at the top of this file for
-   free. */
+/* KAN-45 タブ列左端のスペースメニュー */
+/* テーマに合わせて共通の配色を使う。 */
 .spacemenu { position: relative; margin-right: 8px; align-self: center; }
 
 .spacemenu-btn {
   display: inline-flex; align-items: center; gap: 4px;
   max-width: 160px;
-  font-family: var(--font-serif); font-size: 14px; color: var(--ink);
+  font-family: var(--font-ui); font-size: 14px; color: var(--ink);
   background: var(--bg-panel); border: 1px solid var(--line);
   padding: 5px 12px; border-radius: var(--radius); cursor: pointer;
 }
 .spacemenu-btn:hover { border-color: var(--clay); color: var(--clay); }
 .spacemenu-btn:focus-visible { outline: 2px solid var(--clay); outline-offset: 1px; }
 
-/* Long space names truncate rather than push the tab strip wider — same
-   fix KAN-33 applied to tab titles. */
+/* KAN-33 長いスペース名は省略する。 */
 .spacemenu-name {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -295,7 +259,7 @@ body {
   position: absolute; top: 100%; left: 0; z-index: 60;
   min-width: 220px; max-width: 320px;
   background: var(--bg-panel); border: 1px solid var(--line);
-  box-shadow: 3px 3px 0 var(--line);
+  box-shadow: var(--shadow);
   padding: 4px 0;
 }
 
@@ -304,7 +268,7 @@ body {
 
 .spacemenu-item {
   display: flex; align-items: center; gap: 8px; width: 100%;
-  font-family: var(--font-serif); font-size: 14px; color: var(--ink);
+  font-family: var(--font-ui); font-size: 14px; color: var(--ink);
   background: transparent; border: none; text-align: left;
   padding: 6px 14px; cursor: pointer;
 }
@@ -319,10 +283,7 @@ body {
   flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-/* ===== Pinned spaces (KAN-81) =====
-   A subtle left rule in the clay accent — same colour `.spacemenu-item.active`
-   already uses for text, so a pinned+active row reads as one family rather
-   than two competing highlights fighting for attention. */
+/* KAN-81 固定したスペースは左端に線を付ける。 */
 .spacemenu-item.pinned { border-left: 2px solid var(--clay); padding-left: 12px; }
 
 .spacemenu-pin { flex: none; font-size: 11px; opacity: 0.8; }
@@ -337,65 +298,44 @@ body {
   padding: 5px 12px; width: calc(100% - 24px); margin: 0 12px;
 }
 
-/* Shared placeholder row — also used by the file list and the search overlay. */
+/* 一覧と検索で共有する空の状態 */
 .empty { padding: 6px 14px; color: var(--ink-soft); font-family: var(--font-mono); font-size: 12px; }
 
-/* ===== Terminal ===== */
+/* ターミナル */
 .terminal { height: 100%; width: 100%; background: var(--term-bg); padding: 6px 8px; }
 
-/* Reserve a stable scrollbar gutter so the text layer never draws under the
-   scrollbar (the overlap bug), and theme the scroller to match the terminal. */
+/* スクロールバーに文字が重ならないように幅を確保する。 */
 .terminal .xterm-viewport {
   background: var(--term-bg) !important;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;                       /* Firefox/Chromium */
-  scrollbar-color: #4a4038 var(--term-bg);
+  scrollbar-width: thin;                       /* ブラウザー標準のスクロールバー */
+  scrollbar-color: #606060 var(--term-bg);
 }
 .terminal .xterm-viewport::-webkit-scrollbar { width: 10px; }
 .terminal .xterm-viewport::-webkit-scrollbar-track { background: var(--term-bg); }
 .terminal .xterm-viewport::-webkit-scrollbar-thumb {
-  background: #4a4038; border-radius: 5px;
-  border: 2px solid var(--term-bg);            /* inset the thumb off the track edges */
+  background: #606060; border-radius: 5px;
+  border: 2px solid var(--term-bg);            /* つまみの両端に余白を残す。 */
 }
 .terminal .xterm-viewport::-webkit-scrollbar-thumb:hover { background: var(--clay); }
 
-/* ================= v2: file-manager chrome ================= */
+/* ファイル操作 */
 
-/* NavBar (back / fwd / refresh / address) */
-.navbar { display: flex; align-items: center; gap: 4px; padding: 6px 8px; background: var(--bg-panel); border-bottom: 1px solid var(--line); }
-.nav-btn {
-  font-family: var(--font-mono); font-size: 14px; color: var(--ink);
-  background: var(--bg-sunken); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 2px 9px; cursor: pointer; line-height: 1.4;
-}
-.nav-btn:hover:not(:disabled) { border-color: var(--clay); color: var(--clay); }
-.nav-btn:disabled { opacity: 0.35; cursor: default; }
-/* Fills the row so the empty space beside the breadcrumb is a real click target
-   for the path input, and shows a text caret there the way Explorer does. */
-.address { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; cursor: text; }
-.address-input {
-  width: 100%; font-family: var(--font-mono); font-size: 12px; padding: 3px 7px;
-  border: 1px solid var(--clay); border-radius: var(--radius); background: var(--bg); color: var(--ink);
-}
-
-/* drop target on a folder row */
+/* ドロップ先のフォルダー */
 .entry.drop-target { box-shadow: inset 0 0 0 2px var(--clay); background: var(--clay-soft); }
-/* drop into the open folder's background (current dir) */
+/* 現在のフォルダーへのドロップ */
 .entries.dir-drop { box-shadow: inset 0 0 0 2px var(--clay); }
 
-/* inline rename */
+/* 名前の変更 */
 .rename-input {
   font-family: var(--font-mono); font-size: 13px; padding: 0 3px; width: 60%;
   border: 1px solid var(--clay); background: var(--bg); color: var(--ink);
 }
 
-/* status bar */
-.statusbar {
-  display: flex; gap: 18px; padding: 3px 12px; background: var(--bg-sunken);
-  border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft);
-}
+/* ステータスバー */
+.statusbar { display: flex; align-items: center; gap: 12px; min-height: 28px; padding: 3px 12px; background: var(--bg); border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; }
 
-/* context menu items (separator / disabled support) */
+/* メニューの区切りと無効状態 */
 .ctx-item { padding: 6px 14px; cursor: pointer; color: var(--ink); }
 .ctx-item:hover { background: var(--clay-soft); }
 .ctx-item.disabled { color: var(--ink-soft); opacity: 0.5; cursor: default; }
@@ -406,44 +346,33 @@ body {
   border-radius: 50%; border: 1px solid var(--line); vertical-align: baseline;
 }
 
-/* Submenus (KAN-66). Opened by :hover, never by state — the nested <ul> is a
-   CHILD of its row, so a pointer travelling onto it never leaves the parent and
-   there is nothing to time out or to close. `position: absolute` overrides
-   .ctx-menu's `fixed`, which is what makes it hang off the row instead of off
-   the viewport; -5px lines its first item up with its parent across .ctx-menu's
-   4px padding and 1px border. */
+/* KAN-66 サブメニューとの間に隙間を作るとホバーが解除されるので注意。 */
 .ctx-sub { position: relative; display: flex; align-items: baseline; gap: 10px; }
 .ctx-caret { margin-left: auto; color: var(--ink-soft); }
 .ctx-sub > .ctx-menu { position: absolute; left: 100%; top: -5px; display: none; }
+.ctx-menu.open-left > .ctx-sub > .ctx-menu { left: auto; right: 100%; }
 .ctx-sub:hover > .ctx-menu { display: block; }
+.ctx-menu.open-up > .ctx-sub > .ctx-menu { top: auto; bottom: -5px; }
+.ctx-backdrop > .ctx-menu:not(:has(.ctx-sub)) { max-height: calc(100vh - 8px); overflow-y: auto; }
 
-/* delete-confirm modal */
+/* 確認ダイアログ */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(20, 15, 10, 0.38); display: flex; align-items: center; justify-content: center; z-index: 100; }
 .modal {
-  background: var(--bg-panel); border: 1px solid var(--line); box-shadow: 4px 4px 0 var(--line);
-  padding: 20px 22px; max-width: 380px; font-family: var(--font-serif); font-size: 14px; color: var(--ink);
-  /* KAN-83: the Keybinds section is the first thing to make Settings tall
-     enough to matter — without this, the window growing no taller than the
-     content pushed Save/Cancel below the fold with no way to reach them.
-     `max-height`, not a fixed one, so every OTHER modal (delete confirm,
-     spawn confirm) that already fits keeps its exact current size. */
+  background: var(--bg-panel); border: 1px solid var(--line); box-shadow: var(--shadow);
+  padding: 20px 22px; max-width: 380px; font-family: var(--font-ui); font-size: 14px; color: var(--ink);
+  /* KAN-83 設定が長い場合も保存ボタンまでスクロールできるようにする。 */
   max-height: 85vh;
   overflow-y: auto;
 }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .modal-actions button {
-  font-family: var(--font-serif); font-size: 13px; padding: 5px 14px; border-radius: var(--radius);
+  font-family: var(--font-ui); font-size: 13px; padding: 5px 14px; border-radius: var(--radius);
   cursor: pointer; border: 1px solid var(--line); background: var(--bg-sunken); color: var(--ink);
 }
-.modal-actions button.danger { background: var(--clay); border-color: var(--clay); color: #fff; }
-.modal-actions button.primary { background: var(--clay); border-color: var(--clay); color: #fff; }
+.modal-actions button.danger { background: #c42b1c; border-color: #c42b1c; color: white; }
+.modal-actions button.primary { background: var(--clay); border-color: var(--clay); color: var(--on-accent); }
 
-/* Custom space color picker (KAN-85). Same .modal shell as everything else
-   here — no fifth dialog chrome. One row per theme: a native `<input
-   type=color>` (the OS dialog supplies the hex field and full picker for
-   free — no color library) plus an alpha range, then BOTH resulting previews
-   rendered together below the rows, side by side, so the pair is judged as a
-   pair rather than one theme at a time. */
+/* KAN-85 スペースのカスタム色。両テーマを並べて確認する。 */
 .colorpicker { max-width: 340px; }
 .colorpicker-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
 .colorpicker-label { flex: none; width: 4ch; color: var(--ink-soft); font-size: 13px; }
@@ -452,13 +381,10 @@ body {
 .colorpicker-compare { display: flex; gap: 8px; margin: 14px 0 0 0; }
 .colorpicker-preview { flex: 1 1 0; height: 32px; border: 1px solid var(--line); border-radius: var(--radius); }
 
-/* agent spawn confirmation (KAN-41). Same .modal shell, wider — this dialog's
-   whole job is showing one path legibly. */
+/* KAN-41 エージェントの起動確認 */
 .spawn-modal { max-width: 520px; }
 
-/* KAN-79 first-run notification setup card. Same .modal shell as everything
-   else, wider than the default 380px — this is the one place the feature
-   itself gets explained in a full paragraph, not a one-line hint. */
+/* KAN-79 初回通知設定の説明 */
 .notif-setup { max-width: 480px; }
 .notif-setup .settings-checkbox { align-items: flex-start; }
 .notif-setup .settings-checkbox input { margin-top: 3px; }
@@ -466,145 +392,81 @@ body {
   display: block; margin: 12px 0; padding: 8px 10px;
   background: var(--bg-sunken); border: 1px solid var(--line); border-radius: var(--radius);
   font-family: var(--font-mono); font-size: 12px; color: var(--ink);
-  /* NEVER truncate or ellipsize: this string IS what the user is approving, and
-     the dangerous part of a path is exactly the part a middle-ellipsis eats.
-     Wrapping anywhere (break-all, not break-word) shows every character of an
-     unspaced path; a pathological one scrolls rather than pushing the buttons
-     off screen. `direction`/`unicode-bidi` force strict left-to-right so a
-     U+202E in the string cannot render a folder name reversed. */
+  /* 利用者が確認するパスは省略せず、双方向文字による表示の反転を防ぐ。 */
   overflow-wrap: anywhere; word-break: break-all; white-space: pre-wrap;
   max-height: 8.5em; overflow-y: auto;
   direction: ltr; unicode-bidi: bidi-override; text-align: left;
 }
 .spawn-warn { font-size: 13px; color: var(--ink-soft); }
 
-/* transient toast (busy refusal etc.) */
+/* 一時通知 */
 .toast {
   position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
   background: var(--ink); color: var(--bg); font-family: var(--font-mono); font-size: 12px;
-  padding: 8px 14px; border-radius: var(--radius); z-index: 120; box-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+  padding: 8px 14px; border-radius: var(--radius); z-index: 120; box-shadow: var(--shadow);
 }
 
-/* tab drag-reorder (KAN-52) + spring-load.
-   No transition is declared here on purpose: the slide is applied inline by
-   TabBar's FLIP pass, for the duration of a drag only, so a resting strip never
-   animates when a tab is opened, closed or renamed. All this owns is the "you
-   are holding this" affordance, and lifting the dragged thing over its
-   neighbours while they slide underneath it. */
+/* KAN-52 タブの並べ替えとホバーによる切り替え。ドラッグ中はポインターに追従させる。 */
 .tab.dragging, .tabgroup.dragging { opacity: 0.55; z-index: 2; }
 .tabgroup.dragging { position: relative; }
 .group-label[draggable='true'] { cursor: grab; }
 .group-label[draggable='true']:active { cursor: grabbing; }
 .tab.spring-target { box-shadow: inset 0 0 0 2px var(--clay); background: var(--bg-panel); }
 
-/* KAN-73/KAN-74. The Claude tab's activity dot, one rule per reachable
-   `ClaudeState` plus the no-class base for "unknown" — five appearances,
-   each meant to be told apart from every other at a glance:
-
-     (no class)      dormant/unknown — a restored tab never activated, or a
-                     live one that has never reported (no hooks: an
-                     agentSpawned worker, agentControl off, disableAllHooks/
-                     --bare). Same grey as `.tab-status`'s base rule, full
-                     opacity, no animation: present, but vouching for
-                     nothing. THIS is the optimistic default's replacement —
-                     `?? 'running'` at the old TabBar.tsx:425 is gone, and
-                     this is what an unknown state looks like instead.
-     .working        green, pulsing — the ONLY state that pulses, so
-                     "pulsing == actually doing something" stays a signal a
-                     user can trust instead of a decoration every dot wears.
-                     `var(--diff-add)` rather than the old hardcoded #6a9a5b
-                     so it repaints for dark mode like everything else that
-                     colour already does.
-     .awaiting-input amber, steady. KAN-76: this MUST NOT pulse — pulsing is
-                     "working"'s whole visual vocabulary, and a "needs you"
-                     dot that also pulses reads as busy, which is the exact
-                     opposite of blocked-on-a-human. Same tone as the old
-                     PtyStatus 'waiting' amber, but the meaning underneath it
-                     is now exact (a real permission_prompt) rather than "no
-                     bytes for 700ms", which is what let it double as plain
-                     idle before.
-     .idle           clay-soft, steady — the turn ended and nothing is
-                     pending. Distinct from BOTH the unknown grey (this is a
-                     real, reported state, not an absence) and the amber
-                     (nobody needs to do anything).
-     .stopped        dim grey, unchanged from before this ticket.
-
-   THE RED DECISION (KAN-74 asks it be made explicitly, here): stopped stays
-   grey, not red. closeguard.ts's own selectivity rule already treats a
-   stopped Claude tab as the SAFE case — the transcript is on disk and Open
-   Recent reopens it, nothing is lost — and red on this app's palette reads
-   as "something is wrong", which a session ending (however it ended) is
-   not. Red is deliberately not used anywhere in this dot; if a future
-   ticket wants to flag a CRASH specifically (a non-zero pty:exit code,
-   which `onPtyExit` already carries and this map currently discards), that
-   is a new, narrower state to add here — not a repaint of this one. */
+/* KAN-73 Claude の状態を示す点。未報告とアイドルを区別する。 */
 .tab-status {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   margin-right: 6px; vertical-align: middle; background: var(--ink-soft);
 }
 .tab-status.working { background: var(--diff-add); animation: ce-pulse 1.2s ease-in-out infinite; }
 .tab-status.awaiting-input { background: #d99a2b; }
-.tab-status.idle { background: var(--clay-soft); }
+.tab-status.idle { background: var(--clay); opacity: .7; }
 .tab-status.stopped { background: var(--ink-soft); opacity: 0.5; }
 @keyframes ce-pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
 
-/* KAN-76. The tab-level "needs you" marker — deliberately a SEPARATE visual
-   cue from the dot's own amber above, not a restatement of it: an inset ring
-   around the whole tab, so the signal survives even where an 8px colour
-   difference would not (small screens, colour vision). Reuses the same
-   amber tone as `.tab-status.awaiting-input`, keeping one colour meaning
-   "needs you" everywhere it appears (tab, space chip, dropdown row) rather
-   than inventing a second one. */
+/* KAN-76 入力待ちは点に加えてタブの枠でも示す。 */
 .tab.needs-input { box-shadow: inset 0 0 0 2px #d99a2b; }
 
-/* KAN-76. The space chip / dropdown-row rollup: a small steady dot, same
-   amber, same reasoning as `.tab.needs-input` above — this is deliberately
-   NOT one of the activity-dot classes reused verbatim, because the chip is
-   answering a different question ("does some OTHER space need me") than the
-   dot is ("what is THIS session doing"), and the two must stay visually
-   distinguishable at a glance even though they share a colour. */
+/* KAN-76 他のスペースの入力待ちもメニューに表示する。 */
 .spacemenu-flag {
   display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: #d99a2b; margin-left: 6px; flex: none;
 }
 
-/* inline tab rename */
+/* タブ名の編集 */
 .tab-rename {
   font: inherit; color: var(--ink); background: var(--bg);
   border: 1px solid var(--clay); border-radius: 3px; padding: 0 4px; width: 8em;
 }
 
-/* settings modal */
+/* 環境設定 */
 .settings-field { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; }
 .settings-field span { font-size: 13px; color: var(--ink-soft); }
 .settings-field input,
 .settings-field select { font: inherit; padding: 6px 8px; border: 1px solid var(--ink-soft); border-radius: 4px; background: var(--bg); color: var(--ink); }
-/* KAN-64's dropdown sizes to its content instead of stretching the modal's full
-   width like the IDE-command text input it shares a class with. */
+/* KAN-64 選択欄は内容に合わせた幅にする。 */
 .settings-field select { align-self: flex-start; }
 .settings-hint { font-size: 12px; color: var(--ink-soft); }
 .settings-hint code { background: var(--bg-panel); padding: 0 3px; border-radius: 3px; }
 .settings-checkbox { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 13px; color: var(--ink-soft); }
 
-/* KAN-83. The first sectioned area in what was a flat field list — KAN-77's
-   Notifications section follows this same `<h3 class="settings-section">` +
-   field-group shape rather than inventing a second one. */
+/* KAN-83 キーボードショートカット設定 */
 .settings-section {
   margin: 20px 0 8px; padding-top: 14px; border-top: 1px solid var(--line);
-  font-family: var(--font-serif); font-size: 13px; font-weight: bold; color: var(--ink);
+  font-family: var(--font-ui); font-size: 13px; font-weight: bold; color: var(--ink);
 }
 .keybind-row { display: flex; align-items: center; gap: 8px; }
 .keybind-row code {
   background: var(--bg-panel); padding: 2px 6px; border-radius: var(--radius); font-family: var(--font-mono);
 }
 .keybind-row button {
-  font-family: var(--font-serif); font-size: 12px; padding: 3px 10px; border-radius: var(--radius);
+  font-family: var(--font-ui); font-size: 12px; padding: 3px 10px; border-radius: var(--radius);
   cursor: pointer; border: 1px solid var(--line); background: var(--bg-sunken); color: var(--ink);
 }
-.keybind-row button.recording { background: var(--clay); border-color: var(--clay); color: #fff; }
+.keybind-row button.recording { background: var(--clay); border-color: var(--clay); color: var(--on-accent); }
 .keybind-warning { color: var(--clay); }
 
-/* Explorer / Developer mode toggle (status bar) */
+/* ステータスバーのモード切り替え */
 .mode-toggle {
   margin-left: auto;
   font: inherit;
@@ -620,33 +482,23 @@ body {
   color: var(--bg);
 }
 
-/* ================= M2: read-only viewer ================= */
+/* 読み取り専用ビューアー */
 
 .viewer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 
-/* The scroll container also owns the surface colour, so Shiki's <pre> can stay
-   transparent and never fight an inline background-color. */
+/* スクロール領域全体の背景を揃える。 */
 .viewer-code {
   flex: 1; min-height: 0; overflow: auto;
   background: var(--bg); color: var(--ink);
   font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;
 }
 .viewer-code pre.shiki { margin: 0; padding: 8px 0; background: transparent; }
-/* KAN-51: `white-space: normal` on the wrapper, `pre` back on each line.
-   plainHtml() and Shiki both join the `<span class="line">` blocks with a
-   literal '\n', and under the <pre>'s inherited `white-space: pre` those
-   newlines are NOT collapsible — each lays out an empty anonymous block, so
-   every line rendered in two line boxes and the pitch came out at exactly 2x
-   line-height. Collapsing whitespace on the wrapper drops the phantom boxes;
-   `pre` on .line keeps the indentation and no-wrap where they're needed, which
-   is why the wrapper's `width: max-content` (and the h-scroll) is unaffected. */
+/* KAN-51 行間の改行だけを畳み、各行内では空白を保持する。 */
 .viewer-code code { display: block; width: max-content; min-width: 100%; counter-reset: line; white-space: normal; }
 .viewer-code .line { display: block; padding-right: 16px; white-space: pre; }
 .viewer-code .line:hover { background: var(--sel); }
 
-/* Line numbers are a pure CSS counter — no JS, and they work on the plain-text
-   fallback and the highlighted upgrade alike. Sticky so they survive an
-   h-scroll through a long line. */
+/* 行番号は CSS カウンターで生成し、横スクロール時も固定する。 */
 .viewer-code .line::before {
   counter-increment: line;
   content: counter(line);
@@ -654,27 +506,24 @@ body {
   display: inline-block; width: 4em; margin-right: 14px; padding-right: 8px;
   text-align: right; color: var(--ink-soft); opacity: 0.5;
   background: var(--bg); border-right: 1px solid var(--line);
-  user-select: none; /* keep numbers out of copied text */
+  user-select: none; /* コピー対象から行番号を除く。 */
 }
 
-/* Shiki runs with defaultColor:false, so every token carries BOTH themes as
-   custom properties and the mode picks one. Solarized is only the syntax
-   palette; all chrome still comes from the Retro Claude variables above.
-   The fallback keeps un-highlighted plain text readable. */
+/* Shiki のトークン色はテーマで切り替える。未強調の文字は本文色を使う。 */
 .viewer-code .shiki, .viewer-code .shiki span { color: var(--shiki-light, var(--ink)); }
 @media (prefers-color-scheme: dark) {
   .viewer-code .shiki, .viewer-code .shiki span { color: var(--shiki-dark, var(--ink)); }
 }
 
-/* Informative states (binary / too large / empty) — a plain sentence, not an error. */
+/* バイナリ、サイズ超過、空ファイルの案内 */
 .viewer-note {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; height: 100%; padding: 24px; text-align: center;
-  font-family: var(--font-serif); font-size: 15px; color: var(--ink-soft);
+  font-family: var(--font-ui); font-size: 15px; color: var(--ink-soft);
 }
 .viewer-note p { margin: 0; }
 .viewer-open {
-  font-family: var(--font-serif); font-size: 13px; color: #fff;
+  font-family: var(--font-ui); font-size: 13px; color: var(--on-accent);
   background: var(--clay); border: 1px solid var(--clay);
   padding: 5px 14px; border-radius: var(--radius); cursor: pointer;
 }
@@ -683,15 +532,14 @@ body {
 .viewer-banner {
   margin: 0; padding: 5px 12px;
   background: var(--clay-soft); border-bottom: 1px solid var(--line);
-  font-family: var(--font-serif); font-size: 12px; color: var(--ink);
+  font-family: var(--font-ui); font-size: 12px; color: var(--ink);
 }
 
-/* ================= M2: diff surface + git gutter ================= */
+/* 差分と Git 状態 */
 
-/* Two semantic tokens, not a second palette: removed IS the clay accent, and
-   added reuses the one green already in the app (the running tab dot). */
-:root { --diff-add: #6a9a5b; --diff-del: var(--clay); }
-@media (prefers-color-scheme: dark) { :root { --diff-add: #7fb06d; } }
+/* 追加と削除を別の色で示す。 */
+:root { --diff-add: #107c10; --diff-del: light-dark(#c42b1c, #ff9999); }
+@media (prefers-color-scheme: dark) { :root { --diff-add: #6ccb5f; } }
 
 .diff-head {
   display: flex; align-items: baseline; gap: 12px; padding: 5px 12px;
@@ -704,20 +552,13 @@ body {
 .diff-stat.del { color: var(--diff-del); }
 .diff-hunks { margin-left: auto; }
 
-/* Reuses .viewer-code for the scroll surface and type; the rows replace the
-   CSS line counter, because a diff's numbers come from the hunk headers.
-
-   Long lines WRAP rather than scroll sideways. Sticky number columns were the
-   obvious alternative and they do not survive contact with Chromium: the
-   scrolling text paints straight over a sticky flex cell whatever its z-index
-   (verified in Chromium 145, the family Electron ships). Wrapping also means a
-   long changed line is fully readable at tab width, which is the point. */
+/* ビューアーと同じスクロール領域とタブ幅を使う。 */
 .diff-rows { padding: 6px 0; }
 .drow { display: flex; align-items: flex-start; }
 .drow .dn {
   flex: none; width: 3.6em; padding-right: 8px;
   text-align: right; color: var(--ink-soft); opacity: 0.55;
-  user-select: none; /* keep numbers out of copied text */
+  user-select: none; /* 行番号をコピーしない。 */
 }
 .drow .dn:nth-child(2) { border-right: 1px solid var(--line); }
 .drow .dt {
@@ -729,8 +570,7 @@ body {
 .drow.hunk { background: var(--bg-sunken); color: var(--ink-soft); margin-top: 6px; }
 .drow.hunk .dt, .drow.meta .dt { color: var(--ink-soft); font-style: italic; }
 
-/* Per-row git marker in the file listing. Git's own letters; '·' = a folder
-   holding changes further down. */
+/* Git の状態を記号で示す。中点は配下に変更があるフォルダー。 */
 .gutter {
   flex: none; width: 1ch; margin-right: 6px;
   font-family: var(--font-mono); font-weight: bold; text-align: center;
@@ -741,33 +581,22 @@ body {
 .g-deleted { color: var(--ink-soft); }
 .g-contains { color: var(--ink-soft); opacity: 0.6; }
 
-/* Deleted file: a ghost row, because the change you most need to see is the
-   one with nothing left to click. */
+/* 削除済みファイルも差分を開けるように残す。 */
 .entry.ghost { cursor: pointer; color: var(--ink-soft); }
 .entry.ghost .entry-label { opacity: 0.7; }
 
-/* ================= M5: split view (KAN-46) ================= */
+/* KAN-46 分割表示 */
 
-/* There are no pane rules here on purpose: split view does not own the panes.
-   `.pane` stays exactly as it is defined above and merely gets a `grid-area`
-   from `gridPlacement()`; the seam between panes is the grid's own 1px `gap`
-   showing the container background, drawn once rather than as a ring on each
-   side of every interior edge. Everything below uses Retro Claude custom
-   properties only, so the prefers-color-scheme block above covers it. */
+/* ペイン内部の配色は通常表示と共有する。 */
 
-/* Handles are grid items on the same grid as the panes (see splitgrid.ts's
-   dividerArea), so they follow the template during a drag with no JS. z-index
-   applies to grid items whatever their `position`, so this stacks above the
-   absolutely positioned panes and the browser's own hit-testing picks them. */
+/* 区切りはペインと同じグリッドに配置して当たり判定をブラウザーに任せる。 */
 .split-divider {
   z-index: 2;
   background: transparent;
   transition: background 90ms linear;
-  /* preventDefault() on pointerdown does not suppress touch panning — without
-     this, a drag on a Windows touchscreen is cancelled mid-gesture. */
+  /* タッチ操作中にブラウザーのスクロールに奪われるのを防ぐ。 */
   touch-action: none;
-  /* 9px of grab, centred on a seam the eye reads as 1px — the Fitts's-law
-     target has to be bigger than the thing it points at. */
+  /* 見た目は1ピクセル、操作できる幅は9ピクセル。 */
 }
 .split-divider.col {
   width: 9px;
@@ -788,33 +617,16 @@ body {
   outline: none;
 }
 
-/* The focused pane's ring, applied by App.tsx to that cell's `.paneslot` while
-   a split is up (a lone pane needs no "which one is focused"). On the SLOT, not
-   on the pane: with KAN-56 the focused thing is the whole window-like region,
-   and a ring that stopped at the strip's bottom edge would say otherwise.
-
-   An OUTLINE pulled inwards, not a border and not an inset box-shadow. A border
-   shrinks the content box and would force every terminal in the grid to re-fit
-   on every focus change. An inset box-shadow keeps the box but paints under the
-   element's own descendants, so a pane holding a file browser (opaque nav bar,
-   opaque list) showed almost none of it — outlines are painted in the last step
-   of the painting order, above every descendant, and cost no layout at all. */
+/* KAN-56 フォーカス枠は内側に描き、ペインの寸法を変えない。 */
 .pane-focused {
   outline: 2px solid var(--clay);
   outline-offset: -2px;
-  z-index: 1; /* the ring reads as continuous over the neighbour's edge */
+  z-index: 1; /* 隣の境界線よりも手前に表示する。 */
 }
 
-/* ===== M5: direct manipulation (KAN-56) ===== */
+/* KAN-56 直接操作 */
 
-/* Where a drop would land. One permanently mounted element; App.tsx writes its
-   `display`/geometry straight to the DOM per zone change, never per pointer
-   move. Absolutely positioned with NO grid placement, so it takes `.content`'s
-   padding box rather than becoming a grid item, and `pointer-events: none` so
-   it can never eat the dragover that is positioning it.
-
-   Deliberately the same visual language as the file-drop affordance
-   (`.entry.drop-target`): clay wash, clay rule, nothing new in the palette. */
+/* ドロップ位置を示す要素は常に1つだけ配置する。 */
 .drop-indicator {
   position: absolute;
   z-index: 3;
@@ -825,48 +637,23 @@ body {
   opacity: 0.55;
 }
 
-/* The lifted pane. Opacity + outline ONLY — a `transform` on an ancestor of an
-   xterm changes its containing block and its getBoundingClientRect, which
-   breaks fit and selection maths, and creates a stacking context that can hide
-   the divider handles. Pointing is the indicator's job, not the pane's. */
+/* 座標系が変わる transform は使わず、透明度と輪郭で移動元を示す。 */
 .pane-dragging { opacity: 0.55; outline: 2px dashed var(--clay); outline-offset: -2px; }
 .content.dragging-pane { cursor: grabbing; user-select: none; }
 
-/* ===== M5: per-pane tab strips (KAN-56) =====
-
-   One slot per cell, placed on the SAME grid as the panes by the same
-   `grid-area` mechanism (an absolutely positioned child with a definite grid
-   position takes that cell as its containing block, so `inset: 0` fills it).
-   It holds ONLY the strip — the pane's content is still a flat sibling of
-   `.content`, merely pushed down by the `top` gridPlacement() gives it, which
-   is what keeps a cross-pane move a resize instead of a re-parent (KAN-23).
-
-   `pointer-events: none` so the slot cannot eat a click destined for the pane
-   underneath; the strip re-enables them for itself. z-index sits below the
-   divider handles (2) and the drop indicator (3). */
+/* KAN-56 ペイン別のタブ列は区切りとドロップ位置表示の下に配置する。 */
 .paneslot { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .paneslot > .panestrip { pointer-events: auto; }
 
-/* A pane's strip is `.tabbar` at pane scale: same palette, same tab shape, same
-   bottom rule — smaller, because a pane is not a window. Everything here is a
-   size, never a colour. */
+/* 配色は共通のままペイン用に寸法だけを変える。 */
 .panestrip {
   min-height: var(--panestrip-h);
   padding: 4px 6px 0;
-  /* The BACKGROUND is the pane's title bar (TabBar's onPaneGrab fires only when
-     the press lands on the strip itself), so it says so. Every child sets its
-     own cursor, so this shows on exactly the region that can be grabbed. A
-     strip full enough to have no background left has none — Alt + the pane body
-     is the fallback for that, and for a strip scrolled out from under you. */
+  /* 背景をつかんでペインを移動できる。代替操作は Alt と本体のドラッグ。 */
   cursor: grab;
-  /* NARROW PANES. Tabs shrink first (`.tab-title` already ellipsizes), so a
-     three-tab pane at 200px shows three readable stubs rather than pushing the
-     `+` out of reach — which is the pre-existing `.tabbar` failure mode, and
-     far easier to hit in a pane. Past the point where shrinking runs out the
-     strip scrolls, with the bar hidden (30px has no room for one) and `+`
-     pinned to the right edge so there is always a way to open a tab here. */
+  /* 狭いペインでは先にタブを縮め、限界を超えたら追加ボタンを固定して横スクロールする。 */
   overflow-x: auto;
-  overflow-y: hidden; /* `visible` would be coerced to `auto` and scroll by a px */
+  overflow-y: hidden; /* 縦方向の余分なスクロールを防ぐ。 */
   scrollbar-width: none;
 }
 .panestrip::-webkit-scrollbar { display: none; }
@@ -874,22 +661,17 @@ body {
   flex: 0 1 auto; min-width: 0; max-width: 160px;
   padding: 2px 8px; font-size: 13px;
 }
-.panestrip .tab.active { padding-top: 1px; max-width: 24ch; }
+.panestrip .tab.active { padding-top: 2px; max-width: 24ch; }
 .panestrip .tab.add {
-  flex: none; position: sticky; right: 0;
+  flex: none; position: sticky; right: 0; margin: 0; background: var(--bg-sunken);
   padding: 0 8px; font-size: 15px;
 }
 .panestrip .group-label { margin: 1px; padding: 0 6px; font-size: 12px; }
 .panestrip .tabgroup { padding: 0 2px; }
 
-/* No `.spacebar` rule on purpose: the top bar with a split up is `.tabbar` with
-   only the SpaceMenu in it, and SpaceMenu already centres itself — same
-   element, same height, same rule, so switching into split view moves no
-   chrome. The class is a hook for the harness, not a style. */
+/* 分割時の上部バーにも同じスタイルを使う。 */
 
-/* The MxN arrangement picker (Ctrl+Shift+G). Fixed and centred over `.content`
-   by App.tsx — see the render comment there for why it must not live inside it.
-   Same hard drop shadow as .ctx-menu / .modal. */
+/* 格子状の配置を選択するパネル */
 .gridpick {
   position: fixed;
   transform: translate(-50%, -50%);
@@ -897,8 +679,8 @@ body {
   padding: 10px;
   background: var(--bg-panel);
   border: 1px solid var(--line);
-  box-shadow: 4px 4px 0 var(--line);
-  font-family: var(--font-serif);
+  box-shadow: var(--shadow);
+  font-family: var(--font-ui);
   color: var(--ink);
   outline: none;
 }
@@ -911,8 +693,7 @@ body {
   cursor: pointer;
 }
 .gridpick-cell.on { background: var(--clay-soft); border-color: var(--clay); }
-/* Refused by canReflow: it cannot tile the panes that exist, so it is shown as
-   unavailable rather than silently doing nothing when clicked. */
+/* 現在のペイン数で構成できない配置を無効にする。 */
 .gridpick-cell.invalid { opacity: 0.35; cursor: default; }
 .gridpick-cell.invalid.on { background: var(--bg-sunken); border-color: var(--line); }
 .gridpick-size {
@@ -920,12 +701,7 @@ body {
   font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft);
 }
 
-/* The Alt-Tab-style space switcher (KAN-101), shown while Ctrl+Tab /
-   Ctrl+Shift+Tab is held past the grace period. Fixed and centred over
-   `.content` like `.gridpick` above, and — unlike `.gridpick` — never the
-   target of a click: App.tsx commits on the held key's release or on
-   pointerdown anywhere, so the panel itself must never intercept a pointer
-   event underneath it. */
+/* KAN-101 スペース切り替え中の表示。背後のポインター操作を妨げない。 */
 .spaceswitch {
   position: fixed;
   top: 50%; left: 50%;
@@ -933,19 +709,13 @@ body {
   z-index: 110;
   min-width: 220px;
   padding: 6px;
-  /* A space list is unbounded, unlike `.gridpick`'s fixed 3x3 — at ~31px a row
-     it outgrows a 660px viewport around 21 spaces and clips off BOTH ends,
-     which would leave the highlight somewhere the user cannot see. Cap it and
-     let SpaceSwitcher scroll the active row into view. `overflow-y: auto`
-     rather than `hidden` so the programmatic scroll has somewhere to go; the
-     user cannot scroll it by hand anyway (`pointer-events: none` below, and
-     the gesture owns the keyboard). */
+  /* 件数が多い場合は高さを制限し、選択行をプログラムでスクロールする。 */
   max-height: 70vh;
   overflow-y: auto;
   background: var(--bg-panel);
   border: 1px solid var(--line);
-  box-shadow: 4px 4px 0 var(--line);
-  font-family: var(--font-serif);
+  box-shadow: var(--shadow);
+  font-family: var(--font-ui);
   color: var(--ink);
   pointer-events: none;
 }
@@ -963,3 +733,25 @@ body {
 }
 .spaceswitch-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spaceswitch-pin { font-size: 11px; }
+
+/* メニュー・ダイアログの共通スタイル */
+.ctx-menu, .spacemenu-dropdown, .search-results, .modal, .gridpick, .spaceswitch, .toast {
+  border-radius: 8px;
+}
+.ctx-item, .spacemenu-item { border-radius: var(--radius); }
+.ctx-menu, .spacemenu-dropdown { padding: 4px; background: var(--bg); }
+.ctx-item, .spacemenu-item, .search-input, .search-row, .search-status { font: inherit; }
+.ctx-item:hover, .spacemenu-item:hover { background: var(--hover); }
+.spacemenu { min-width: 0; }
+.spacemenu-btn { max-width: min(150px, 21vw); background: transparent; border-color: transparent; font-size: 13px; }
+.spacemenu-btn:hover { background: var(--hover); border-color: transparent; color: var(--ink); }
+.spacemenu-list:first-child { max-height: max(60px, calc(100vh - 275px)); overflow-y: auto; }
+.spacemenu-list .ctx-sub > .ctx-menu { top: auto; bottom: -4px; }
+.search-box { min-height: 34px; background: var(--field); border-color: var(--line); }
+.search-name svg { vertical-align: middle; }
+.modal { background: var(--bg); padding: 24px; }
+.modal.settings-modal { width: min(480px, 94vw); max-width: none; }
+.modal h2, .modal h3:not(.settings-section) { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
+.modal-actions button { min-width: 88px; min-height: 32px; background: var(--field); }
+.modal-actions button:hover { filter: brightness(.94); }
+.settings-field input, .settings-field select { background: var(--field); border-color: var(--line); border-bottom-color: var(--ink-soft); }

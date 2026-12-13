@@ -1,38 +1,16 @@
 import { app, dialog } from 'electron'
 import { autoUpdater } from 'electron-updater'
 
-// Checks GitHub Releases on launch, downloads in the background, and asks
-// the user to restart once the update is ready. Packaged builds only.
+// 配布版のみ起動時に GitHub Releases を確認し、ダウンロード後に通知する。
 export function initUpdater(): void {
   if (!app.isPackaged) return
 
-  // KAN-92: macOS auto-update is OFF, deliberately — not broken, not forgotten.
-  //
-  // The macOS build ships UNSIGNED: Dan decided against an Apple Developer
-  // Program membership ($99/yr), so there is no `Developer ID Application`
-  // certificate and no notarization. electron-updater's macOS path hands the
-  // download to Squirrel.Mac, which verifies the update's code signature
-  // against the running app's before swapping it in, and there is no
-  // signature for it to verify — the CI log reads
-  // "skipped macOS application code signing ... 0 identities found".
-  //
-  // Left enabled this would download ~100 MB on every launch and then fail at
-  // install, which reads to a user as a broken app rather than as an app
-  // without a feature. Mac users update by downloading the next DMG; the
-  // README's Platform support section says so.
-  //
-  // Read at call time, not module scope, to match resolveRg() in search.ts —
-  // it keeps the branch reachable from a test without a module reload.
-  //
-  // When a Developer ID certificate exists: delete this branch, add `zip` to
-  // build.mac.target, and publish latest-mac.yml with the release. The update
-  // feed needs the zip, not the DMG.
+  // KAN-92 macOS 版は自動更新を無効にする。更新には署名と ZIP 配布が必要。
   if (process.platform === 'darwin') return
 
   autoUpdater.autoDownload = true
 
-  // ponytail: silent failure — offline, rate limit, or no releases yet are
-  // all fine; surface errors only if users report stuck versions.
+  // オフラインや取得制限では通知せず記録だけ残す。
   autoUpdater.on('error', (err) => console.error('[updater]', err.message))
 
   autoUpdater.on('update-downloaded', (info) => {
@@ -46,8 +24,8 @@ export function initUpdater(): void {
       cancelId: 1,
     })
     if (choice === 0) autoUpdater.quitAndInstall()
-    // "Later": electron-updater installs automatically on the next quit.
+    // 後回しにすると次回終了時にインストールされる。
   })
 
-  autoUpdater.checkForUpdates().catch(() => {}) // errors already logged above
+  autoUpdater.checkForUpdates().catch(() => {}) // エラーは記録済み。
 }

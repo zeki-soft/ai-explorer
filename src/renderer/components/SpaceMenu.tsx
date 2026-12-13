@@ -8,45 +8,9 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { SpaceColorPicker } from './SpaceColorPicker'
 import { GROUP_MIME, TAB_MIME, COLOR_NAMES } from '../TabBar'
 import { GROUP_COLORS } from '../../shared/groups'
-// Styles live in index.css (the .spacemenu block, next to .recentmenu), matching
-// every other component here — the separate stylesheet only existed because
-// index.css was owned by a parallel M5 ticket during the fan-out.
+// スタイルは index.css にまとめる。
 
-/**
- * Props for SpaceMenu — the named button + dropdown at the left edge of the
- * tab strip that switches between Spaces.
- *
- * Fully props-driven, no App state of its own, so wiring it into App.tsx
- * later is mechanical. Takes `Space` straight from the shared contract
- * (`src/shared/types.ts`) — `tabIds.length` is the tab count the
- * delete-confirm message names, no synthetic shape or `tabs.ts` import
- * needed.
- *
- * Invariant App must uphold: `activeSpaceId` must name a member of `spaces`
- * (or `spaces` may briefly be empty during a delete, before App re-picks
- * one). If it doesn't — a load in progress, or a delete whose caller hasn't
- * updated `activeSpaceId` yet — the trigger falls back to the generic label
- * "Space" and Rename/Delete render disabled rather than acting on nothing.
- * Picking the new active id after `onDelete` fires is App's job, same as
- * every other space-list mutation here: this component only reports intent.
- *
- * Rename and Delete act on the CURRENT space (`activeSpaceId`) — same as the
- * per-space "Rename"/"Close" the tab context menu already offers for the
- * current tab, not a picker over every space in the list.
- *
- * No "Save as…" / duplicate-space action: a tab is a member of exactly one
- * space (`Space.tabIds`), so there is no coherent "duplicate this space"
- * operation without a tab living in two spaces at once. "New empty space"
- * covers starting a second one.
- *
- * Does NOT implement the Ctrl+1..9 global shortcut; it renders the accelerator
- * LABELS only ("Ctrl+1" etc, via `acceleratorLabel`). The keydown listener is a
- * window-level concern and lives in App.tsx (KAN-45), matching on `spaceIndex`
- * and declining only for `isTextBox` (renderer/keys.ts). KAN-59: it fires while
- * a TERMINAL has focus, which it did not use to — the terminal's own job is just
- * to stop xterm sending the corresponding control byte (Terminal.tsx). The app's
- * address bar / search box / rename inputs still decline.
- */
+/** KAN-45 スペースの切り替えと管理に使う操作。 */
 export interface SpaceMenuProps {
   spaces: Space[]
   activeSpaceId: string
@@ -54,47 +18,22 @@ export interface SpaceMenuProps {
   onCreate: (name: string) => void
   onRename: (id: string, name: string) => void
   onDelete: (id: string) => void
-  /** Pin / unpin a space (KAN-57). Gates exactly one operation — Delete — and
-   *  says nothing at all about the space's TABS. */
+  /** KAN-57 固定はスペースの削除を防ぐ。中のタブには影響しない。 */
   onTogglePin: (id: string, pinned: boolean) => void
-  /** Set or clear (`undefined`) a space's ambient wash color (KAN-84/85). */
+  /** KAN-84 スペースの色を設定または解除する。 */
   onSetColor: (id: string, color: SpaceColor | undefined) => void
-  /** What the delete confirm has to say about a space's tabs (KAN-57): the
-   *  live-work risk of each, and how many are PINNED — a space delete closes
-   *  those too, and the sentence has to admit it. App owns the join because
-   *  `status` is keyed by ptyId, not by tab id; this component only renders the
-   *  answer.
-   *
-   *  ASYNC since KAN-100: a shell's "is it running something" signal is an IPC
-   *  round trip (`pty:busy`), so this is asked ONCE — when Delete is clicked —
-   *  and the answer is held for the life of the dialog. */
+  /** KAN-57 削除確認で説明する対象タブの状態。 */
   tabsOf: (spaceId: string) => Promise<{ risks: CloseRisk[]; pinnedCount: number }>
-  /** Drop a dragged tab / group onto a space row (KAN-66) — the gesture people
-   *  reach for before they find the context menu. The SAME App handlers the
-   *  strip's "Move Tab to ▸" calls, so the confirm rule, the source-pane
-   *  cleanup and the focus re-pick cannot drift between the two routes. */
+  /** KAN-66 タブやグループのドロップもメニューと同じ操作に渡す。 */
   onMoveTab: (tabId: string, spaceId: string) => void
   onMoveGroup: (groupId: string, spaceId: string) => void
-  /**
-   * KAN-76. Does THIS space have a Claude session blocked awaiting input,
-   * right now? App owns the join (`spaceNeedsInput` in renderer/spacemenu.ts)
-   * for the same reason `tabsOf` above does: `claudeState` is keyed by ptyId,
-   * not by space, and this component only renders the answer. Called for
-   * every space on every render — pure and cheap, and the only way the
-   * dropdown can tell rows apart without a stored, driftable flag per space.
-   */
+  /** KAN-76 スペースに入力待ちの Claude があるかを都度判定する。 */
   needsInput: (spaceId: string) => boolean
-  /** KAN-95. The RESOLVED space keybinds (`resolveSpaceKeybinds`'s output,
-   *  same object App.tsx already feeds `spaceIndex`/`pinnedSpaceIndex`/
-   *  `spaceCycle`/Terminal) — `acceleratorLabel` formats each row's label
-   *  from `.switchUnpinned`/`.switchPinned` here instead of a hardcoded
-   *  "Ctrl+1"/"Ctrl+Shift+1", so a rebind updates the dropdown with no
-   *  restart. */
+  /** KAN-95 最新の設定から解決したショートカットを表示する。 */
   keybinds: SpaceKeybinds
 }
 
-/** Is this drag something a space row can accept? `getData` is blocked during
- *  `dragover`, but `types` is readable — which is all the decision needs. */
+/** ドラッグのデータ形式で受け入れ可否を判定する。 */
 const movable = (t: DataTransfer) => t.types.includes(TAB_MIME) || t.types.includes(GROUP_MIME)
 
 export function SpaceMenu({
@@ -106,47 +45,25 @@ export function SpaceMenu({
   const [renameDraft, setRenameDraft] = useState('')
   const [adding, setAdding] = useState(false)
   const [addDraft, setAddDraft] = useState('')
-  /** The space whose delete confirm is open, WITH the risk snapshot `tabsOf`
-   *  answered with — KAN-100 made that answer async (one `pty:busy` probe), so
-   *  it is taken once at click time rather than re-derived on every render. The
-   *  space itself is still re-resolved below, so a rename or a delete underneath
-   *  the modal is still reflected. */
+  /** KAN-100 削除確認の対象と、確認時に必要な情報を保持する。 */
   const [confirmDelete, setConfirmDelete] =
     useState<{ id: string; risks: CloseRisk[]; pinnedCount: number } | null>(null)
-  // KAN-85: the space whose custom-color dialog is open, or null. Kept as an
-  // id, not a boolean, so `active` (which can change under an open dropdown
-  // exactly like `confirmDelete` above) is re-resolved on every render
-  // rather than captured stale at the moment "Custom…" was clicked.
+  // KAN-85 色選択の対象はスペース ID で保持する。
   const [customColorId, setCustomColorId] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLElement | null)[]>([])
   itemRefs.current = []
   const registerItem = (el: HTMLElement | null) => { if (el) itemRefs.current.push(el) }
 
-  // Dedupe defensively: a duplicate id would otherwise produce duplicate
-  // React keys and an autoFocus rename input on every matching row.
+  // 同じ ID の行で入力欄が重複しないようにする。
   const uniqueSpaces = spaces.filter((s, i) => spaces.findIndex((x) => x.id === s.id) === i)
   const active = uniqueSpaces.find((s) => s.id === activeSpaceId)
 
-  // KAN-81: pinned spaces first, unpinned after, each run in the ORDER THE
-  // USER ARRANGED IT — `orderSpaces` partitions, it does not sort within a
-  // run. This is also the order Ctrl+Tab cycles in (App.tsx), so "next" here
-  // always means "next" visually. `pinnedCount` doubles as the split point
-  // (pinned rows sort to indices `0..pinnedCount-1`) and as the group-relative
-  // accelerator index for an unpinned row (`i - pinnedCount`) — see the
-  // render loop below.
+  // KAN-81 固定済みを先に並べ、各区分内の順番を維持する。
   const ordered = orderSpaces(uniqueSpaces)
   const pinnedCount = ordered.filter((s) => s.pinned).length
 
-  // KAN-76. "Other" spaces only, both here and on the per-row marker below —
-  // the active space's own blocked tab already marks ITSELF (TabBar.tsx's
-  // `.needs-input`), which is visible without opening this menu at all, so
-  // repeating the marker on the space you are already looking at would only
-  // ever say something you can already see. Recomputed on every render, from
-  // `needsInput` — nothing here is stored.
-  //
-  // Over `uniqueSpaces` rather than `ordered` on purpose: this is an "is there
-  // any" question, so the pinned/unpinned partition has no bearing on it.
+  // KAN-76 表示中以外のスペースだけを通知対象にする。
   const otherNeedsInput = uniqueSpaces.some((s) => s.id !== activeSpaceId && needsInput(s.id))
 
   const close = () => {
@@ -155,31 +72,7 @@ export function SpaceMenu({
     setAdding(false)
   }
 
-  /**
-   * SPRING-LOAD (KAN-66): hovering the switcher with a tab in hand opens it.
-   *
-   * Without this the drag gesture is unreachable, not merely awkward — the
-   * dropdown closes on any outside `mousedown`, and the mousedown that starts a
-   * tab drag is one, so a menu opened first is already shut before the drag
-   * begins.
-   *
-   * A WINDOW listener testing GEOMETRY, not a React `onDragOver` on this
-   * element, and that is the whole subtlety: TabBar TRANSLATES the dragged tab
-   * to follow the pointer, so the thing under the cursor for the entire drag is
-   * the tab itself. Every `dragover` therefore targets that tab and never
-   * enters this subtree at all — measured, not assumed: `elementFromPoint` over
-   * the trigger mid-drag returns `.tab-icon`. Events still BUBBLE to the
-   * window, so a rect compare here sees what hit-testing cannot.
-   *
-   * (`pointer-events: none` on the dragged tab was the obvious alternative and
-   * is a trap: it hangs Chromium's drag loop on Windows outright — the first
-   * `mouse.move` after `mousedown` never returns.)
-   *
-   * The rect is the TRIGGER only: the open dropdown is absolutely positioned,
-   * so it contributes nothing to this element's border box — and it hangs below
-   * the strip, where the dragged tab (which is only ever translated on X) can
-   * never cover a row. So the rows keep working by ordinary hit-testing.
-   */
+  /** KAN-66 ドラッグ中にボタン上で待つと移動先の一覧を開く。 */
   useEffect(() => {
     const over = (e: DragEvent) => {
       const el = ref.current
@@ -192,7 +85,7 @@ export function SpaceMenu({
     return () => window.removeEventListener('dragover', over)
   }, [open])
 
-  // Close on outside click — same approach as RecentMenu.
+  // 外側のクリックで閉じる。
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => {
@@ -202,9 +95,7 @@ export function SpaceMenu({
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
-  // On the outer container (not the dropdown) — opening the menu leaves
-  // focus on the trigger button, a SIBLING of the dropdown, so a handler on
-  // the dropdown alone never sees the keydown.
+  // ボタンにフォーカスがあるときも外枠でキーを受ける。
   const onMenuKeyDown = (e: React.KeyboardEvent) => {
     if (!open) return
     if (e.key === 'Escape') { e.preventDefault(); close(); return }
@@ -217,11 +108,7 @@ export function SpaceMenu({
     }
   }
 
-  // Clicking another menu item while a rename/add input is focused would
-  // otherwise blur the input first — committing it and closing the menu —
-  // before the click on the sibling item ever lands. Suppressing the
-  // browser's default focus-shift on mousedown skips that blur; the click
-  // still fires normally. Input clicks (repositioning the caret) are exempt.
+  // 編集中に他の項目を選んだら編集を終える。入力欄内は除く。
   const onDropdownMouseDown = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).tagName !== 'INPUT') e.preventDefault()
   }
@@ -254,24 +141,14 @@ export function SpaceMenu({
       className="spacemenu"
       ref={ref}
       onKeyDown={onMenuKeyDown}
-      // What actually LICENSES a drop: a drop only fires where the preceding
-      // dragover was defaultPrevented. This is the bubbling path from an open
-      // dropdown's rows, which nothing covers (see the spring-load effect above
-      // for why the TRIGGER needs a window listener instead).
-      //
-      // stopPropagation as well: this element is INSIDE `.tabbar`, whose own
-      // dragover would otherwise read the pointer as a reorder and slide the
-      // strip around under a menu the user is aiming at.
+      // 対応するドラッグだけドロップを許可する。
       onDragOver={(e) => {
         if (!movable(e.dataTransfer)) return
         e.preventDefault()
         e.stopPropagation()
         e.dataTransfer.dropEffect = 'move'
       }}
-      // A drop that MISSES a row (the trigger button, the separator, the
-      // New/Rename/Delete rows) is swallowed here rather than left to bubble:
-      // `.tabbar`'s drop handler would otherwise commit a reorder using the
-      // last insert index it computed before the pointer arrived over this menu.
+      // 行以外に落とした場合もドラッグ中の状態を解除する。
       onDrop={(e) => {
         if (!movable(e.dataTransfer)) return
         e.preventDefault()
@@ -284,9 +161,7 @@ export function SpaceMenu({
         title={active?.name}
       >
         <span className="spacemenu-name">{active?.name ?? 'Space'}</span> ▾
-        {/* KAN-76: some OTHER space has a session blocked awaiting input —
-            the whole point of this marker is that it is visible without
-            opening the dropdown at all. */}
+        {/* 一覧を開かずに他スペースの入力待ちが分かるようにする。 */}
         {otherNeedsInput && <span className="spacemenu-flag" aria-hidden />}
       </button>
 
@@ -294,18 +169,12 @@ export function SpaceMenu({
         <div className="spacemenu-dropdown" onMouseDown={onDropdownMouseDown}>
           <ul className="spacemenu-list">
             {ordered.map((s, i) => {
-              // Group-relative: a pinned row's position IN THE ORDERED LIST
-              // already IS its index within the pinned run (pinned rows fill
-              // 0..pinnedCount-1); an unpinned row's is its position minus
-              // however many pinned rows precede it.
+              // ショートカット番号は固定と未固定で別に数える。
               const groupIdx = s.pinned ? i : i - pinnedCount
               const accel = acceleratorLabel(groupIdx, s.pinned ? keybinds.switchPinned : keybinds.switchUnpinned)
               return (
                 <Fragment key={s.id}>
-                  {/* KAN-81: the seam between the pinned run and the unpinned
-                      run — only when BOTH are non-empty, so zero pinned or
-                      every space pinned renders exactly as it did before this
-                      ticket (no stray line). */}
+                  {/* 両区分がある場合だけ区切りを置く。 */}
                   {i === pinnedCount && pinnedCount > 0 && pinnedCount < ordered.length && (
                     <li className="spacemenu-sep" role="separator" />
                   )}
@@ -332,13 +201,7 @@ export function SpaceMenu({
                             : `spacemenu-item${s.pinned ? ' pinned' : ''}`
                         }
                         onClick={() => { onSwitch(s.id); close() }}
-                        // KAN-66: the row is the drop target. Only the drop is
-                        // handled here — the container above already accepts the
-                        // dragover for the whole menu, so a row inherits it and the
-                        // highlight it gives is the button's own `:hover`.
-                        //
-                        // Note what does NOT happen: `onSwitch`. Dropping a tab into
-                        // another space is not a request to go and look at it.
+                        // KAN-66 行へのドロップではタブを移動し、クリックでスペースを切り替える。
                         onDrop={(e) => {
                           const tabId = e.dataTransfer.getData(TAB_MIME)
                           const groupId = e.dataTransfer.getData(GROUP_MIME)
@@ -352,16 +215,9 @@ export function SpaceMenu({
                       >
                         <span className="spacemenu-check">{s.id === activeSpaceId ? '✓' : ''}</span>
                         <span className="spacemenu-item-name" title={s.name}>{s.name}</span>
-                        {/* KAN-76: which space, specifically — the chip above
-                            can only say "somewhere". Active space excluded,
-                            same reasoning as `otherNeedsInput`. Placed before
-                            the pin so the transient "needs you" signal sits
-                            next to the name, and the pin (a durable property
-                            of the space) stays adjacent to the accelerator. */}
+                        {/* 入力待ちのあるスペースを行ごとに示す。 */}
                         {s.id !== activeSpaceId && needsInput(s.id) && <span className="spacemenu-flag" aria-hidden />}
-                        {/* KAN-81's marker. Aria-hidden: `active`'s "✓" and the
-                            title attribute already carry the accessible name;
-                            this is a purely visual echo of `.pinned`. */}
+                        {/* 固定の印は装飾として扱う。 */}
                         {s.pinned && <span className="spacemenu-pin" aria-hidden="true">📌</span>}
                         {accel && <span className="spacemenu-accel">{accel}</span>}
                       </button>
@@ -417,15 +273,7 @@ export function SpaceMenu({
                 </button>
               </li>
             )}
-            {/* KAN-84/85: the existing ContextMenu swatch pattern (TabBar.tsx's
-                group recolor menu / ContextMenu.tsx), reused verbatim as a hover
-                submenu nested in THIS dropdown rather than a second floating
-                menu — a second `.ctx-backdrop` here would fight this dropdown's
-                own z-index for no benefit. Not registered with `registerItem`
-                (unlike every other row): like TabBar's own ContextMenu
-                submenus, this is a hover-only affordance with no arrow-key
-                traversal, so it must not eat a slot in the ArrowUp/ArrowDown
-                cycle with nothing for Enter to do. */}
+            {/* 既存の色見本付きメニューを再利用する。 */}
             {active && (
               <li className="ctx-item ctx-sub">
                 色
@@ -468,11 +316,7 @@ export function SpaceMenu({
         </div>
       )}
 
-      {/* The shared ConfirmDialog (KAN-57), not a fourth hand-rolled
-          `.modal-backdrop`. `target` is resolved on every render, so a space
-          deleted or renamed underneath this modal is reflected in it — and a
-          space that has gone entirely renders nothing at all, rather than
-          leaving a dialog naming something that no longer exists. */}
+      {/* 削除対象がなくなれば共通確認ダイアログも閉じる。 */}
       {confirmDelete && (() => {
         const target = uniqueSpaces.find((s) => s.id === confirmDelete.id)
         if (!target) return null
@@ -483,11 +327,7 @@ export function SpaceMenu({
                 target.name, target.tabIds.length, confirmDelete.risks, confirmDelete.pinnedCount),
               confirmLabel: '削除',
               confirm: () => {
-                // Re-check: the menu item that opens this modal is gated on
-                // canDeleteSpace too, but `spaces` can shrink to 1 — or this
-                // space can be pinned — while the modal is still open (another
-                // path acting concurrently). Never delete the last one, and
-                // never one the user has since pinned.
+                // 確認中に固定された可能性があるため再判定する。
                 if (canDeleteSpace(uniqueSpaces.length, target.pinned)) onDelete(target.id)
               },
             }}
@@ -496,10 +336,7 @@ export function SpaceMenu({
         )
       })()}
 
-      {/* KAN-85. Same "resolve the target fresh on every render" discipline as
-          the delete confirm above: a space renamed or deleted while this is
-          open is reflected (or, if it's gone, the dialog simply stops
-          rendering) rather than acting on a stale snapshot. */}
+      {/* 色設定の対象も最新のスペース一覧から取得する。 */}
       {customColorId && (() => {
         const target = uniqueSpaces.find((s) => s.id === customColorId)
         if (!target) return null

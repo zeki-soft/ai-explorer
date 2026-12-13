@@ -12,31 +12,21 @@ function errno(code: string, message: string): NodeJS.ErrnoException {
   return err
 }
 
-/** lstat, not access: a dangling symlink at the destination is still something
- *  rename would destroy. */
+/** リンク切れでも上書きを防ぐため lstat を使う。 */
 const exists = (p: string) => lstat(p).then(() => true, () => false)
 
 const samePath = (a: string, b: string) =>
   a.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase() ===
   b.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase()
 
-/** '.' and '..' are not item names. path.join collapses them, so the write
- *  would land OUTSIDE the directory the policy gate approved — and uniqueName
- *  can't catch it because readdir never returns them. */
+/** . と .. は join で解決され書き込み先が変わるため拒否する。 */
 function destName(src: string): string {
   const name = winBasename(src)
   if (name === '.' || name === '..') throw errno('EINVAL', `Invalid source path: ${src}`)
   return name
 }
 
-/** Windows' rename REPLACES an existing target (libuv passes
- *  MOVEFILE_REPLACE_EXISTING): no prompt, no trash staging, no Recycle Bin, no
- *  undo. Fail loudly rather than falling back to uniqueName like
- *  mkdir/newFile/copy/move do — rename is asked for an EXACT name (F2, and
- *  undo restoring the original), so silently landing on "notes (2).txt" would
- *  make undo lie about what it restored.
- *  samePath keeps case-only renames working: on a case-insensitive volume
- *  "Notes.txt" already "exists" but IS the source. */
+/** Windows の rename は既存項目を置換するため先に確認する。大文字小文字だけの変更は許可する。 */
 export async function rename(from: string, to: string): Promise<void> {
   if (!samePath(from, to) && await exists(to)) throw errno('EEXIST', `Already exists: ${to}`)
   await fsRename(from, to)
@@ -59,13 +49,7 @@ export async function newFile(path: string): Promise<string> {
   return finalPath
 }
 
-/** A same-volume move is a rename and keeps everything, so the copy paths have
- *  to try: preserveTimestamps carries atime/mtime across (Windows' CopyFileW
- *  already carries the last-write time, so this is mostly the access time).
- *  ponytail: fs.cp still drops alternate data streams, ACLs and directory
- *  timestamps — inherent to a read+write copy. Upgrade path if that ever
- *  matters: shell out to `robocopy /COPYALL /DCOPY:DAT`, which is the only
- *  no-new-dependency way to get them. */
+/** 同一ボリュームの移動と同様に、コピーでも可能な限りファイル属性を維持する。 */
 const CP = { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true } as const
 
 export async function copy(src: string, destDir: string): Promise<string> {
