@@ -9,7 +9,7 @@ export interface Tab {
   ptyId?: string
   title: string
   terminalKind?: TerminalKind // 端末タブのみ設定する。
-  /** Claude と Codex のタブの再開に使う会話 ID。 */
+  /** Claude、Codex、Antigravity のタブの再開に使う会話 ID。 */
   sessionId?: string
   filePath?: string // 閲覧中のファイルの絶対パス。
   viewerMode?: 'file' | 'diff' // 通常表示は fsRead、差分表示は gitDiff を使う。

@@ -29,10 +29,16 @@ const paths = {
   linux: 'M6.5 16C4 16 4 13 5.5 11S7 8 7 5.5 8 2 10 2s3 1 3 3.5.5 3.5 1.5 5.5S16 16 13.5 16M6 17.5h8M8.5 6h.1m2.8 0h.1M8.5 8.5l1.5 1 1.5-1',
 }
 
-export type IconName = keyof typeof paths | 'folder' | 'file' | 'claude' | 'codex'
+export type IconName = keyof typeof paths | 'folder' | 'file' | keyof typeof badges
 
 // #13 各社のロゴは利用許可が必要なため使わず、このアプリ独自の頭文字の札にする。
-const badges = { claude: { fill: '#b4532f', text: 'Cl' }, codex: { fill: '#1f6f68', text: 'Cx' } }
+// #14 Antigravity も Google のブランド利用の条件にかかるため、ロゴではなく頭文字の札にする。
+const badges = {
+  claude: { fill: '#b4532f', text: 'Cl' },
+  codex: { fill: '#1f6f68', text: 'Cx' },
+  antigravity: { fill: '#5a4fa8', text: 'Ag' },
+}
+const isBadge = (name: string): name is keyof typeof badges => name in badges
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return (
@@ -50,7 +56,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
           <path fill="#fff" d="M4 1.5h7l5 5v12H4Z" />
           <path d="M11 2v5h5M7 10h6m-6 3h5" />
         </g>
-      ) : name === 'claude' || name === 'codex' ? (
+      ) : isBadge(name) ? (
         <g stroke="none">
           <rect x="1" y="1" width="18" height="18" rx="5" fill={badges[name].fill} />
           <text x="10" y="13.8" textAnchor="middle" fill="#fff" fontSize="10.5" fontWeight="700"

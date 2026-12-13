@@ -332,7 +332,7 @@ export function TabBar({
         <span className="tab-icon">
           {isClaude
             ? <span className={cState ? `tab-status ${cState}` : 'tab-status'} />
-            : <Icon name={t.terminalKind === 'codex' ? 'codex' : isTerminal ? 'terminal' : t.view === 'viewer' ? 'file' : 'folder'} />}
+            : <Icon name={t.terminalKind === 'codex' || t.terminalKind === 'antigravity' ? t.terminalKind : isTerminal ? 'terminal' : t.view === 'viewer' ? 'file' : 'folder'} />}
         </span>
         {/* 固定中はアイコンだけ表示し、名前と閉じるボタンを隠す。 */}
         {renaming === t.id

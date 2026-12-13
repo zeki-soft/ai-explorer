@@ -68,7 +68,9 @@ function compareEntries(a: DirEntry, b: DirEntry, key: SortKey, descending: bool
   return (descending ? -1 : 1) * (order || byName);
 }
 
-export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onOpenCodex, onOpenExternal, onOpenFile }: {
+export function FileBrowser({
+  cwd, tabId, focused, onNavigate, onOpenClaude, onOpenCodex, onOpenAntigravity, onOpenExternal, onOpenFile,
+}: {
   cwd: string;
   tabId: string;
   // KAN-62 分割表示時はフォーカスされたペインだけがキー入力を処理する。
@@ -76,6 +78,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
   onNavigate: (p: string) => void;
   onOpenClaude: (p: string) => void;
   onOpenCodex: (p: string) => void;
+  onOpenAntigravity: (p: string) => void;
   onOpenExternal: (p: string) => void;
   onOpenFile: (p: string, mode?: 'file' | 'diff') => void;
 }) {
@@ -410,6 +413,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     if (isDir) {
       items.push({ label: 'Claude で開く', onClick: () => onOpenClaude(entry.path) });
       items.push({ label: 'Codex で開く', onClick: () => onOpenCodex(entry.path) });
+      items.push({ label: 'Antigravity で開く', onClick: () => onOpenAntigravity(entry.path) });
       items.push({ label: '外部ターミナルで開く', onClick: () => onOpenExternal(entry.path) });
     } else {
       // 差分がある場合だけ変更表示を案内する。
@@ -637,6 +641,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
         <i />
         {command('claude', 'Claude で開く', () => onOpenClaude(dir))}
         {command('codex', 'Codex で開く', () => onOpenCodex(dir))}
+        {command('antigravity', 'Antigravity で開く', () => onOpenAntigravity(dir))}
       </div>
       {searching && (
         <SearchOverlay
@@ -758,6 +763,14 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
                         onClick={(ev) => { ev.stopPropagation(); onOpenCodex(e.path); }}
                       >
                         <Icon name="codex" size={16} />
+                      </button>
+                      <button
+                        className="entry-open-antigravity"
+                        title="Antigravity で開く"
+                        aria-label="Antigravity で開く"
+                        onClick={(ev) => { ev.stopPropagation(); onOpenAntigravity(e.path); }}
+                      >
+                        <Icon name="antigravity" size={16} />
                       </button>
                     </>
                   )}

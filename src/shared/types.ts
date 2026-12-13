@@ -24,7 +24,7 @@ export interface ClaudeSession {
 }
 
 export type TabView = 'files' | 'terminal' | 'viewer'
-export type TerminalKind = 'claude' | 'codex' | 'shell'
+export type TerminalKind = 'claude' | 'codex' | 'antigravity' | 'shell'
 
 export interface TrashRecord {
   original: string // 削除元の絶対パス
