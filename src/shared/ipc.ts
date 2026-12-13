@@ -50,6 +50,7 @@ export const CH = {
   fsExists: 'fs:exists',
   openPath: 'shell:openPath',
   revealPath: 'shell:reveal',
+  showProperties: 'shell:properties', // #17 Windows 標準のプロパティ画面
   recentsRemove: 'recents:remove',
   ideOpen: 'ide:open',
   settingsGet: 'settings:get',
@@ -145,6 +146,8 @@ export interface Api {
   fsExists(path: string): Promise<boolean>
   openPath(path: string): Promise<void>
   revealPath(path: string): Promise<void>
+  /** #17 複数指定はまとめた1つの画面。開けなければ false。 */
+  showProperties(paths: string[]): Promise<boolean>
   recentsRemove(path: string): Promise<void>
   ideOpen(path: string): Promise<void>
   settingsGet(): Promise<Settings>

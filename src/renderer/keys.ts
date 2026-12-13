@@ -167,6 +167,7 @@ export function knownAppShortcut(binding: KeyBinding): string | null {
     { mods: primaryMods(), key: 'l', label: `アドレス欄へ移動 (${formatMods(primaryMods())}+L)` },
     { mods: { alt: true }, key: 'd', label: `アドレス欄へ移動 (${formatMods({ alt: true })}+D)` },
     { mods: primaryMods(), key: 'd', label: `削除 (${formatMods(primaryMods())}+D)` },
+    { mods: { alt: true }, key: 'enter', label: `プロパティ (${formatMods({ alt: true })}+Enter)` },
     // 比較時に入力を小文字にするため、名前付きのキーも小文字で持つ。
     { mods: { ctrl: true }, key: 'tab', label: `次のタブ (${formatMods({ ctrl: true })}+Tab)` },
     { mods: { ctrl: true, shift: true }, key: 'tab', label: `前のタブ (${formatMods({ ctrl: true, shift: true })}+Tab)` },

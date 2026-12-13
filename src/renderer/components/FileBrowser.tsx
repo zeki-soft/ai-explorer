@@ -394,6 +394,13 @@ export function FileBrowser({
     }
   };
 
+  // #17 Windows 標準のプロパティ画面。何も指定がなければ表示中のフォルダーを対象にする。
+  const showProperties = (paths: string[]) => {
+    void window.api.showProperties(paths.length ? paths : [dir]).then((ok) => {
+      if (!ok) notify('プロパティを表示できませんでした', 4000);
+    });
+  };
+
   const buildMenu = (entry: DirEntry | undefined, paths: string[]): MenuItem[] => {
     const canPaste = canPasteNow;
     if (!entry) {
@@ -404,6 +411,8 @@ export function FileBrowser({
         { label: '新しいファイル', onClick: newFile },
         { separator: true },
         { label: 'エクスプローラーで表示', onClick: () => window.api.revealPath(dir) },
+        { separator: true },
+        { label: 'プロパティ', onClick: () => showProperties([dir]) },
       ];
     }
     const isDir = entry.isDirectory;
@@ -436,6 +445,8 @@ export function FileBrowser({
     items.push({ label: '新しいファイル', onClick: newFile });
     items.push({ separator: true });
     items.push({ label: 'エクスプローラーで表示', onClick: () => window.api.revealPath(entry.path) });
+    items.push({ separator: true });
+    items.push({ label: 'プロパティ', onClick: () => showProperties(paths) });
     return items;
   };
 
@@ -512,6 +523,8 @@ export function FileBrowser({
       if (primaryMod(e) && !e.altKey && (e.key === 'f' || e.key === 'F' || e.key === 'e' || e.key === 'E')) { e.preventDefault(); setSearching(true); return; }
       if (e.key === 'F3' && noMods) { e.preventDefault(); setSearching(true); return; }
       if (typing) return;
+      // #17 Alt+Enter は選択中の項目のプロパティ。
+      if (e.key === 'Enter' && e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) { e.preventDefault(); showProperties(selectedPaths); return; }
       // #8 検索欄からカーソルが外れていても、Esc で検索を閉じる。
       if (e.key === 'Escape' && searching) { e.preventDefault(); setSearching(false); return; }
       // #8 アドレス欄へ移動する。

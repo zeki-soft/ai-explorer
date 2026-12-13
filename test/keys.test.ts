@@ -281,6 +281,9 @@ describe('knownAppShortcut (KAN-83 acceptance: warn, do not block)', () => {
     expect(knownAppShortcut({ mods: { ctrl: true }, key: 'Tab' })).toMatch(/次のタブ/)
     expect(knownAppShortcut({ mods: { ctrl: true, shift: true }, key: 'Tab' })).toMatch(/前のタブ/)
   })
+  it('names Alt+Enter as the properties dialog (#17)', () => {
+    expect(knownAppShortcut({ mods: { alt: true }, key: 'Enter' })).toMatch(/プロパティ/)
+  })
   it('is null for a chord that collides with nothing the app already owns', () => {
     expect(knownAppShortcut({ mods: { ctrl: true, alt: true }, key: 'q' })).toBeNull()
   })
