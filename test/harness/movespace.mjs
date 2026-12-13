@@ -85,7 +85,7 @@ const openSpaceMenu = async (win) => {
 
 async function createSpace(win, name) {
   await openSpaceMenu(win);
-  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のワークスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -175,15 +175,7 @@ async function dragTabToSpaceRow(win, i, space) {
   await win.waitForTimeout(250);
   const btn = await win.locator('.spacemenu-btn').boundingBox();
   const target = btn.x + btn.width / 2;
-  // HUMAN-PACED, and this is load-bearing rather than cosmetic. The spring-load
-  // fires from a WINDOW dragover, and the only reason one ever reaches the
-  // window is that the dragged tab is translated under the pointer — an event
-  // whose target is inside `.spacemenu` is stopPropagation'd by the menu's own
-  // handler and never bubbles that far. `mouse.move(..., { steps: 8 })` emits
-  // too few dragovers for the tab to keep up, so the pointer arrives over bare
-  // menu chrome and NOTHING springs — measured: target `.spacemenu-name`, zero
-  // dropdowns. Small hops with a beat between them are what a hand does, and
-  // the last dragover then reads `.tab-icon`, as the design intends.
+  // Pace the moves so Chromium dispatches dragover events along the strip.
   for (let x = t.x + t.width / 2 + 14; x > target; x -= 12) {
     await win.mouse.move(x, y);
     await win.waitForTimeout(60);
@@ -255,7 +247,7 @@ async function runInTerminal(win, line) {
   await win.keyboard.press('Alt+1');
   await win.waitForTimeout(700);
   check('set-up: back in the first space, which is where every move starts from',
-    (await spaceName(win)) === 'スペース', await spaceName(win));
+    (await spaceName(win)) === 'メイン', await spaceName(win));
 
   await renameTab(win, 0, 'A1');
   await addTab(win, 'A2');
@@ -270,12 +262,12 @@ async function runInTerminal(win, line) {
   check('the tab is gone from the space it left',
     (await titles(win)).join('|') === 'A1|A3', (await titles(win)).join(' | '));
   check('and the move did NOT take the user to the destination',
-    (await spaceName(win)) === 'スペース', await spaceName(win));
+    (await spaceName(win)) === 'メイン', await spaceName(win));
 
   await switchSpaceViaMenu(win, 'Beta');
   check('it arrived in the destination space',
     (await titles(win)).join('|') === 'A2', (await titles(win)).join(' | '));
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
 
   // --- §2 a LIVE terminal: the pty is never rebuilt -------------------------
   await tabMenu(win, 0, 'ターミナルを開く');
@@ -332,7 +324,7 @@ async function runInTerminal(win, line) {
   await win.waitForTimeout(1500);
   check('the shell is still ALIVE in its new space — it answers a new command',
     (await termText(win)).includes(ALIVE));
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
 
   // --- §3 a GROUPED tab, on its own: the one move that asks ----------------
   await tabMenu(win, 0, 'このタブから新しいグループを作成');
@@ -350,7 +342,7 @@ async function runInTerminal(win, line) {
   // exists to prevent.
   const wasStrip = (await titles(win)).join('|');
   const wasGroups = JSON.stringify(await grouped(win));
-  const ownSprung = await dragTabToSpaceRow(win, 0, 'スペース'); // A1, GROUPED, onto its OWN space
+  const ownSprung = await dragTabToSpaceRow(win, 0, 'メイン'); // A1, GROUPED, onto its OWN space
   check('set-up: the drag reached the switcher, which sprang open over its own-space row',
     ownSprung, String(ownSprung));
   check('dropping a grouped tab on the space it is ALREADY in raises NO dialog',
@@ -371,7 +363,7 @@ async function runInTerminal(win, line) {
   await dragTabToSpaceRow(win, 0, 'Beta');
   const dragSaid = await win.locator('.modal p').textContent().catch(() => '(no dialog)');
   check('the same drag onto a DIFFERENT space DOES raise it — so the drop really lands on rows',
-    dragSaid === 'このタブは現在のグループから外され、そのスペースに移動されます。',
+    dragSaid === 'このタブは現在のグループから外され、そのワークスペースに移動されます。',
     dragSaid);
   if (await modals(win)) {
     await win.locator('.modal button', { hasText: 'キャンセル' }).click();
@@ -384,7 +376,7 @@ async function runInTerminal(win, line) {
   await moveTabViaMenu(win, 1, 'Beta');
   const said = await win.locator('.modal p').textContent().catch(() => '(no dialog)');
   check('moving a GROUPED tab on its own asks first, naming what it changes',
-    said === 'このタブは現在のグループから外され、そのスペースに移動されます。', said);
+    said === 'このタブは現在のグループから外され、そのワークスペースに移動されます。', said);
 
   await win.locator('.modal button', { hasText: 'キャンセル' }).click();
   await win.waitForTimeout(500);
@@ -403,7 +395,7 @@ async function runInTerminal(win, line) {
   check('it arrived in the destination — and NOT inside a group there',
     (await titles(win)).join('|') === 'A2|ターミナル|A3' && (await grouped(win)).length === 0,
     `${(await titles(win)).join(' | ')} / groups ${JSON.stringify(await grouped(win))}`);
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
 
   // --- §4 a WHOLE group: everything, in order, still grouped, no dialog ----
   await addTab(win, 'G2');
@@ -425,7 +417,7 @@ async function runInTerminal(win, line) {
     JSON.stringify(await grouped(win)) === JSON.stringify([{ name: 'グループ', tabs: ['A1', 'G2', 'G3'] }]),
     JSON.stringify(await grouped(win)));
 
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
 
   // --- §5 the DRAG, onto a space row in the switcher -----------------------
   await addTab(win, 'D1');
@@ -435,11 +427,11 @@ async function runInTerminal(win, line) {
   check('the dragged tab left the source space',
     (await titles(win)).length === 0, (await titles(win)).join(' | '));
   check('and dropping on a row did NOT switch the user to that space',
-    (await spaceName(win)) === 'スペース', await spaceName(win));
+    (await spaceName(win)) === 'メイン', await spaceName(win));
   await switchSpaceViaMenu(win, 'Beta');
   check('the drag landed the same operation the menu does — the tab is here',
     (await titles(win)).includes('D1'), (await titles(win)).join(' | '));
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
 
   // --- §5b a PINNED tab: moves silently, and arrives WHERE A PINNED TAB GOES -
   // `addTabToSpace` appends. That is right for an ordinary tab and wrong for a
@@ -464,7 +456,7 @@ async function runInTerminal(win, line) {
   check('it arrived still pinned, and LEFT of every unpinned tab there',
     pinnedFirst(withPin) && withPin[0]?.t === 'P1' && withPin[0]?.pinned === true,
     JSON.stringify(withPin));
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
 
   // --- §6 out of a SPLIT pane: the cell has to be vacated ------------------
   await addTab(win, 'S1');
@@ -493,7 +485,7 @@ async function runInTerminal(win, line) {
   // what comes back off disk in Run 2.
   await switchSpaceViaMenu(win, 'Beta');
   betaAsLeft = await strip(win);
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
 
   await win.waitForTimeout(1600); // 400ms debounce + margin
   await close();
@@ -508,7 +500,7 @@ async function runInTerminal(win, line) {
   await win.waitForSelector('.tab:not(.add)');
   await win.waitForTimeout(1800);
 
-  check('you land back in the space you were in', (await spaceName(win)) === 'スペース',
+  check('you land back in the space you were in', (await spaceName(win)) === 'メイン',
     await spaceName(win));
   check('the moved tab is still gone from it',
     (await titles(win)).sort().join('|') === 'S1|S3', (await titles(win)).join(' | '));
@@ -517,7 +509,7 @@ async function runInTerminal(win, line) {
     t.panes === 2 && t.cover > 0.95, JSON.stringify(t));
 
   const ws = JSON.parse(fs.readFileSync(path.join(PROFILE, 'workspace.json'), 'utf8'));
-  const src = ws.spaces.find((s) => s.name === 'スペース');
+  const src = ws.spaces.find((s) => s.name === 'メイン');
   const dst = ws.spaces.find((s) => s.name === 'Beta');
   // Asserted on the GRID, not just on the ids: `sanitize()` runs on write as
   // well as on read, so it prunes a dangling id by itself and an id-level check

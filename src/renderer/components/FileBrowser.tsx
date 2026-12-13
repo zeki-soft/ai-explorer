@@ -806,34 +806,6 @@ export function FileBrowser({
                       <span className="size" data-col="size">{e.size == null ? '' : Math.ceil(e.size / 1024).toLocaleString() + ' KB'}</span>
                     </>
                   )}
-                  {e.isDirectory && !renaming && (
-                    <>
-                      <button
-                        className="entry-open"
-                        title="Claude で開く"
-                        aria-label="Claude で開く"
-                        onClick={(ev) => { ev.stopPropagation(); onOpenClaude(e.path); }}
-                      >
-                        <Icon name="claude" size={16} />
-                      </button>
-                      <button
-                        className="entry-open-codex"
-                        title="Codex で開く"
-                        aria-label="Codex で開く"
-                        onClick={(ev) => { ev.stopPropagation(); onOpenCodex(e.path); }}
-                      >
-                        <Icon name="codex" size={16} />
-                      </button>
-                      <button
-                        className="entry-open-antigravity"
-                        title="Antigravity で開く"
-                        aria-label="Antigravity で開く"
-                        onClick={(ev) => { ev.stopPropagation(); onOpenAntigravity(e.path); }}
-                      >
-                        <Icon name="antigravity" size={16} />
-                      </button>
-                    </>
-                  )}
                 </li>
               );
             })}

@@ -215,7 +215,7 @@ const spaceMenuItems = (win) =>
 const spaceName = (win) => win.locator('.spacemenu-name').textContent().then((t) => t.trim());
 async function createSpace(win, name) {
   await openSpaceMenu(win);
-  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のワークスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -398,8 +398,7 @@ console.log('\n3. a live Claude tab');
   const known = new Set(await ptyIds());
   await win.click('.tab.add');
   await win.waitForTimeout(700);
-  await win.waitForSelector('.entry-open', { timeout: 10_000 }).catch(() => {});
-  await win.locator('.entry-open').first().click();
+  await win.locator('.pane:not([hidden]) .commands').getByRole('button', { name: 'Claude で開く', exact: true }).click();
   await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 30_000 }).catch(() => {});
 
   let claudeId = null;
@@ -557,11 +556,11 @@ console.log('\n6. a pinned space');
   await win.keyboard.press('Escape');
   await win.waitForTimeout(200);
   check('PRE-STATE: two spaces exist, so Delete is on offer at all',
-    (await spaceName(win)) === 'スペース' && before.includes('削除') && before.includes('スペースをピン留め'),
+    (await spaceName(win)) === 'メイン' && before.includes('削除') && before.includes('ワークスペースをピン留め'),
     before.join(' | '));
 
   await openSpaceMenu(win);
-  await softClick(win.locator('.spacemenu-item', { hasText: /^スペースをピン留め$/ }));
+  await softClick(win.locator('.spacemenu-item', { hasText: /^ワークスペースをピン留め$/ }));
   await win.waitForTimeout(400);
   await openSpaceMenu(win);
   const after = await spaceMenuItems(win);
@@ -569,7 +568,7 @@ console.log('\n6. a pinned space');
   await win.waitForTimeout(200);
   check('a PINNED space offers no Delete', !after.includes('削除'), after.join(' | '));
   check('…and offers Unpin space instead, so the state is visible and one click from reversible',
-    after.includes('スペースのピン留めを解除'), after.join(' | '));
+    after.includes('ワークスペースのピン留めを解除'), after.join(' | '));
 
   await win.waitForTimeout(1600); // 400ms persist debounce + margin
   await close();
@@ -595,19 +594,19 @@ console.log('\n7. after a restart');
   await win.keyboard.press('Escape');
   await win.waitForTimeout(200);
   check('both spaces came back, so Delete is not merely hidden by the last-space floor',
-    spaces.join('|') === 'スペース|Two', spaces.join(' | '));
+    spaces.join('|') === 'メイン|Two', spaces.join(' | '));
   check('the SPACE pin survived the restart — still no Delete, still Unpin space',
-    !items.includes('削除') && items.includes('スペースのピン留めを解除'), items.join(' | '));
+    !items.includes('削除') && items.includes('ワークスペースのピン留めを解除'), items.join(' | '));
 
   // Positive control: the absence of Delete is the PIN, not a broken menu.
   await openSpaceMenu(win);
-  await softClick(win.locator('.spacemenu-item', { hasText: /^スペースのピン留めを解除$/ }));
+  await softClick(win.locator('.spacemenu-item', { hasText: /^ワークスペースのピン留めを解除$/ }));
   await win.waitForTimeout(400);
   await openSpaceMenu(win);
   const unpinned = await spaceMenuItems(win);
   await win.keyboard.press('Escape');
   check('POSITIVE CONTROL: unpinning the space brings Delete back',
-    unpinned.includes('削除') && !unpinned.includes('スペースのピン留めを解除'), unpinned.join(' | '));
+    unpinned.includes('削除') && !unpinned.includes('ワークスペースのピン留めを解除'), unpinned.join(' | '));
 
   await close();
 }
@@ -662,7 +661,7 @@ console.log('\n7. after a restart');
     await toSpace(1);
     const before = await shape();
     check('PRE-STATE: space 1 shows a files tab, a busy shell, and a pane',
-      before.strip === 2 && before.panes === 1 && before.active === 1 && before.space === 'スペース' && ran,
+      before.strip === 2 && before.panes === 1 && before.active === 1 && before.space === 'メイン' && ran,
       `${JSON.stringify(before)} child=${ran}`);
 
     await closeX(win, 1);
@@ -682,7 +681,7 @@ console.log('\n7. after a restart');
     check('BACK IN THE ORIGIN SPACE: the surviving tab is on screen, not a blank window body',
       back.panes === 1 && back.active === 1, JSON.stringify(back));
     check('…and the confirm still closed the tab it was asked about',
-      back.strip === 1 && back.space === 'スペース', JSON.stringify(back));
+      back.strip === 1 && back.space === 'メイン', JSON.stringify(back));
   }
 
   // -------------------------------------------------------------------------
@@ -719,7 +718,7 @@ console.log('\n7. after a restart');
     check('the delete confirm does NOT call an idle shell live work (KAN-100)',
       /^«Two» を削除し、その 2 個のタブを閉じますか\? 1 個がピン留めされています/.test(idle), idle);
     check('…while still admitting it will close the pinned tab',
-      /1 個がピン留めされています — スペースを削除すると、それらも閉じられます。/.test(idle), idle);
+      /1 個がピン留めされています — ワークスペースを削除すると、それらも閉じられます。/.test(idle), idle);
 
     // POSITIVE CONTROL. Without this, "no live clause" is equally satisfied by a
     // sentence that lost the ability to say it at all. Same space, same tabs —
@@ -736,13 +735,13 @@ console.log('\n7. after a restart');
       ran && /^«Two» を削除し、その 2 個のタブを閉じますか\? 1 個はターミナルが動作中で、その作業はどこにも保存されません。/
         .test(busy), `child=${ran} ${busy}`);
     check('…and the pinned clause is still there alongside it',
-      /1 個がピン留めされています — スペースを削除すると、それらも閉じられます。/.test(busy), busy);
+      /1 個がピン留めされています — ワークスペースを削除すると、それらも閉じられます。/.test(busy), busy);
 
     await clickDanger(win);
     await win.waitForTimeout(800);
     const after = await shape();
     check('and it does: the pinned tab went with the space (the decision, asserted)',
-      after.space === 'スペース' && (await win.locator('.tab.pinned').count()) === 0,
+      after.space === 'メイン' && (await win.locator('.tab.pinned').count()) === 0,
       `${JSON.stringify(after)} pinned=${await win.locator('.tab.pinned').count()}`);
   }
 

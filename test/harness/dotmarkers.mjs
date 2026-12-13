@@ -45,7 +45,7 @@
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 const SKIP_MARKERS = process.argv.includes('--skip-markers');
 
@@ -187,7 +187,7 @@ let ptyId = null; // re-captured after restart; a pty handle does not survive on
   await win.waitForSelector('.entry');
   await goTo(win, WORK);
   const row = win.locator('.entry', { hasText: path.basename(SESSION_DIR) });
-  await row.first().locator('.entry-open').click();
+  await openFolderInClaude(win, row.first());
   await win.waitForSelector('[data-pty]', { timeout: 25_000 });
   check('the Claude tab has a pty handle before quitting', true);
 
@@ -327,7 +327,7 @@ if (SKIP_MARKERS) {
   // A second space, and switch INTO it — the Claude tab's home space becomes
   // the background one this whole section is about.
   await openSpaceMenu();
-  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のワークスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill('Other');
   await win.keyboard.press('Enter');
@@ -378,9 +378,9 @@ if (SKIP_MARKERS) {
     // Scoped by CONTAINING a `.spacemenu-item-name` with this text, not by
     // `hasText` on `.spacemenu-item` directly — the bottom action rows ("New
     // empty space" et al.) share the `.spacemenu-item` class and, since
-    // `hasText` is a case-insensitive substring match, "新しい空のスペース"
+    // `hasText` is a case-insensitive substring match, "新しい空のワークスペース"
     // would otherwise satisfy `hasText: homeName` whenever the default space
-    // name ("スペース") is still in play.
+    // name ("メイン") is still in play.
     const rows = win.locator('.spacemenu-item');
     const homeRow = rows.filter({ has: win.locator('.spacemenu-item-name', { hasText: homeName }) });
     const otherRow = rows.filter({ has: win.locator('.spacemenu-item-name', { hasText: 'Other' }) });

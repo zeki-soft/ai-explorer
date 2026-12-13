@@ -69,7 +69,7 @@ import os from 'node:os';
 import fs from 'node:fs';
 import http from 'node:http';
 import { execFileSync } from 'node:child_process';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 const FAST = process.argv.includes('--fast');
 
@@ -345,7 +345,7 @@ console.log('\n0 — the server, and a user-launched session');
   await win.locator('.tab.add').click();
   await win.waitForTimeout(600);
   await goTo(WORK);
-  await win.locator('.entry', { hasText: 'harvest' }).first().locator('.entry-open').click();
+  await openFolderInClaude(win, win.locator('.entry', { hasText: 'harvest' }).first());
   const f = await waitFor(() => dumpsFor(HARVEST)[0] ?? null, 20_000);
   TOKEN = f ? (/^CLAUDE_EXPLORER_MCP_TOKEN=(.*)$/m.exec(dumpBody(f))?.[1] ?? '') : '';
   check('a user-launched Claude session receives the bearer token in its environment',
@@ -1005,7 +1005,7 @@ console.log('\n11 — restored agent tabs count, and are never reaped');
     await win.locator('.address-input').fill(WORK);
     await win.keyboard.press('Enter');
     await win.waitForTimeout(1_200);
-    await win.locator('.entry', { hasText: name }).first().locator('.entry-open').click();
+    await openFolderInClaude(win, win.locator('.entry', { hasText: name }).first());
     const f = await waitFor(() => dumpsFor(dir)[0] ?? null, 20_000);
     return f ? (/^CLAUDE_EXPLORER_MCP_TOKEN=(.*)$/m.exec(dumpBody(f))?.[1] ?? '') : '';
   };
@@ -1225,7 +1225,7 @@ console.log('\n12 — the reap');
     await run3.win.locator('.address-input').fill(WORK);
     await run3.win.keyboard.press('Enter');
     await run3.win.waitForTimeout(1_200);
-    await run3.win.locator('.entry', { hasText: name }).first().locator('.entry-open').click();
+    await openFolderInClaude(run3.win, run3.win.locator('.entry', { hasText: name }).first());
   };
 
   await userSession('reap-harvest');

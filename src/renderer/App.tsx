@@ -48,6 +48,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { NotifSetupCard } from './components/NotifSetupCard';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { SpawnConfirm } from './components/SpawnConfirm';
+import { StartScreen } from './components/StartScreen';
 import { SpaceMenu } from './components/SpaceMenu';
 import { SpaceSwitcher } from './components/SpaceSwitcher';
 import { LONE_MIME, TAB_MIME, TabBar, type GroupActions, type SplitActions } from './TabBar';
@@ -298,25 +299,17 @@ export function App() {
       setGroups(w.groups);
       const space = w.spaces.find((s) => s.id === w.activeSpaceId) ?? w.spaces[0];
       goToSpace(space.id);
-      if (restored.length) {
-        // 前回選択したタブが復元された場合だけそこに戻る。
-        const live = new Set(restored.map((t) => t.id));
-        const mine = space.tabIds.filter((id) => live.has(id));
-        const focus = (space.activeTabId && live.has(space.activeTabId) ? space.activeTabId : mine[0]) ?? '';
-        setSpaces(w.spaces);
-        setTabs(restored);
-        // スペースの変更がまだ反映されていないため selectTab は呼ばない。
-        if (focus) lastActivated.current.set(focus, Date.now());
-        setActive(focus);
-      } else {
-        const home = await window.api.fsHome();
-        const t = newFilesTab(home);
-        setTabs([t]);
-        setSpaces(addTabToSpace(w.spaces, space.id, t.id)); // 選択タブも設定する。
-        lastActivated.current.set(t.id, Date.now());
-        setActive(t.id);
-      }
-      // どちらの経路もタブの置き換えが反映されてから保留を解除する。
+      // #21 タブがなければ自動で作らず、開始画面を表示する。
+      // 前回選択したタブが復元された場合だけそこに戻る。
+      const live = new Set(restored.map((t) => t.id));
+      const mine = space.tabIds.filter((id) => live.has(id));
+      const focus = (space.activeTabId && live.has(space.activeTabId) ? space.activeTabId : mine[0]) ?? '';
+      setSpaces(w.spaces);
+      setTabs(restored);
+      // スペースの変更がまだ反映されていないため selectTab は呼ばない。
+      if (focus) lastActivated.current.set(focus, Date.now());
+      setActive(focus);
+      // タブの置き換えが反映されてから保留を解除する。
       restoreDone.current = true;
       const p = pendingCli.current;
       pendingCli.current = null;
@@ -640,6 +633,14 @@ export function App() {
   const openClaudeNewTab = async (cwd: string, resumeId?: string, agentSpawned?: true) => {
     const { ptyId, sessionId } = await claudeSpawn(cwd, resumeId, agentSpawned);
     const t = newTerminalTab(cwd, 'claude', ptyId, basename(cwd), sessionId, agentSpawned);
+    setTabs((ts) => [...ts, t]); landTab(t.id); selectTab(t.id);
+  };
+
+  // #21 開始画面からは Codex も新しいタブで開く。
+  const openCodexNewTab = async (cwd: string) => {
+    await window.api.recentsAdd(cwd);
+    const ptyId = await window.api.ptySpawn({ path: cwd, codex: true });
+    const t = newTerminalTab(cwd, 'codex', ptyId, basename(cwd));
     setTabs((ts) => [...ts, t]); landTab(t.id); selectTab(t.id);
   };
 
@@ -1409,6 +1410,17 @@ export function App() {
         onPointerUp={onPaneUp}
         onPointerCancel={onPaneUp}
       >
+        {/* #21 読み込み前は activeSpace がないため、開始画面は一瞬も出ない。 */}
+        {activeSpace && spaceTabs.length === 0 && (
+          <StartScreen
+            key={activeSpace.id}
+            spaceName={activeSpace.name}
+            onNewTab={() => addTab()}
+            onOpenFolder={openFolderTab}
+            onOpenClaude={(p) => openClaudeNewTab(p)}
+            onOpenCodex={openCodexNewTab}
+          />
+        )}
         {/* 一覧とビューアーは表示中だけマウントする。 */}
         {visible.map((t) => (t.view === 'terminal' ? null : (
           <div key={t.id} {...paneProps(t)}>

@@ -219,7 +219,7 @@ describe('moveTabReason', () => {
 
   it('names exactly what moving a grouped tab on its own changes', () => {
     expect(moveTabReason(true)).toBe(
-      'このタブは現在のグループから外され、そのスペースに移動されます。')
+      'このタブは現在のグループから外され、そのワークスペースに移動されます。')
   })
 })
 
@@ -241,11 +241,11 @@ describe('deleteSpaceReason', () => {
   it('admits that the delete will close the space\'s pinned tabs', () => {
     const reason = deleteSpaceReason('Research', 3, ['none', 'none', 'none'], 1)
     expect(reason).toBe(
-      '«Research» を削除し、その 3 個のタブを閉じますか? 1 個がピン留めされています — スペースを削除すると、それらも閉じられます。')
+      '«Research» を削除し、その 3 個のタブを閉じますか? 1 個がピン留めされています — ワークスペースを削除すると、それらも閉じられます。')
   })
 
   it('pluralises the pinned clause, and states it alongside the live clause', () => {
-    expect(deleteSpaceReason('R', 4, [], 2)).toContain('2 個がピン留めされています — スペースを削除すると、それらも閉じられます。')
+    expect(deleteSpaceReason('R', 4, [], 2)).toContain('2 個がピン留めされています — ワークスペースを削除すると、それらも閉じられます。')
     const both = deleteSpaceReason('R', 2, ['claude', 'none'], 1)
     expect(both).toContain('Claude セッションが実行中')
     expect(both).toContain('1 個がピン留め')

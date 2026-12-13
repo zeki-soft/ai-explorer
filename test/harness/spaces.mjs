@@ -55,7 +55,7 @@ const openSpaceMenu = async (win) => {
 
 async function createSpace(win, name) {
   await openSpaceMenu(win);
-  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のワークスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -140,7 +140,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.waitForTimeout(500);
 
   check('the tab strip carries a space switcher, showing the default space',
-    (await spaceName(win)) === 'スペース', await spaceName(win));
+    (await spaceName(win)) === 'メイン', await spaceName(win));
 
   // Beta is made FIRST, empty, so the round trip below leaves space A through a
   // real SWITCH in both directions. Creating the second space at the point of
@@ -155,7 +155,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.waitForTimeout(150);
   await win.keyboard.press('Alt+1');
   await win.waitForTimeout(700);
-  check('Alt+1 selects the first space', (await spaceName(win)) === 'スペース', await spaceName(win));
+  check('Alt+1 selects the first space', (await spaceName(win)) === 'メイン', await spaceName(win));
 
   await win.click('.tab.add');
   await win.waitForTimeout(700);
@@ -216,7 +216,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.keyboard.press('Alt+1');
   await win.waitForTimeout(700);
   check('Alt+1 comes back to the space that owns the shell',
-    (await spaceName(win)) === 'スペース', await spaceName(win));
+    (await spaceName(win)) === 'メイン', await spaceName(win));
   check('and its tabs are back, in order',
     (await titles(win)).join('|') === 'A1|A2|ターミナル', (await titles(win)).join(' | '));
   check('landing on the tab that had focus in this space (per-space active tab)',
@@ -252,7 +252,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.waitForTimeout(600);
   check('Alt+2 switches space even while a terminal has focus (KAN-59)',
     (await spaceName(win)) === 'Beta', await spaceName(win));
-  await switchSpaceViaMenu(win, 'スペース');   // back, for the checks below
+  await switchSpaceViaMenu(win, 'メイン');   // back, for the checks below
   await win.waitForTimeout(400);
 
   await win.locator('.tab:not(.add)').nth(0).click();  // a files tab, for its address bar
@@ -263,7 +263,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.keyboard.press('Alt+2');
   await win.waitForTimeout(600);
   check('Alt+2 is IGNORED while the address bar has focus',
-    (await spaceName(win)) === 'スペース', await spaceName(win));
+    (await spaceName(win)) === 'メイン', await spaceName(win));
   await win.keyboard.press('Escape');
 
   // ...and the same files tab with the FILE LIST focused instead does switch.
@@ -277,7 +277,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.waitForTimeout(600);
   check('Alt+2 switches space from a files tab with a file row focused',
     (await spaceName(win)) === 'Beta', await spaceName(win));
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
   await win.waitForTimeout(400);
 
   // Positive control: the same key, nothing typable focused, DOES switch —
@@ -303,7 +303,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   check('the second space holds its own tabs, and only its own',
     (await titles(win)).join('|') === 'B1|B2', (await titles(win)).join(' | '));
 
-  await switchSpaceViaMenu(win, 'スペース');
+  await switchSpaceViaMenu(win, 'メイン');
   await win.locator('.tab:not(.add)').nth(2).click();   // A's active tab is Terminal
   await win.waitForTimeout(300);
   check('switching back by menu restores A\'s tabs again',
@@ -321,7 +321,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.waitForSelector('.tab:not(.add)');
   await win.waitForTimeout(1500);
 
-  check('the space you were in is the one you land in', (await spaceName(win)) === 'スペース',
+  check('the space you were in is the one you land in', (await spaceName(win)) === 'メイン',
     await spaceName(win));
   check('its tabs survived the restart, in order',
     (await titles(win)).join('|') === 'A1|A2|ターミナル', (await titles(win)).join(' | '));
@@ -332,7 +332,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   const listed = (await win.locator('.spacemenu-item-name').allTextContents()).map((t) => t.trim());
   const accels = (await win.locator('.spacemenu-accel').allTextContents()).map((t) => t.trim());
   await win.keyboard.press('Escape');
-  check('both spaces are listed, with their names', listed.join('|') === 'スペース|Beta Renamed',
+  check('both spaces are listed, with their names', listed.join('|') === 'メイン|Beta Renamed',
     listed.join(' | '));
   check('and each carries its Alt+N accelerator label', accels.join('|') === 'Alt+1|Alt+2',
     accels.join(' | '));
@@ -381,7 +381,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
     running > 0 && beats() > running, `${running} -> ${beats()} bytes`);
 
   await deleteSpace(win);
-  check('deleting a space moves you to a surviving one', (await spaceName(win)) === 'スペース',
+  check('deleting a space moves you to a surviving one', (await spaceName(win)) === 'メイン',
     await spaceName(win));
   // Counted in XTERMS, not in `.pane` elements. The claim is about the deleted
   // space's TERMINAL still being mounted somewhere, and since KAN-46 a files
@@ -427,7 +427,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   // (Beta, Space, Gamma) and unsorted (Space, Beta, Gamma) genuinely differ.
   await switchSpaceViaMenu(win, 'Beta');
   await openSpaceMenu(win);
-  await win.locator('.spacemenu-item', { hasText: /^スペースをピン留め$/ }).click();
+  await win.locator('.spacemenu-item', { hasText: /^ワークスペースをピン留め$/ }).click();
   await win.waitForTimeout(300);
 
   const rows = () => win.evaluate(() => {
@@ -453,7 +453,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await openSpaceMenu(win);
   let r = await rows();
   check('pinning the MIDDLE space (Beta) sorts it to the front; Space and Gamma keep THEIR relative order',
-    r.names.join('|') === 'Beta|スペース|Gamma', r.names.join(' | '));
+    r.names.join('|') === 'Beta|メイン|Gamma', r.names.join(' | '));
   check('exactly the pinned row carries the .pinned class and its marker',
     r.pinnedClass.join('|') === 'true|false|false' && r.marks.join('|') === 'true|false|false',
     `classes ${r.pinnedClass.join(',')} — markers ${r.marks.join(',')}`);
@@ -464,7 +464,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.keyboard.press('Escape');
 
   await openSpaceMenu(win);
-  await win.locator('.spacemenu-item', { hasText: /^スペースのピン留めを解除$/ }).click();
+  await win.locator('.spacemenu-item', { hasText: /^ワークスペースのピン留めを解除$/ }).click();
   await win.waitForTimeout(300);
   await openSpaceMenu(win);
   r = await rows();
@@ -478,16 +478,16 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   // They still earn their place paired with the assertions above that DO
   // distinguish the builds.
   check('unpinning returns the space to the unpinned run in its ORIGINAL relative position  [REGRESSION GUARD]',
-    r.names.join('|') === 'スペース|Beta|Gamma', r.names.join(' | '));
+    r.names.join('|') === 'メイン|Beta|Gamma', r.names.join(' | '));
   check('and the separator is gone — no pinned spaces left, no stray line  [REGRESSION GUARD]',
     r.seps === 0, String(r.seps));
   await win.keyboard.press('Escape');
 
   // Every space pinned: still no stray separator, and order untouched.
-  for (const name of ['スペース', 'Beta', 'Gamma']) {
+  for (const name of ['メイン', 'Beta', 'Gamma']) {
     await switchSpaceViaMenu(win, name);
     await openSpaceMenu(win);
-    await win.locator('.spacemenu-item', { hasText: /^スペースをピン留め$/ }).click();
+    await win.locator('.spacemenu-item', { hasText: /^ワークスペースをピン留め$/ }).click();
     await win.waitForTimeout(300);
   }
   await openSpaceMenu(win);
@@ -495,7 +495,7 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   check('every space pinned: still no stray separator  [REGRESSION GUARD]',
     r.seps === 0, String(r.seps));
   check('every space pinned: order preserved, nothing scrambled  [REGRESSION GUARD]',
-    r.names.join('|') === 'スペース|Beta|Gamma', r.names.join(' | '));
+    r.names.join('|') === 'メイン|Beta|Gamma', r.names.join(' | '));
   await win.keyboard.press('Escape');
 
   await win.waitForTimeout(500);

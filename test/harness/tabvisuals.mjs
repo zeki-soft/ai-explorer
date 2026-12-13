@@ -38,13 +38,11 @@ await win.waitForSelector('.tab:not(.add)');
 await win.waitForTimeout(500);
 
 // --- tab 2: a NEW file tab, then convert it in place into a Claude terminal
-// (the orange arrow / entry-open path), exactly like a user opening Claude
-// on a folder. We only need the tab to switch to terminalKind:'claude' —
+// from the command bar. We only need the tab to switch to terminalKind:'claude' —
 // not for the CLI to finish starting up — so no long wait here.
 await win.click('.tab.add');
 await win.waitForTimeout(600);
-await win.waitForSelector('.entry-open');
-await win.locator('.entry-open').first().click();
+await win.locator('.pane:not([hidden]) .commands').getByRole('button', { name: 'Claude で開く', exact: true }).click();
 await win.waitForTimeout(2000);
 
 // --- tab 3: one more file tab, so tabs 1 and 2 are BOTH unfocused when we

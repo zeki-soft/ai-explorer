@@ -15,9 +15,9 @@ export function NotifSetupCard({
       <div className="modal notif-setup" onClick={(e) => e.stopPropagation()}>
         <h2>セッション通知</h2>
         <p>
-          AI Explorer は、すべてのスペースで開いているすべての Claude セッションを監視します。
-          セッションが許可を求めたり、処理を終えてあなたを待っていたりすると、タブ・スペース・
-          スペースメニューに印を付けます — 見ていないスペースで止まっているセッションが
+          AI Explorer は、すべてのワークスペースで開いているすべての Claude セッションを監視します。
+          セッションが許可を求めたり、処理を終えてあなたを待っていたりすると、タブ・ワークスペース・
+          ワークスペースメニューに印を付けます — 見ていないワークスペースで止まっているセッションが
           気付かれないまま放置されることはありません。
         </p>
         <label className="settings-checkbox">

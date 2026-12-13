@@ -25,7 +25,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 const results = [];
 const check = (name, pass, detail = '') => {
@@ -320,7 +320,7 @@ try {
   if (!(await claudeRow.count())) {
     skip('§7-9: real Claude session tests', 'no ~/claudetest row in the home listing');
   } else {
-    await claudeRow.locator('.entry-open').click(); // orange arrow: Claude, in place
+    await openFolderInClaude(win, claudeRow);
     await win.waitForSelector(`${VIS}.xterm`, { timeout: 30_000 });
     await win.waitForTimeout(12_000);
     if ((await win.$eval(`${VIS}.xterm-rows`, (el) => el.textContent)).toLowerCase().includes('trust')) {
