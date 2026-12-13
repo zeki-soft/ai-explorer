@@ -398,8 +398,7 @@ console.log('\n3. a live Claude tab');
   const known = new Set(await ptyIds());
   await win.click('.tab.add');
   await win.waitForTimeout(700);
-  await win.waitForSelector('.entry-open', { timeout: 10_000 }).catch(() => {});
-  await win.locator('.entry-open').first().click();
+  await win.locator('.pane:not([hidden]) .commands').getByRole('button', { name: 'Claude で開く', exact: true }).click();
   await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 30_000 }).catch(() => {});
 
   let claudeId = null;

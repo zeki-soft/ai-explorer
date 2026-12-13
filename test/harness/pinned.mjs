@@ -372,12 +372,10 @@ let looseWidth;
   await tabMenu(win, 0, 'タブをピン留め');
 
   // Tab 2: a new file tab, converted in place into a Claude terminal, then
-  // pinned — same entry-open trick tabvisuals.mjs uses to avoid a real CLI
-  // round trip.
+  // pinned.
   await win.click('.tab.add');
   await win.waitForTimeout(600);
-  await win.waitForSelector('.entry-open');
-  await win.locator('.entry-open').first().click();
+  await win.locator('.pane:not([hidden]) .commands').getByRole('button', { name: 'Claude で開く', exact: true }).click();
   await win.waitForTimeout(2000);
   await tabMenu(win, 1, 'タブをピン留め');
 

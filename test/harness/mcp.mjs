@@ -56,7 +56,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import { spawn, execFileSync } from 'node:child_process';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 // An EXPLICIT throwaway profile, pid-suffixed. The whole of section 1 greps this
 // directory, so it must not be the developer's real one; and the single-instance
@@ -397,7 +397,7 @@ console.log('\n4 — list_tabs from a Claude session running in a tab');
   check('the scratch folder is visible to launch from', nrows === 1,
     `${nrows} rows for ${path.basename(CLAUDE_DIR)}`);
 
-  await rows.first().locator('.entry-open').click(); // orange arrow: Claude, in place
+  await openFolderInClaude(win, rows.first());
   await win.waitForSelector(VIS + '.xterm', { timeout: 25_000 });
   const claudeTab = win.locator('.tab', { hasText: path.basename(CLAUDE_DIR) }).first();
   const mounted = await win.locator(VIS + '.xterm').count();
@@ -682,8 +682,7 @@ const flat = (t) => t.replace(/\s+/g, '');
     await win3.locator('.tab.add').click();
     await win3.waitForTimeout(600);
     await goTo(win3, WORK);
-    await win3.locator('.entry', { hasText: path.basename(CLAUDE_DIR) })
-      .first().locator('.entry-open').click();
+    await openFolderInClaude(win3, win3.locator('.entry', { hasText: path.basename(CLAUDE_DIR) }).first());
     await win3.waitForSelector(VIS + '.xterm', { timeout: 25_000 });
     await waitPane(win3, (t) => TRUST.test(t) || READY.test(t), 60_000);
     return waitPane(win3, (t) => READY.test(t), 120_000, true);

@@ -45,7 +45,7 @@
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 const SKIP_MARKERS = process.argv.includes('--skip-markers');
 
@@ -187,7 +187,7 @@ let ptyId = null; // re-captured after restart; a pty handle does not survive on
   await win.waitForSelector('.entry');
   await goTo(win, WORK);
   const row = win.locator('.entry', { hasText: path.basename(SESSION_DIR) });
-  await row.first().locator('.entry-open').click();
+  await openFolderInClaude(win, row.first());
   await win.waitForSelector('[data-pty]', { timeout: 25_000 });
   check('the Claude tab has a pty handle before quitting', true);
 

@@ -72,7 +72,7 @@
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 const results = [];
 const check = (name, pass, detail = '') => {
@@ -690,7 +690,7 @@ let claudePty = null;
   if (!(await row.count())) {
     skip('Ctrl+V in a Claude tab', 'no ~/claudetest row in the home listing');
   } else {
-    await row.locator('.entry-open').click();          // orange arrow: Claude, in place
+    await openFolderInClaude(win, row);
     await win.waitForSelector(`${VIS}.xterm`, { timeout: 30_000 });
     await win.waitForTimeout(15_000);
     claudePty = await visiblePty();
