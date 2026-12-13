@@ -261,12 +261,12 @@ let ptyId = null;
   // The transition byte traffic could never produce: the turn ENDING, as
   // distinct from a gap in output. Generous, because this is a real model turn
   // at whatever effort the developer's Claude Code is set to.
-  const done = await waitStates(win, ptyId, (s) => s.at(-1) === 'idle', 300_000);
-  check('and IDLE when the turn ended', done.at(-1) === 'idle', JSON.stringify(done));
+  const done = await waitStates(win, ptyId, (s) => s.at(-1) === 'done', 300_000);
+  check('and DONE when the turn ended', done.at(-1) === 'done', JSON.stringify(done));
 
   // Ordering, not just membership: an implementation that emitted both on every
   // event would satisfy the two checks above and tell a consumer nothing.
-  check('working came before idle', done.indexOf('working') < done.lastIndexOf('idle'),
+  check('working came before done', done.indexOf('working') < done.lastIndexOf('done'),
     JSON.stringify(done));
 }
 

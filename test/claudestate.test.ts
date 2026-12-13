@@ -29,7 +29,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { HOOK_PATH, hookSettings, stateFromHook } from '../src/main/claudestate'
-import type { ClaudeState } from '../src/shared/types'
+import type { AgentState } from '../src/shared/types'
 
 // --- fakes -----------------------------------------------------------------
 
@@ -60,7 +60,7 @@ vi.mock('electron', () => ({
 }))
 
 import { CH } from '../src/shared/ipc'
-import { PtyManager } from '../src/main/pty'
+import { PtyManager, setMcpInjection } from '../src/main/pty'
 import { deliverClaudeState, registerPtyHandlers } from '../src/main/pty.handlers'
 
 const fakeWindow = { webContents: { send: (...a: unknown[]) => { sent.push(a) } } }
@@ -73,6 +73,7 @@ const live: string[] = []
 const spawnViaIpc = (opts: Record<string, unknown>): string => {
   const id: string = ipcHandlers.get(CH.ptySpawn)!(null, opts)
   live.push(id)
+  sent.length = 0 // 起動直後の通知は対象外。
   return id
 }
 
@@ -154,13 +155,20 @@ const notification = (notification_type: string) => ({
 // --- the state machine ------------------------------------------------------
 
 describe('stateFromHook: what Claude Code says it is doing', () => {
-  const cases: [string, unknown, ClaudeState][] = [
+  const cases: [string, unknown, AgentState][] = [
     ['a submitted prompt is work starting', USER_PROMPT_SUBMIT, 'working'],
     ['a tool about to run is work in progress', PRE_TOOL_USE, 'working'],
     ['a tool having run is work in progress', POST_TOOL_USE, 'working'],
     ['a failed tool is no longer waiting', { ...POST_TOOL_USE, hook_event_name: 'PostToolUseFailure' }, 'working'],
-    ['an interrupted turn is idle', { ...STOP, hook_event_name: 'Interrupt' }, 'idle'],
-    ['the turn ending is idle', STOP, 'idle'],
+    ['a tool interrupted by the user is a stopped turn',
+      { ...POST_TOOL_USE, hook_event_name: 'PostToolUseFailure', is_interrupt: true }, 'failed'],
+    ['a question tool is waiting for an answer', { ...PRE_TOOL_USE, tool_name: 'AskUserQuestion' }, 'awaiting-input'],
+    ['a plan to approve is waiting for an answer', { ...PRE_TOOL_USE, tool_name: 'ExitPlanMode' }, 'awaiting-input'],
+    ['a permission request is blocked on the user', { ...PRE_TOOL_USE, hook_event_name: 'PermissionRequest' }, 'awaiting-input'],
+    ['a turn ending on an API error has failed', { ...STOP, hook_event_name: 'StopFailure' }, 'failed'],
+    ['an MCP question is blocked on the user', notification('elicitation_dialog'), 'awaiting-input'],
+    ['an interrupted turn has failed', { ...STOP, hook_event_name: 'Interrupt' }, 'failed'],
+    ['the turn ending is done', STOP, 'done'],
     ['a permission prompt is blocked on the user', notification('permission_prompt'), 'awaiting-input'],
     ['the idle notification is idle', notification('idle_prompt'), 'idle'],
   ]
@@ -197,7 +205,7 @@ describe('stateFromHook: what Claude Code says it is doing', () => {
     // `agent_completed` reaching 'idle' would report the SESSION finished when a
     // subagent did; `auth_success` reaching anything at all would move a
     // session that is not running.
-    for (const t of ['auth_success', 'elicitation_dialog', 'elicitation_complete',
+    for (const t of ['auth_success', 'elicitation_complete',
       'elicitation_response', 'agent_needs_input', 'agent_completed']) {
       expect(stateFromHook(notification(t))).toBeNull()
     }
@@ -294,7 +302,8 @@ describe('hookSettings: the blob that has to make a state arrive', () => {
       event === 'Notification')
     expect(reachable).toEqual(registered)
     expect(registered).toEqual([
-      'Interrupt', 'Notification', 'PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'Stop', 'UserPromptSubmit',
+      'Interrupt', 'Notification', 'PermissionRequest', 'PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'Stop',
+      'StopFailure', 'UserPromptSubmit',
     ])
   })
 })
@@ -373,5 +382,21 @@ describe('PtyManager.ptyForSession', () => {
     const id = mgr.spawn({ path: CWD, resumeId: UUID, sessionId: OTHER }, () => {}, () => {})
     expect(mgr.ptyForSession(UUID)).toBe(id)
     expect(mgr.ptyForSession(OTHER)).toBeUndefined()
+  })
+})
+
+describe('#15 a session spawned with hooks starts out as ready', () => {
+  afterEach(() => setMcpInjection(null))
+  it('reports ready for a hooked Claude, and nothing for an agent-spawned one or a shell', () => {
+    setMcpInjection({ configPath: 'c.json', token: 't', settingsPath: 's.json' })
+    const spawn = (opts: Record<string, unknown>) => {
+      const id: string = ipcHandlers.get(CH.ptySpawn)!(null, opts)
+      live.push(id)
+      return id
+    }
+    const id = spawn({ path: CWD, sessionId: UUID })
+    spawn({ path: CWD, sessionId: OTHER, agentSpawned: true })
+    spawn({ path: CWD, shell: true })
+    expect(sent).toEqual([[CH.claudeState, id, 'ready']])
   })
 })

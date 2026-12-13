@@ -1,11 +1,12 @@
 import { Icon } from './components/Icon';
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { Tab } from './tabs';
-import type { ClaudeState, TabGroup } from '../shared/types';
+import type { AgentState, TabGroup } from '../shared/types';
 import type { CellKey, Side } from './gridlayout';
 import { useAppState, type DragPayload } from './appstate';
 import { GROUP_COLORS, moveGroupRun, reorderWithGroups, segments } from '../shared/groups';
 import { ContextMenu } from './components/ContextMenu';
+import { AgentStatus } from './components/AgentStatus';
 
 export const TAB_MIME = 'application/x-ce-tab';
 /** KAN-56 ドラッグ対象が移動元ペインで唯一のタブのときだけ付ける印。 */
@@ -58,7 +59,7 @@ interface Props {
   splitActions: SplitActions;
   activeId: string;
   /** KAN-73 端末 ID に対応する状態。報告がなければ推測しない。 */
-  claudeState: ReadonlyMap<string, ClaudeState>;
+  claudeState: ReadonlyMap<string, AgentState>;
   onSelect: (id: string) => void;
   onClose: (id: string) => void;
   onAdd: () => void;
@@ -297,11 +298,9 @@ export function TabBar({
     if (dnd?.kind === 'tab' && dnd.ids.has(t.id)) cls += ' dragging';
     if (springId === t.id) cls += ' spring-target';
     const isTerminal = t.view === 'terminal';
-    const isClaude = isTerminal && t.terminalKind === 'claude';
-    // KAN-74 復元後の未起動タブや状態未報告の端末は不明のまま表示する。
-    const cState: ClaudeState | undefined = isClaude && t.ptyId ? claudeState.get(t.ptyId) : undefined;
-    // KAN-76 入力待ちは点と枠で区別し、別の状態として保存しない。
-    if (cState === 'awaiting-input') cls += ' needs-input';
+    const agent = isTerminal && t.terminalKind !== 'shell' ? t.terminalKind ?? null : null;
+    // KAN-74 復元後の未起動タブや状態を追えない端末は、状態を表示しない。
+    const state = agent && t.ptyId ? claudeState.get(t.ptyId) : undefined;
     return (
       <button
         key={t.id}
@@ -330,9 +329,8 @@ export function TabBar({
         onDragLeave={() => { if (springId === t.id) clearSpring(); }}
       >
         <span className="tab-icon">
-          {isClaude
-            ? <span className={cState ? `tab-status ${cState}` : 'tab-status'} />
-            : <Icon name={t.terminalKind === 'codex' || t.terminalKind === 'antigravity' ? t.terminalKind : isTerminal ? 'terminal' : t.view === 'viewer' ? 'file' : 'folder'} />}
+          {state && <AgentStatus state={state} />}
+          <Icon name={agent ?? (isTerminal ? 'terminal' : t.view === 'viewer' ? 'file' : 'folder')} />
         </span>
         {/* 固定中はアイコンだけ表示し、名前と閉じるボタンを隠す。 */}
         {renaming === t.id

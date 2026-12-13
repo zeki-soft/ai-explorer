@@ -12,6 +12,8 @@ type Handle = {
   proc: pty.IPty
   agentSpawned?: boolean
   sessionId?: string
+  /** #15 状態を通知するフックを渡して起動した端末。 */
+  hooked?: boolean
   /** KAN-100 通常のシェル端末に限り実行ファイル名を記録する。 */
   shellFile?: string
 }
@@ -209,7 +211,12 @@ export class PtyManager {
   private onAgentSession: (ptyId: string, sessionId: string) => void = () => {}
   private codexWatcher = new CodexSessionWatcher((id, sessionId) => this.onAgentSession(id, sessionId))
   /** #14 Antigravity の会話 ID もログから分かった時点で通知する。会話を切り替えたときも通知する。 */
-  private antigravityWatcher = new AntigravityLogWatcher((id, sessionId) => this.onAgentSession(id, sessionId))
+  private antigravityWatcher = new AntigravityLogWatcher(
+    (id, sessionId) => this.onAgentSession(id, sessionId),
+    (id) => this.onInterrupted(id),
+  )
+  /** #15 Antigravity が端末に通知しない中断を、ログから検出して通知する。 */
+  onInterrupted: (ptyId: string) => void = () => {}
 
   spawn(
     opts: {
@@ -311,7 +318,9 @@ export class PtyManager {
       onExit(id, exitCode)
       this.forget(id)
     })
-    this.handles.set(id, { proc, agentSpawned: opts.agentSpawned, sessionId })
+    this.handles.set(id, {
+      proc, agentSpawned: opts.agentSpawned, sessionId, hooked: !!agentControl,
+    })
     if (sessionId) this.sessions.set(sessionId, id)
     return id
   }
@@ -358,6 +367,11 @@ export class PtyManager {
     const { file, args } = cliCommand(AGY, agyArgs)
     const env = agentEnv()
     for (const k of INHERITED_ANTIGRAVITY_VARS) delete env[k]
+    // #15 xterm は OSC 7501 を読めるので、CLI の端末検出を省略する。
+    if (env.AGY_CLI_OSC7501?.toLowerCase() !== 'off') {
+      env.AGY_CLI_OSC7501 = 'on'
+      env.AGY_CLI_OSC7501_MESSAGES = 'brief'
+    }
 
     let proc: pty.IPty
     try {
@@ -394,6 +408,11 @@ export class PtyManager {
     handle.sessionId = sessionId
     this.sessions.set(sessionId, id)
     return true
+  }
+
+  /** #15 状態を通知するフックを渡して起動したか。 */
+  hooked(id: string): boolean {
+    return this.handles.get(id)?.hooked === true
   }
 
   /** KAN-73 対象の Claude セッションを実行中の端末を返す。 */

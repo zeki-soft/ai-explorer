@@ -1,4 +1,4 @@
-import type { ClaudeState, Settings } from '../shared/types'
+import type { AgentState, Settings } from '../shared/types'
 import { enteredAwaitingInput } from './notify'
 
 /** KAN-80 自動切り替えの判定を副作用から分離する。 */
@@ -20,13 +20,13 @@ export function isTypingActive(
 export interface AutoSwitchFocus {
   /** 文字入力中の抑止条件。 */
   typingActive: boolean
-  /** 表示中の Claude の状態。報告がなければ未定義。 */
-  activeState: ClaudeState | undefined
+  /** 表示中のエージェントの状態。報告がなければ未定義。 */
+  activeState: AgentState | undefined
 }
 
 /** KAN-80 切り替え条件を一括判定し、状態変化による往復を避ける。 */
 export function shouldAutoSwitch(
-  state: { prev: ClaudeState | undefined; next: ClaudeState },
+  state: { prev: AgentState | undefined; next: AgentState },
   settings: Pick<Settings, 'autoSwitchOnInput'>,
   focus: AutoSwitchFocus,
 ): boolean {

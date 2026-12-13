@@ -27,6 +27,14 @@ export function antigravityLogPath(ptyId: string, dir = join(tmpdir(), 'ai-explo
   return join(dir, `${ptyId}.log`)
 }
 
+const CANCELLED = /Cancelling in-progress response for conversation ([0-9a-f-]{36})/gi
+
+/** #15 ログの断片で、指定した会話の応答が中断されたか。 */
+export function wasCancelled(text: string, conversationId: string): boolean {
+  for (const m of text.matchAll(CANCELLED)) if (m[1].toLowerCase() === conversationId) return true
+  return false
+}
+
 /** ログの断片から、最後に開いた会話の ID を返す。 */
 export function lastConversationId(text: string): string | undefined {
   let id: string | undefined
@@ -73,7 +81,10 @@ export class AntigravityLogWatcher {
   private timer: ReturnType<typeof setInterval> | null = null
   private swept = new Set<string>()
 
-  constructor(private onFound: (ptyId: string, sessionId: string) => void) {}
+  constructor(
+    private onFound: (ptyId: string, sessionId: string) => void,
+    private onCancelled: (ptyId: string) => void = () => {},
+  ) {}
 
   /** current は再開した会話の ID。同じ ID は通知しない。 */
   add(ptyId: string, file: string, current?: string): void {
@@ -110,10 +121,13 @@ export class AntigravityLogWatcher {
       // 行の途中で読み終えた分は、次の回に続きと合わせて調べる。
       const cut = text.lastIndexOf('\n') + 1
       w.rest = text.slice(cut)
-      const id = lastConversationId(text.slice(0, cut))
-      if (!id || id === w.current) continue
-      w.current = id
-      this.onFound(ptyId, id)
+      const lines = text.slice(0, cut)
+      const id = lastConversationId(lines)
+      if (id && id !== w.current) {
+        w.current = id
+        this.onFound(ptyId, id)
+      }
+      if (w.current && wasCancelled(lines, w.current)) this.onCancelled(ptyId)
     }
   }
 

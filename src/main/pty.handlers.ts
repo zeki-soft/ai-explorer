@@ -2,7 +2,7 @@ import { ipcMain, BrowserWindow } from 'electron';
 import { CH } from '../shared/ipc';
 import { PtyManager } from './pty';
 import { agentSpawnedTabCount } from './workspace';
-import type { ClaudeState } from '../shared/types';
+import type { AgentState } from '../shared/types';
 
 // KAN-41 MCP から稼働中のセッションを参照できるようモジュールで保持する。
 const mgr = new PtyManager();
@@ -14,7 +14,7 @@ export const agentSessionCount = (): number => Math.max(mgr.agentSessions(), age
 let window: () => BrowserWindow | null = () => null;
 
 /** KAN-73 報告されたセッションを端末に対応付けてレンダラーへ通知する。 */
-export function deliverClaudeState(sessionId: string, state: ClaudeState, promptPty?: string): boolean {
+export function deliverClaudeState(sessionId: string, state: AgentState, promptPty?: string): boolean {
   let ptyId = mgr.ptyForSession(sessionId);
   if (promptPty && promptPty !== ptyId) {
     if (!mgr.changeSession(promptPty, sessionId)) return false;
@@ -30,12 +30,17 @@ export function registerPtyHandlers(getWindow: () => BrowserWindow | null) {
   window = getWindow;
   const send = (ch: string, ...args: unknown[]) => getWindow()?.webContents.send(ch, ...args);
 
-  ipcMain.handle(CH.ptySpawn, (_e, opts: {
-    path: string; resumeId?: string; shell?: boolean; sessionId?: string; codex?: boolean; antigravity?: boolean
-    agentSpawned?: boolean // ここでは転送のみ。制約は spawn で適用する。
-  }) =>
-    mgr.spawn(opts, (id, d) => send(CH.ptyData, id, d), (id, code) => send(CH.ptyExit, id, code),
-      (id, sessionId) => send(CH.claudeSession, id, sessionId)));
+  mgr.onInterrupted = (id) => send(CH.claudeState, id, 'failed');
+
+  type SpawnOpts = Parameters<PtyManager['spawn']>[0];
+  // agentSpawned はここでは転送のみ。制約は spawn で適用する。
+  ipcMain.handle(CH.ptySpawn, (_e, opts: SpawnOpts) => {
+    const id = mgr.spawn(opts, (i, d) => send(CH.ptyData, i, d), (i, code) => send(CH.ptyExit, i, code),
+      (i, sessionId) => send(CH.claudeSession, i, sessionId));
+    // #15 状態を追える端末は、最初の通知が届くまで待機として表示する。
+    if (mgr.hooked(id)) send(CH.claudeState, id, 'ready');
+    return id;
+  });
   ipcMain.on(CH.ptyWrite, (_e, id: string, data: string) => mgr.write(id, data));
   ipcMain.on(CH.ptyResize, (_e, id: string, cols: number, rows: number) => mgr.resize(id, cols, rows));
   ipcMain.on(CH.ptyKill, (_e, id: string) => mgr.kill(id));

@@ -107,8 +107,15 @@ export type GitStatusResult =
 
 export type PtyStatus = 'running' | 'waiting' | 'stopped'
 
-/** KAN-73 端末の出力量ではなくフックから得た Claude の動作状態。 */
-export type ClaudeState = 'working' | 'awaiting-input' | 'idle' | 'stopped'
+/**
+ * #15 エージェントのタブの状態。
+ * ready は起動してまだ何も報告がない状態、idle は待機を報告したか完了から時間がたった状態。
+ * failed はターンの中断か失敗。
+ * exited と crashed はプロセスの正常終了と異常終了。
+ */
+export type AgentState =
+  | 'ready' | 'working' | 'awaiting-input' | 'done' | 'idle'
+  | 'failed' | 'exited' | 'crashed'
 
 // 検索
 

@@ -1,10 +1,10 @@
 /** KAN-78 デスクトップとタスクバーに未読を表示する条件。 */
 
-import type { ClaudeState } from '../shared/types'
+import type { AgentState } from '../shared/types'
 
 /** KAN-56 タブの入力待ち表示と同じ判定に揃える。 */
 export function attentionNeeded(
-  states: ReadonlyMap<string, ClaudeState>,
+  states: ReadonlyMap<string, AgentState>,
   focused: boolean,
   visiblePtyId: string | null,
 ): boolean {
