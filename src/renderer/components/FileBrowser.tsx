@@ -668,7 +668,15 @@ export function FileBrowser({
   );
   const single = selectedPaths.length === 1 ? selectedPaths[0] : undefined;
   return (
-    <div className="filebrowser">
+    <div
+      className="filebrowser"
+      // マウスの「戻る」(3)「進む」(4) ボタン。ポインターのあるペインに効かせる。
+      onMouseUp={(ev) => {
+        if ((ev.button !== 3 && ev.button !== 4) || confirmDel || confirmRequest || menu) return;
+        ev.preventDefault();
+        setHistory(ev.button === 3 ? goBack : goForward);
+      }}
+    >
       <NavBar
         cwd={dir}
         parent={parent}

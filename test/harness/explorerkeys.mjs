@@ -163,6 +163,26 @@ check('Backspace goes back in history (to delta), not up', afterBack.join() === 
 await press('Alt+ArrowLeft'); // テスト用フォルダーへ戻す
 await win.waitForTimeout(500);
 
+console.log('\n10b. マウスの「戻る」「進む」ボタン');
+// Playwright の mouse は親指ボタンを送れないため、CDP で直接送る。
+const cdp = await win.context().newCDPSession(win);
+const sideClick = async (button) => {
+  const b = await win.locator(VIS + '.entries').boundingBox();
+  const at = { x: b.x + b.width / 2, y: b.y + b.height / 2, button, clickCount: 1 };
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...at });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...at });
+  await win.waitForTimeout(500);
+};
+const listed = async () => (await win.locator(VIS + '.entry .entry-label span').allTextContents()).slice(0, 2).join();
+await win.locator(VIS + '.entry').nth(0).click(); // delta
+await press('Enter');
+await win.waitForTimeout(500);
+await sideClick('back');
+check('the mouse Back button goes back', (await listed()).startsWith('delta'), await listed());
+await sideClick('forward');
+check('the mouse Forward button goes forward', (await listed()) === 'inside.txt', await listed());
+await sideClick('back');
+
 console.log('\n11. Ctrl+C / X / V を他のアプリと共有');
 // OS のクリップボードを外から読み書きする。このテストは利用者のクリップボードを上書きするため、最後にテキストを戻す。
 const savedText = await app.evaluate(({ clipboard }) => clipboard.readText());
