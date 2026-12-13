@@ -73,18 +73,22 @@ export function SpaceMenu({
     setAdding(false)
   }
 
-  /** KAN-66 ドラッグ中にボタン上で待つと移動先の一覧を開く。 */
+  /** KAN-66 ドラッグがボタンに到達したら移動先の一覧を開く。 */
   useEffect(() => {
-    const over = (e: DragEvent) => {
+    const openOnDrag = (e: DragEvent) => {
       const el = ref.current
       if (!el || open || !e.dataTransfer || !movable(e.dataTransfer)) return
       const r = el.getBoundingClientRect()
       if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)
         setOpen(true)
     }
-    // メニュー自身が伝播を止める前に、ボタン上のドラッグも捕捉する。
-    window.addEventListener('dragover', over, true)
-    return () => window.removeEventListener('dragover', over, true)
+    // Windows のネイティブドラッグでは、進入後の dragover がドロップ直前まで届かないことがある。
+    window.addEventListener('dragenter', openOnDrag, true)
+    window.addEventListener('dragover', openOnDrag, true)
+    return () => {
+      window.removeEventListener('dragenter', openOnDrag, true)
+      window.removeEventListener('dragover', openOnDrag, true)
+    }
   }, [open])
 
   // 外側のクリックで閉じる。
