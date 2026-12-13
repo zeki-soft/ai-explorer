@@ -98,14 +98,14 @@ describe('parseCliArgs: path resolution', () => {
   it('resolves a relative path against the CALLER cwd', () => {
     // second-instance hands us the other process's workingDirectory; resolving
     // against ours would silently open the wrong folder.
-    expect(parseCliArgs([EXE, '--open', 'sub\\dir'], CWD)?.path)
-      .toBe('C:\\base\\sub\\dir')
+    expect(parseCliArgs([EXE, '--open', 'sub\\dir'], CWD))
+      .toMatchObject({ path: 'C:\\base\\sub\\dir' })
   })
 
   it('keeps a drive root intact', () => {
     // Explorer's %V on a drive root is exactly 'C:\' — resolve() must not eat
     // the trailing separator and hand the app 'C:' (a relative drive path).
-    expect(parseCliArgs([EXE, '--open', 'C:\\'], CWD)?.path).toBe('C:\\')
+    expect(parseCliArgs([EXE, '--open', 'C:\\'], CWD)).toMatchObject({ path: 'C:\\' })
   })
 })
 
@@ -133,5 +133,28 @@ describe('resolveCliIntent', () => {
 
   it('--new-session <file> is refused, not promoted to its parent folder (the C13 boundary)', async () => {
     await expect(resolveCliIntent({ cmd: 'new-session', path: THIS_FILE })).resolves.toBeNull()
+  })
+})
+
+// #22 ジャンプリストから渡すワークスペース指定。
+describe('--workspace <id>', () => {
+  it('is parsed as a workspace id, not as a path', () => {
+    expect(parseCliArgs([EXE, '--workspace', 'space-default'], CWD))
+      .toEqual({ cmd: 'workspace', id: 'space-default' })
+  })
+
+  it('is found after the app path of a dev relaunch', () => {
+    expect(parseCliArgs(['C:\\e\\electron.exe', 'C:\\repo', '--workspace', 'abc'], CWD))
+      .toEqual({ cmd: 'workspace', id: 'abc' })
+  })
+
+  it('without a value produces nothing', () => {
+    expect(parseCliArgs([EXE, '--workspace'], CWD)).toBeNull()
+    expect(parseCliArgs([EXE, '--workspace', '--open', 'C:\\r'], CWD)).toBeNull()
+  })
+
+  it('resolves to switch-workspace without touching the disk', async () => {
+    await expect(resolveCliIntent({ cmd: 'workspace', id: 'abc' }))
+      .resolves.toEqual({ cmd: 'switch-workspace', id: 'abc' })
   })
 })

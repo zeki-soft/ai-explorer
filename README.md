@@ -34,7 +34,7 @@ cd ai-explorer
 npm install
 npm run package          # → dist/AI Explorer Setup x.y.z.exe
 ```
-できあがった `dist/` 内のインストーラーを実行します。開発しながら動かす場合は、代わりに `npm run dev` を使います。
+できあがった `dist/` 内のインストーラーを実行します。開発しながら動かす場合は、代わりに `npm run dev` を使います。開発サーバーを停止したあともタスクバーから起動できるように、`npm run dev` は起動前にビルドを作成します。
 
 ## どんなアプリで、なぜ作ったのか
 

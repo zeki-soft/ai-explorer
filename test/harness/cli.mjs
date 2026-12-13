@@ -83,7 +83,7 @@ let baselineMs;    // instance 1's launch→tab-strip time, the BEFORE number fo
 console.log(`\ninstance 1 — cold start with --open ${ROOT}`);
 {
   const launchedAt = Date.now();
-  const { win, close } = await launchApp({ userDataDir: PROFILE, extraArgs: ['--open', ROOT] });
+  const { win, close } = await launchApp({ userDataDir: PROFILE, homeTab: false, extraArgs: ['--open', ROOT] });
   await win.waitForSelector('.tab:not(.add)');
   // The same measurement check 7 makes, on the same code path, with a --open
   // the OS can answer instantly — i.e. what a launch costs on this machine
@@ -93,12 +93,12 @@ console.log(`\ninstance 1 — cold start with --open ${ROOT}`);
   baselineMs = Date.now() - launchedAt;
   await win.waitForTimeout(2_000); // restore + the gated argv tab behind it
 
-  // 1. cold start lands on the path. Fresh profile, so: the home tab plus ours.
+  // 1. A fresh profile opens only the requested path.
   let ts = await titles(win);
   let act = await activeTitle(win);
   const entries = await win.locator('.entry').count();
   check('cold start opened a tab on the argv path and focused it',
-    ts.length === 2 && ts[1] === ROOT_TAB && act === ROOT_TAB && entries > 5,
+    ts.length === 1 && ts[0] === ROOT_TAB && act === ROOT_TAB && entries > 5,
     `${ts.join(' | ')} — active "${act}", ${entries} entries`);
 
   // 2. a second launch does not become a second app.
@@ -245,8 +245,8 @@ console.log(`\ninstance 1 — cold start with --open ${ROOT}`);
 
 // --- instance 2: the restore race ------------------------------------------
 // App.tsx's restore ends in a *replacing* setTabs(restored). An argv tab that
-// landed before it resolved used to be silently destroyed; the renderer now
-// holds it behind a gate and appends it as restore's last act. This is that
+// landed before it resolved used to be silently destroyed. Main now sends the
+// command once the renderer has restored the workspace. This is that
 // regression test, and it is the reason the argv tab is APPENDED and not
 // substituted for the workspace.
 console.log('\ninstance 2 — relaunch with --open, expect restore + one appended tab');
@@ -262,9 +262,7 @@ console.log('\ninstance 2 — relaunch with --open, expect restore + one appende
   const kept = beforeRestart.every((t) => ts.includes(t));
   check('every previously-open tab is still present', kept,
     kept ? '' : `missing: ${beforeRestart.filter((t) => !ts.includes(t)).join(', ')}`);
-  // NOT `act === 'Claude Explorer'`: this run's titles have THREE tabs sharing
-  // that name (home's folder name can coincide, plus the earlier --new-session
-  // tab, plus this argv tab), so a title-string match would pass even if the
+  // Several tabs can share the same title, so a title-string match would pass even if the
   // persisted (restored) tab kept focus instead of the argv one — exactly the
   // regression this check exists to catch. Assert the active tab's INDEX is
   // last instead, which is unambiguous regardless of duplicate titles.
@@ -319,9 +317,9 @@ console.log('\ninstance 3 — cold start with --open on an unreachable UNC host'
     // launch that never produces a window must be reported as a FAILURE with a
     // number, not as an exception that takes the whole harness down.
     const { win, close } = await launchApp({
-      userDataDir: coldProfile, extraArgs: ['--open', dead(host)], timeout: 60_000,
+      userDataDir: coldProfile, homeTab: false, extraArgs: ['--open', dead(host)], timeout: 60_000,
     });
-    await win.waitForSelector('.tab:not(.add)', { timeout: 60_000 });
+    await win.waitForSelector('.startscreen', { timeout: 60_000 });
     coldMs = Date.now() - at;
     tabs = (await titles(win)).length;
     await close();
@@ -330,11 +328,9 @@ console.log('\ninstance 3 — cold start with --open on an unreachable UNC host'
     console.log(`  (launch never gave a usable window: ${e.message.split('\n')[0]})`);
   }
   const witnessMs = await witness;
-  // Only the home tab: the dead path is unreachable, so it opens nothing (check
-  // 5's rule) — and a painted tab strip is the proof the window is really up and
-  // running its renderer, not merely a handle Playwright got hold of.
+  // The unreachable path opens no tabs. The start screen proves the renderer painted.
   check('a cold start whose argv names an unreachable UNC host still paints its window immediately',
-    witnessMs > 5_000 && coldMs < baselineMs + 8_000 && tabs === 1,
+    witnessMs > 5_000 && coldMs < baselineMs + 8_000 && tabs === 0,
     `window + tab strip in ${coldMs}ms (baseline ${baselineMs}ms for a local --open), ${tabs} tab; `
       + `${dead(witnessHost)} took ${witnessMs}ms to resolve here`
       + (witnessMs > 5_000 ? '' : ' — NOT SLOW, so this check proved nothing'));
