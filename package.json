@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "out/main/index.js",
   "scripts": {
+    "predev": "electron-vite build",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
@@ -77,6 +78,10 @@
         {
           "from": "node_modules/@vscode/ripgrep-win32-x64/bin/rg.exe",
           "to": "rg.exe"
+        },
+        {
+          "from": "img/icon.ico",
+          "to": "icon.ico"
         }
       ]
     },
