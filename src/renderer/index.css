@@ -50,8 +50,9 @@ svg { flex: none; pointer-events: none; }
 }
 .app > .tabbar .tab:not(.add) { height: 35px; }
 .app > .tabbar .tabgroup { flex: 0 1 auto; }
-.app > .tabbar .tab.active:not(.pinned) { min-width: min(210px, 20vw); }
 .app > .tabbar .tab:not(.add, .pinned) { flex: 0 1 210px; }
+/* KAN-33 選択中のタブは名前に合わせて 40ch まで広げる。 */
+.app > .tabbar .tab.active:not(.pinned) { flex-basis: auto; min-width: min(210px, 20vw); }
 .tab:hover { background: var(--hover); }
 .tab.active { background: var(--bg); max-width: 40ch; box-shadow: 0 -1px 3px #0001; }
 .tab-icon { display: inline-flex; align-items: center; flex: none; }
