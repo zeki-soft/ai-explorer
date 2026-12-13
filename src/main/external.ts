@@ -70,7 +70,7 @@ function openLinux(path: string, i = 0): void {
   const t = LINUX_TERMINALS[i];
   if (!t) {
     return explain(
-      '対応するターミナルエミュレーターが見つかりませんでした。Claude Explorer は ' +
+      '対応するターミナルエミュレーターが見つかりませんでした。AI Explorer は ' +
         LINUX_TERMINALS.map((x) => x.cmd).join(', ') +
         ' を探します。いずれかをインストールするか、自分でターミナルを開いて claude を実行してください。',
     );

@@ -29,7 +29,7 @@ export function SpawnConfirm({
   return (
     <div className="modal-backdrop" onClick={() => onAnswer(false)}>
       <div className="modal spawn-modal" onClick={(e) => e.stopPropagation()}>
-        <p>Claude Explorer で実行中のエージェントが、次のフォルダーで新しい <b>Claude Code</b> セッションを開始しようとしています:</p>
+        <p>AI Explorer で実行中のエージェントが、次のフォルダーで新しい <b>Claude Code</b> セッションを開始しようとしています:</p>
         <code className="spawn-path">{request.path}</code>
         <p className="spawn-warn">
           あなたの権限と、そのフォルダーの CLAUDE.md・フック・設定で実行されます —

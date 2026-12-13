@@ -154,7 +154,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             disabled={!loaded}
             onChange={(e) => setAgentControl(e.target.checked)}
           />
-          <span>Claude セッションに Claude Explorer の操作を許可する</span>
+          <span>Claude セッションに AI Explorer の操作を許可する</span>
         </label>
         {/* エージェントに公開する4つの操作を明示する。 */}
         <p className="settings-hint">
@@ -180,7 +180,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </select>
         </label>
         <p className="settings-hint">
-          この数を超えると、Claude Explorer は新しいセッションごとに確認します — 拒否はしないので、
+          この数を超えると、AI Explorer は新しいセッションごとに確認します — 拒否はしないので、
           承認し続けることができます。セッションが開いたタブは閉じるまでカウントされます。ただし、
           Claude がすでに終了しているタブは、新しいセッションのために枠が必要になると自動で閉じられます。
         </p>
@@ -228,7 +228,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             disabled={!loaded}
             onChange={(e) => setNotifyDesktop(e.target.checked)}
           />
-          <span>Claude Explorer がアクティブなウィンドウでないときもデスクトップ通知を表示する</span>
+          <span>AI Explorer がアクティブなウィンドウでないときもデスクトップ通知を表示する</span>
         </label>
         <label className="settings-checkbox">
           <input

@@ -19,7 +19,7 @@
     "file-manager",
     "windows"
   ],
-  "author": "Claude Explorer contributors",
+  "author": "AI Explorer contributors",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -52,7 +52,7 @@
   },
   "build": {
     "appId": "com.danma.claude-explorer",
-    "productName": "Claude Explorer",
+    "productName": "AI Explorer",
     "npmRebuild": false,
     "publish": [
       {
@@ -83,7 +83,7 @@
     "mac": {
       "target": "dmg",
       "category": "public.app-category.developer-tools",
-      "artifactName": "Claude-Explorer-${version}-${arch}.${ext}",
+      "artifactName": "AI-Explorer-${version}-${arch}.${ext}",
       "notarize": false,
       "extraResources": [
         {
@@ -95,7 +95,7 @@
     "linux": {
       "target": "AppImage",
       "category": "Development",
-      "artifactName": "Claude-Explorer-${version}-${arch}.${ext}",
+      "artifactName": "AI-Explorer-${version}-${arch}.${ext}",
       "desktop": {
         "entry": {
           "Comment": "Browse folders, open Claude Code in an embedded terminal",
@@ -116,7 +116,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Claude Explorer"
+      "shortcutName": "AI Explorer"
     },
     "icon": "img/icon.png",
     "extraResources": [

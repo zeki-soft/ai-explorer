@@ -17,7 +17,7 @@ export function initUpdater(): void {
     const choice = dialog.showMessageBoxSync({
       type: 'info',
       title: 'アップデートの準備完了',
-      message: `Claude Explorer ${info.version} をダウンロードしました。`,
+      message: `AI Explorer ${info.version} をダウンロードしました。`,
       detail: '今すぐ再起動してアップデートを適用するか、次回終了時にインストールされます。',
       buttons: ['今すぐ再起動', '後で'],
       defaultId: 0,

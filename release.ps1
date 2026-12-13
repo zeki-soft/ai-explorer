@@ -9,9 +9,9 @@ $version = (Get-Content "$PSScriptRoot\package.json" -Raw | ConvertFrom-Json).ve
 $dist = Join-Path $PSScriptRoot 'dist'
 
 # GitHub の空白変換に備え、latest.yml が参照するハイフン区切りの名前でコピーする。
-$exe = Join-Path $dist "Claude-Explorer-Setup-$version.exe"
-Copy-Item (Join-Path $dist "Claude Explorer Setup $version.exe") $exe -Force
-Copy-Item (Join-Path $dist "Claude Explorer Setup $version.exe.blockmap") "$exe.blockmap" -Force
+$exe = Join-Path $dist "AI-Explorer-Setup-$version.exe"
+Copy-Item (Join-Path $dist "AI Explorer Setup $version.exe") $exe -Force
+Copy-Item (Join-Path $dist "AI Explorer Setup $version.exe.blockmap") "$exe.blockmap" -Force
 
 gh release create "v$version" --draft --title "v$version" --generate-notes `
   $exe "$exe.blockmap" (Join-Path $dist 'latest.yml')

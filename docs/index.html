@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Claude Explorer — Manual</title>
-<meta name="description" content="Everything Claude Explorer does: features, menus, commands and keyboard shortcuts.">
-<meta property="og:title" content="Claude Explorer — Manual">
-<meta property="og:description" content="Everything Claude Explorer does: features, menus, commands and keyboard shortcuts.">
+<title>AI Explorer — Manual</title>
+<meta name="description" content="Everything AI Explorer does: features, menus, commands and keyboard shortcuts.">
+<meta property="og:title" content="AI Explorer — Manual">
+<meta property="og:description" content="Everything AI Explorer does: features, menus, commands and keyboard shortcuts.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23C15F3C'/%3E%3Cpath d='M6 10h7l2 2h11v11H6z' fill='%23F5F1E8'/%3E%3C/svg%3E">
 <style>
@@ -109,7 +109,7 @@ footer p{max-width:none}
 <nav class="toc">
   <a class="brand" href="#top">
     <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#C15F3C"/><path d="M6 10h7l2 2h11v11H6z" fill="#F5F1E8"/></svg>
-    <b>Claude Explorer</b>
+    <b>AI Explorer</b>
   </a>
   <span class="ver">v1.0.0</span>
   <ol>
@@ -145,7 +145,7 @@ footer p{max-width:none}
 <main id="top">
 
 <header class="hero">
-  <h1>Claude Explorer</h1>
+  <h1>AI Explorer</h1>
   <p class="lede">A file manager built around one thing: launching Claude Code from any folder in one action &mdash; and keeping every session you start somewhere you can actually see it.</p>
   <div class="pills">
     <span class="pill">v0.10.1</span>
@@ -159,12 +159,12 @@ footer p{max-width:none}
 <section id="install">
 <h2><span class="n">01</span>Install &amp; requirements</h2>
 
-<p>Claude Explorer launches the <a href="https://claude.com/claude-code">Claude Code</a> CLI you already have. It does <em>not</em> bundle one &mdash; install Claude Code first and make sure <code>claude</code> runs in a terminal.</p>
+<p>AI Explorer launches the <a href="https://claude.com/claude-code">Claude Code</a> CLI you already have. It does <em>not</em> bundle one &mdash; install Claude Code first and make sure <code>claude</code> runs in a terminal.</p>
 
 <h4>From a release</h4>
 <ol class="body">
   <li>Download the artifact for your platform from the <a href="https://github.com/zeki-soft/ai-explorer/releases">Releases page</a>.</li>
-  <li>Run it. On Windows you get a Desktop shortcut and a Start Menu entry, plus an <b>Open in Claude Explorer</b> entry on the right-click menu of any folder.</li>
+  <li>Run it. On Windows you get a Desktop shortcut and a Start Menu entry, plus an <b>Open in AI Explorer</b> entry on the right-click menu of any folder.</li>
   <li>Running a newer installer later upgrades in place and keeps your settings, recent folders and workspace.</li>
 </ol>
 
@@ -172,7 +172,7 @@ footer p{max-width:none}
 <pre><code>git clone https://github.com/zeki-soft/ai-explorer.git
 cd ai-explorer
 npm install
-npm run package     # -> dist/Claude Explorer Setup x.y.z.exe
+npm run package     # -> dist/AI Explorer Setup x.y.z.exe
 
 npm run dev         # or: live development</code></pre>
 
@@ -491,7 +491,7 @@ npm run dev         # or: live development</code></pre>
 </tbody>
 </table></div>
 
-<p>Claude Explorer finds the <code>claude</code> executable itself by scanning PATH plus <code>~/.local/bin</code> (and Homebrew's directories on macOS), because neither Windows nor a Dock-launched macOS app resolves a bare command name the way your shell does.</p>
+<p>AI Explorer finds the <code>claude</code> executable itself by scanning PATH plus <code>~/.local/bin</code> (and Homebrew's directories on macOS), because neither Windows nor a Dock-launched macOS app resolves a bare command name the way your shell does.</p>
 
 <h3>Keys inside a terminal</h3>
 <div class="tw"><table>
@@ -510,7 +510,7 @@ npm run dev         # or: live development</code></pre>
 <section id="awareness">
 <h2><span class="n">13</span>Session awareness</h2>
 
-<p>Claude Explorer injects HTTP hooks into the sessions it launches, so a session reports its own state instead of the app guessing from terminal output.</p>
+<p>AI Explorer injects HTTP hooks into the sessions it launches, so a session reports its own state instead of the app guessing from terminal output.</p>
 
 <div class="tw"><table>
 <thead><tr><th>State</th><th>Means</th></tr></thead>
@@ -667,11 +667,11 @@ npm run dev         # or: live development</code></pre>
 <tbody>
 <tr><td><b>IDE command</b></td><td class="c"><code>code</code></td><td>What <b>Open in IDE</b> runs, with the folder as its argument.</td></tr>
 <tr><td><b>Group new tabs with their source</b></td><td class="c">On</td><td>A viewer or shell tab opened from a grouped tab joins that group.</td></tr>
-<tr><td><b>Let Claude sessions control Claude Explorer</b></td><td class="c">On</td><td>The master switch for <a href="#agent">agent control</a>. Off stops the server at once; sessions already running keep what they launched with.</td></tr>
+<tr><td><b>Let Claude sessions control AI Explorer</b></td><td class="c">On</td><td>The master switch for <a href="#agent">agent control</a>. Off stops the server at once; sessions already running keep what they launched with.</td></tr>
 <tr><td><b>Sessions Claude may open without asking</b></td><td class="c">8</td><td>0, 4, 8 or 16. How many concurrent sessions Claude may start before it has to ask you. A throttle, not a cap &mdash; 0 means ask every time.</td></tr>
 <tr><td><b>Keybinds</b></td><td class="c">&mdash;</td><td>Rebind the four space actions: switch to space, switch to pinned space, next space, previous space. Each has <b>Change</b> and <b>Reset</b>.</td></tr>
 <tr><td><b>Play a sound when a session needs you</b></td><td class="c">Off</td><td>A short chime when a session starts waiting on you.</td></tr>
-<tr><td><b>Desktop notifications, even when Claude Explorer is not the active window</b></td><td class="c">Off</td><td>A system notification on the same transition.</td></tr>
+<tr><td><b>Desktop notifications, even when AI Explorer is not the active window</b></td><td class="c">Off</td><td>A system notification on the same transition.</td></tr>
 <tr><td><b>Jump to the session that needs input</b></td><td class="c">Off</td><td>Switches the active tab to a session that just started waiting.</td></tr>
 </tbody>
 </table></div>
@@ -691,15 +691,15 @@ npm run dev         # or: live development</code></pre>
 </tbody>
 </table></div>
 
-<pre><code>"Claude Explorer.exe" --open C:\repos\my-project
-"Claude Explorer.exe" --new-session C:\repos\my-project</code></pre>
+<pre><code>"AI Explorer.exe" --open C:\repos\my-project
+"AI Explorer.exe" --new-session C:\repos\my-project</code></pre>
 
 <p>If the app is already running, these open in the existing window rather than starting a second copy.</p>
 
 <div class="note"><b>Neither flag starts Claude by itself.</b> That is deliberate, not an omission: the command line of a running app is reachable by any local process, so <code>--new-session</code> stages the folder and leaves the actual launch to a human click. There is no code path from a command-line flag to a spawned session.</div>
 
 <h3>Windows Explorer integration</h3>
-<p>The installer adds <b>Open in Claude Explorer</b> to the right-click menu of any folder, and of the background of any open folder. It is registered per-user, so installing needs no administrator rights. On Windows 11 it lives under <b>Show more options</b> (<kbd>Shift</kbd>+<kbd>F10</kbd>) along with other classic shell verbs. Uninstalling removes it.</p>
+<p>The installer adds <b>Open in AI Explorer</b> to the right-click menu of any folder, and of the background of any open folder. It is registered per-user, so installing needs no administrator rights. On Windows 11 it lives under <b>Show more options</b> (<kbd>Shift</kbd>+<kbd>F10</kbd>) along with other classic shell verbs. Uninstalling removes it.</p>
 </section>
 
 <!-- ============================================================ -->
@@ -739,7 +739,7 @@ npm run dev         # or: live development</code></pre>
 <section id="agent">
 <h2><span class="n">19</span>Agent control (MCP)</h2>
 
-<p>Sessions launched by Claude Explorer can drive the app itself, through a small MCP server the app runs in-process.</p>
+<p>Sessions launched by AI Explorer can drive the app itself, through a small MCP server the app runs in-process.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Tool</th><th>Parameters</th><th>Does</th></tr></thead>
@@ -758,7 +758,7 @@ npm run dev         # or: live development</code></pre>
 <ul>
   <li><b>Spawning throttles, it does not refuse.</b> Below your free allowance, <code>open_claude_session</code> opens a tab silently. At or above it, dead agent tabs are reaped first, and if that does not free a slot you get a modal naming the folder in full. An approval always starts the session &mdash; there is no count at which the tool simply says no. Because reaping returns slots, the number bounds <em>concurrent</em> sessions, not lifetime ones. A denial arms a brief cooldown so a session cannot spam you.</li>
   <li><b>Fan-out cannot compound.</b> A session started <em>by</em> the tool gets neither the tools nor the token, so it structurally cannot open further sessions. It also gets no state hooks, which is why an agent-spawned tab shows no status dot.</li>
-  <li><b>One switch removes all of it.</b> Settings ▸ <i>Let Claude sessions control Claude Explorer</i>. Off stops the server immediately; sessions already running keep whatever they were launched with.</li>
+  <li><b>One switch removes all of it.</b> Settings ▸ <i>Let Claude sessions control AI Explorer</i>. Off stops the server immediately; sessions already running keep whatever they were launched with.</li>
 </ul>
 </section>
 
@@ -786,23 +786,23 @@ npm run dev         # or: live development</code></pre>
 <div class="tw"><table>
 <thead><tr><th>Platform</th><th>Artifact</th><th>Auto-update</th></tr></thead>
 <tbody>
-<tr><td>Windows</td><td class="c"><code>Claude-Explorer-Setup-x.y.z.exe</code></td><td class="c">Yes</td></tr>
-<tr><td>macOS (Apple Silicon)</td><td class="c"><code>Claude-Explorer-x.y.z-arm64.dmg</code></td><td class="c"><b>No</b></td></tr>
-<tr><td>macOS (Intel)</td><td class="c"><code>Claude-Explorer-x.y.z-x64.dmg</code></td><td class="c"><b>No</b></td></tr>
-<tr><td>Linux (x64)</td><td class="c"><code>Claude-Explorer-x.y.z-x86_64.AppImage</code></td><td class="c">Yes</td></tr>
+<tr><td>Windows</td><td class="c"><code>AI-Explorer-Setup-x.y.z.exe</code></td><td class="c">Yes</td></tr>
+<tr><td>macOS (Apple Silicon)</td><td class="c"><code>AI-Explorer-x.y.z-arm64.dmg</code></td><td class="c"><b>No</b></td></tr>
+<tr><td>macOS (Intel)</td><td class="c"><code>AI-Explorer-x.y.z-x64.dmg</code></td><td class="c"><b>No</b></td></tr>
+<tr><td>Linux (x64)</td><td class="c"><code>AI-Explorer-x.y.z-x86_64.AppImage</code></td><td class="c">Yes</td></tr>
 </tbody>
 </table></div>
 
 <p>An app installed from a release checks GitHub Releases on start, downloads in the background and offers to restart. Built from source, auto-update is off &mdash; local builds are not tied to the release feed.</p>
 
 <h3>macOS: the app is not notarized, and Gatekeeper will say so</h3>
-<p>Claude Explorer is not signed with an Apple Developer ID and is not notarized &mdash; that needs a paid Apple Developer Program membership this project does not have. Nothing is wrong with your download; Apple simply has no way to attest to it. The first time you open it, macOS refuses and says it cannot verify the app is free of malware. To open it anyway:</p>
+<p>AI Explorer is not signed with an Apple Developer ID and is not notarized &mdash; that needs a paid Apple Developer Program membership this project does not have. Nothing is wrong with your download; Apple simply has no way to attest to it. The first time you open it, macOS refuses and says it cannot verify the app is free of malware. To open it anyway:</p>
 <ol class="body">
   <li>Try to open the app once, so macOS records the refusal.</li>
-  <li>Open <b>System Settings ▸ Privacy &amp; Security</b>, scroll to the message about Claude Explorer, click <b>Open Anyway</b>, and confirm.</li>
+  <li>Open <b>System Settings ▸ Privacy &amp; Security</b>, scroll to the message about AI Explorer, click <b>Open Anyway</b>, and confirm.</li>
   <li>On macOS 14 and earlier, right-clicking the app and choosing <b>Open</b> also works. macOS 15 removed that shortcut.</li>
 </ol>
-<p>Builds up to v0.10.1 carried an incomplete signature, so macOS may instead say one of those <b>"is damaged and can't be opened"</b>, or open nothing at all. Nothing is damaged: <code>xattr -cr "/Applications/Claude Explorer.app"</code> clears the quarantine flag.</p>
+<p>Builds up to v0.10.1 carried an incomplete signature, so macOS may instead say one of those <b>"is damaged and can't be opened"</b>, or open nothing at all. Nothing is damaged: <code>xattr -cr "/Applications/AI Explorer.app"</code> clears the quarantine flag.</p>
 <p>You do this once per installed version. <b>Auto-update is switched off on macOS</b> as a direct consequence: macOS verifies an update against the app's Developer ID signature before installing, so a build without one cannot update itself. Rather than download ~100&nbsp;MB on every launch and fail at the last step, the app does not try. Watch the Releases page and drag the new DMG over the old app.</p>
 
 <h3>Linux</h3>
@@ -810,7 +810,7 @@ npm run dev         # or: live development</code></pre>
 </section>
 
 <footer>
-  <p>Claude Explorer v1.0.0 &mdash; <a href="https://github.com/zeki-soft/ai-explorer">github.com/zeki-soft/ai-explorer</a> &mdash; Apache-2.0.</p>
+  <p>AI Explorer v1.0.0 &mdash; <a href="https://github.com/zeki-soft/ai-explorer">github.com/zeki-soft/ai-explorer</a> &mdash; Apache-2.0.</p>
   <p>Found something here that does not match the app? <a href="https://github.com/zeki-soft/ai-explorer/issues">Open an issue</a>.</p>
 </footer>
 

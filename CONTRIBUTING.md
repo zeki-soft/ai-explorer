@@ -1,4 +1,4 @@
-# Contributing to Claude Explorer
+# Contributing to AI Explorer
 
 Thanks for your interest! This is a small, focused project — contributions of all sizes are welcome.
 
