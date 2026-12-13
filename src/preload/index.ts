@@ -8,6 +8,15 @@ import type {
 const api: Api = {
   fsList: (p) => ipcRenderer.invoke(CH.fsList, p),
   fsPlaces: () => ipcRenderer.invoke(CH.fsPlaces),
+  navDrives: () => ipcRenderer.invoke(CH.navDrives),
+  navDistros: () => ipcRenderer.invoke(CH.navDistros),
+  navShares: (s) => ipcRenderer.invoke(CH.navShares, s),
+  navSubdirs: (p) => ipcRenderer.invoke(CH.navSubdirs, p),
+  onNavChanged: (cb) => {
+    const h = () => cb();
+    ipcRenderer.on(CH.navChanged, h);
+    return () => ipcRenderer.off(CH.navChanged, h);
+  },
   showMenu: () => ipcRenderer.send(CH.showMenu),
   fsHome: () => ipcRenderer.invoke(CH.fsHome),
   recentsList: () => ipcRenderer.invoke(CH.recentsList),

@@ -159,6 +159,12 @@ function createWindow(): void {
     const updateCaption = () => mainWindow?.setTitleBarOverlay(captionColors())
     nativeTheme.on('updated', updateCaption)
     mainWindow.once('closed', () => nativeTheme.off('updated', updateCaption))
+    // #12 USB などの抜き差し (WM_DEVICECHANGE) は短時間に続けて届くため、まとめて知らせる。
+    let timer: ReturnType<typeof setTimeout> | undefined
+    mainWindow.hookWindowMessage(0x0219, () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => mainWindow?.webContents.send(CH.navChanged), 1000)
+    })
   }
   mainWindow.on('ready-to-show', () => mainWindow?.show())
   // 終了時の書き出し中に破棄済みウィンドウを参照しないよう解除する。
