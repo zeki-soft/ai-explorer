@@ -5,8 +5,8 @@ Thanks for your interest! This is a small, focused project — contributions of 
 ## Getting set up
 
 ```bash
-git clone https://github.com/danmano411/claude-explorer.git
-cd claude-explorer
+git clone https://github.com/zeki-soft/ai-explorer.git
+cd ai-explorer
 npm install
 npm run dev
 ```

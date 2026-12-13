@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://danmano411.github.io/claude-explorer/">Read the manual</a></b> —
+  <b><a href="https://zeki-soft.github.io/ai-explorer/">Read the manual</a></b> —
   every feature, menu, command and keyboard shortcut in one page.
 </p>
 
@@ -22,14 +22,14 @@
 Requires [Claude Code](https://claude.com/claude-code) on your `PATH`. Claude Explorer launches your existing `claude` CLI; it does not bundle one.
 
 **Option A — Installer**
-1. Download the latest `Claude Explorer Setup x.y.z.exe` from the [Releases page](https://github.com/danmano411/claude-explorer/releases).
+1. Download the latest `Claude Explorer Setup x.y.z.exe` from the [Releases page](https://github.com/zeki-soft/ai-explorer/releases).
 2. Run it. You get a Desktop shortcut and a Start Menu entry; right-click the app → **Pin to taskbar** to pin it.
 3. Running a newer installer later upgrades in place, keeping your recent folders, settings and workspace.
 
 **Option B — Build from source**
 ```bash
-git clone https://github.com/danmano411/claude-explorer.git
-cd claude-explorer
+git clone https://github.com/zeki-soft/ai-explorer.git
+cd ai-explorer
 npm install
 npm run package          # → dist/Claude Explorer Setup x.y.z.exe
 ```
@@ -119,7 +119,7 @@ Builds up to v0.10.1 carried an incomplete signature, so macOS may instead say o
 xattr -cr "/Applications/Claude Explorer.app"
 ```
 
-**Auto-update is switched off on macOS** as a direct consequence, deliberately rather than by accident. macOS verifies an update against the app's Developer ID signature before installing it, so a build without one cannot update itself; rather than download ~100 MB on every launch and fail at the last step, the app does not try. Watch the [Releases page](https://github.com/danmano411/claude-explorer/releases) and drag the new DMG over the old app. Windows and Linux update themselves normally.
+**Auto-update is switched off on macOS** as a direct consequence, deliberately rather than by accident. macOS verifies an update against the app's Developer ID signature before installing it, so a build without one cannot update itself; rather than download ~100 MB on every launch and fail at the last step, the app does not try. Watch the [Releases page](https://github.com/zeki-soft/ai-explorer/releases) and drag the new DMG over the old app. Windows and Linux update themselves normally.
 
 ### Linux
 
