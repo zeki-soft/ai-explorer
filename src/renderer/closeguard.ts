@@ -1,8 +1,11 @@
 /** KAN-57 閉じたとき失われる作業を判定する。シェルの未送信文字列は検出できない。 */
 
-import type { ClaudeState, PtyStatus, TabView, TerminalKind } from '../shared/types'
+import type { AgentState, PtyStatus, TabView, TerminalKind } from '../shared/types'
 
 export type CloseRisk = 'none' | 'claude' | 'codex' | 'antigravity' | 'shell'
+
+/** 中断して失うターンがない状態。 */
+const RESTING: ReadonlySet<AgentState> = new Set(['done', 'idle', 'failed', 'exited', 'crashed'])
 
 /** 判定に必要なタブ情報だけを受け取る。 */
 export type Closeable = {
@@ -16,17 +19,15 @@ export type Closeable = {
 export function closeRisk(
   t: Closeable,
   status: ReadonlyMap<string, PtyStatus>,
-  claudeState: ReadonlyMap<string, ClaudeState> = new Map(),
+  claudeState: ReadonlyMap<string, AgentState> = new Map(),
   busy: ReadonlyMap<string, boolean> = new Map(),
 ): CloseRisk {
   if (t.view !== 'terminal' || !t.ptyId) return 'none'
   if (status.get(t.ptyId) === 'stopped') return 'none'
   if (t.terminalKind === 'shell') return busy.get(t.ptyId) === false ? 'none' : 'shell'
-  // #13 Codex は状態を報告しないため、終了するまで常に確認する。
-  if (t.terminalKind === 'codex') return 'codex'
-  // #14 Antigravity も状態を報告しないため、Codex と同じく常に確認する。
-  if (t.terminalKind === 'antigravity') return 'antigravity'
-  return claudeState.get(t.ptyId) === 'idle' ? 'none' : 'claude'
+  if (t.terminalKind === 'codex' || t.terminalKind === 'antigravity') return t.terminalKind
+  const state = claudeState.get(t.ptyId)
+  return state && RESTING.has(state) ? 'none' : 'claude'
 }
 
 /** 進行中の作業を種類別に数える。該当なしなら空文字。 */

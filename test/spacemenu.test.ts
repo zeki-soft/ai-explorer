@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { acceleratorLabel, canDeleteSpace, nextFocusIndex, spaceNeedsInput } from '../src/renderer/spacemenu'
 import { DEFAULT_SPACE_KEYBINDS } from '../src/renderer/keys'
-import type { ClaudeState } from '../src/shared/types'
+import type { AgentState } from '../src/shared/types'
 
 describe('acceleratorLabel', () => {
   // #8 Ctrl+1〜9 はタブの切り替えに移したため、未固定スペースの既定は Alt+1〜9。
@@ -86,7 +86,7 @@ describe('nextFocusIndex', () => {
 // `spaceId` and marks every space, or every space, whenever ANY session
 // anywhere is blocked.
 describe('spaceNeedsInput', () => {
-  const state = (entries: Array<[string, ClaudeState]>) => new Map(entries)
+  const state = (entries: Array<[string, AgentState]>) => new Map(entries)
 
   it('true when a member Claude tab is awaiting-input', () => {
     const members = [{ terminalKind: 'claude' as const, ptyId: 'p1' }]
@@ -95,7 +95,7 @@ describe('spaceNeedsInput', () => {
 
   it('false for working, idle or stopped — only awaiting-input counts', () => {
     const members = [{ terminalKind: 'claude' as const, ptyId: 'p1' }]
-    for (const s of ['working', 'idle', 'stopped'] as const) {
+    for (const s of ['working', 'idle', 'exited'] as const) {
       expect(spaceNeedsInput(members, state([['p1', s]]))).toBe(false)
     }
   })

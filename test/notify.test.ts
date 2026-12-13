@@ -18,7 +18,7 @@ describe('enteredAwaitingInput: the one moment either notification may fire', ()
   it('is true moving from any other reported state into awaiting-input', () => {
     expect(enteredAwaitingInput('working', 'awaiting-input')).toBe(true)
     expect(enteredAwaitingInput('idle', 'awaiting-input')).toBe(true)
-    expect(enteredAwaitingInput('stopped', 'awaiting-input')).toBe(true)
+    expect(enteredAwaitingInput('exited', 'awaiting-input')).toBe(true)
   })
 
   it('is false while already awaiting-input and staying there', () => {

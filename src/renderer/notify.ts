@@ -1,9 +1,9 @@
-import type { ClaudeState, Settings } from '../shared/types'
+import type { AgentState, Settings } from '../shared/types'
 
 /** KAN-77 通知の判定をフレームワークから独立させる。 */
 
 /** 入力待ちに入った瞬間だけ通知する。 */
-export function enteredAwaitingInput(prev: ClaudeState | undefined, next: ClaudeState): boolean {
+export function enteredAwaitingInput(prev: AgentState | undefined, next: AgentState): boolean {
   return next === 'awaiting-input' && prev !== 'awaiting-input'
 }
 
@@ -44,8 +44,8 @@ export function playChime(now: number = Date.now()): void {
 
 /** KAN-77 状態更新ごとに通知音の要否を判定する。 */
 export function notifyIfEnteredAwaitingInput(
-  prev: ClaudeState | undefined,
-  next: ClaudeState,
+  prev: AgentState | undefined,
+  next: AgentState,
   muted: boolean,
   chime: () => void = playChime,
 ): void {
@@ -65,8 +65,8 @@ export function shouldToast(opts: {
 }
 
 /** 通知音の設定と重複しないようデスクトップ通知は無音にする。 */
-export function showToast(opts: { spaceName: string; folder: string; onClick: () => void }): void {
-  const n = new Notification('Claude が入力を待っています', {
+export function showToast(opts: { agent: string; spaceName: string; folder: string; onClick: () => void }): void {
+  const n = new Notification(`${opts.agent} が入力を待っています`, {
     body: `${opts.spaceName} — ${opts.folder}`,
     silent: true,
   })

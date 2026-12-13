@@ -1,6 +1,6 @@
 /** スペースメニューの判定処理を表示から分離する。 */
 
-import type { ClaudeState, TerminalKind } from '../shared/types'
+import type { AgentState, TerminalKind } from '../shared/types'
 import { formatMods, type Mods } from './keys'
 
 /** 入力待ち判定に必要な最小限のタブ情報。 */
@@ -9,10 +9,10 @@ export type ClaudeMember = { terminalKind?: TerminalKind; ptyId?: string }
 /** KAN-76 所属タブのどれかが入力待ちかを判定する。 */
 export function spaceNeedsInput(
   members: readonly ClaudeMember[],
-  claudeState: ReadonlyMap<string, ClaudeState>,
+  claudeState: ReadonlyMap<string, AgentState>,
 ): boolean {
   return members.some(
-    (t) => t.terminalKind === 'claude' && t.ptyId !== undefined && claudeState.get(t.ptyId) === 'awaiting-input',
+    (t) => t.terminalKind !== 'shell' && t.ptyId !== undefined && claudeState.get(t.ptyId) === 'awaiting-input',
   )
 }
 

@@ -19,7 +19,7 @@ import type {
   ControlRequest,
   ControlReply,
   SpawnConfirmRequest,
-  ClaudeState,
+  AgentState,
   FileClip,
 } from './types'
 
@@ -193,8 +193,8 @@ export interface Api {
   /** 回答を一方向に送る。無応答のまま期限切れになるのを避ける。 */
   spawnConfirmAnswer(token: string, allow: boolean): void
   // KAN-73 セッション状態
-  /** 端末で稼働中の Claude Code が報告した状態を受け取る。 */
-  onClaudeState(cb: (ptyId: string, state: ClaudeState) => void): () => void
+  /** Claude Code のフックと、Antigravity のログが報告した状態を受け取る。 */
+  onClaudeState(cb: (ptyId: string, state: AgentState) => void): () => void
   onClaudeSession(cb: (ptyId: string, sessionId: string) => void): () => void
   // KAN-79 デスクトップ通知のクリック
   /** ウィンドウの復帰を依頼する。返信を待つ必要はない。 */

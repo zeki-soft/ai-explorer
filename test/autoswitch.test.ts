@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { shouldAutoSwitch, isTypingActive, TYPING_SUPPRESS_MS } from '../src/renderer/autoswitch'
-import type { ClaudeState } from '../src/shared/types'
+import type { AgentState } from '../src/shared/types'
 
 /**
  * KAN-80. `autoswitch.ts` is brand new — there is no equivalent on `main` at
@@ -17,7 +17,7 @@ import type { ClaudeState } from '../src/shared/types'
 
 const on = { autoSwitchOnInput: true }
 const off = { autoSwitchOnInput: false }
-const notTyping = (activeState: ClaudeState | undefined = undefined) => ({ typingActive: false, activeState })
+const notTyping = (activeState: AgentState | undefined = undefined) => ({ typingActive: false, activeState })
 
 describe('shouldAutoSwitch: the happy path (proves the negatives below are real, not vacuous)', () => {
   it('switches on a fresh entry into awaiting-input when nothing suppresses it', () => {
@@ -87,7 +87,7 @@ describe('shouldAutoSwitch: suppression #3 — never switches away from a sessio
   })
 
   it('does not confuse "blocked" with any other state — working/idle/stopped on screen still allow a switch', () => {
-    for (const activeState of ['working', 'idle', 'stopped', undefined] as const) {
+    for (const activeState of ['working', 'idle', 'exited', undefined] as const) {
       expect(
         shouldAutoSwitch({ prev: 'working', next: 'awaiting-input' }, on, { typingActive: false, activeState }),
       ).toBe(true)
