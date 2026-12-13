@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useEffect, useRef } from 'react'
 import type { Space } from '../../shared/types'
 
@@ -25,7 +26,7 @@ export function SpaceSwitcher(props: {
         >
           <span className="spaceswitch-name">{s.name}</span>
           {/* 固定表示はスペースメニューと揃える。 */}
-          {s.pinned && <span className="spaceswitch-pin" aria-hidden="true">📌</span>}
+          {s.pinned && <span className="spaceswitch-pin" aria-hidden="true"><Icon name="pin" size={12} /></span>}
         </div>
       ))}
     </div>

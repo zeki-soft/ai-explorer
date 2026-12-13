@@ -1,3 +1,5 @@
+import type { ShellIconRequest } from './shellicons'
+import type { CloudFolderStatus } from './cloudstatus'
 import type {
   RecentFolder,
   ClaudeSession,
@@ -25,6 +27,8 @@ export const CH = {
   fsList: 'fs:list',
   fsHome: 'fs:home',
   fsPlaces: 'fs:places',
+  fsIcons: 'fs:icons',
+  fsCloudStatus: 'fs:cloud-status',
   showMenu: 'menu:show',
   recentsList: 'recents:list',
   recentsAdd: 'recents:add',
@@ -102,6 +106,8 @@ export interface Api {
   fsList(path: string): Promise<ListResult>
   fsHome(): Promise<string>
   fsPlaces(): Promise<Record<string, string>>
+  fsIcons(items: ShellIconRequest[]): Promise<(string | null)[]>
+  fsCloudStatus(path: string): Promise<CloudFolderStatus | null>
   /** #12 取得できないときは null。呼び出し側は直前の一覧を残す。 */
   navDrives(): Promise<DriveInfo[] | null>
   navDistros(): Promise<string[] | null>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { RecentFolder } from '../../shared/types'
-import { Icon, type IconName } from './Icon'
+import type { IconName } from './Icon'
+import { ShellIcon } from './ShellIcon'
 import { NavTree } from './NavTree'
 
 const shortcuts: [IconName, string][] = [
@@ -18,7 +19,7 @@ export function Places({ dir, onNavigate }: { dir: string; onNavigate(path: stri
   const link = (path: string, label: string, icon: IconName) => (
     <button key={icon + path} title={path} aria-current={dir === path ? 'location' : undefined}
       onClick={() => onNavigate(path)}>
-      <Icon name={icon} /><span>{label}</span>
+      <ShellIcon path={path} directory fallback={icon} location={icon === 'home' ? 'home' : undefined} /><span>{label}</span>
     </button>
   )
 

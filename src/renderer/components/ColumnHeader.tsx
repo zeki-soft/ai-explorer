@@ -1,12 +1,13 @@
 import type { RefObject } from 'react';
-import { COLUMN_KEYS, freezeWidths, resizeColumn, type ColumnKey, type ColumnWidths } from '../../shared/columns';
+import { COLUMN_KEYS, MIN_COLUMN_WIDTHS, freezeWidths, resizeColumn, type ColumnKey, type ColumnWidths } from '../../shared/columns';
 import { previewColumnWidths, saveColumnWidths, useColumnWidths } from '../columns';
 import { Icon } from './Icon';
 
-export type SortKey = 'name' | 'modifiedMs' | 'type' | 'size';
+export type SortKey = 'name' | 'status' | 'modifiedMs' | 'type' | 'size';
 
 const COLUMNS: Record<ColumnKey, { sortKey: SortKey; label: string; className: string }> = {
   name: { sortKey: 'name', label: '名前', className: '' },
+  status: { sortKey: 'status', label: '状態', className: 'cloud-status' },
   modified: { sortKey: 'modifiedMs', label: '更新日時', className: 'modified' },
   type: { sortKey: 'type', label: '種類', className: 'file-type' },
   size: { sortKey: 'size', label: 'サイズ', className: 'size' },
@@ -16,11 +17,12 @@ const COLUMNS: Record<ColumnKey, { sortKey: SortKey; label: string; className: s
 const SORT_ICON_SPACE = 17;
 
 /** #9 列見出し。右の境界はドラッグで幅を変え、ダブルクリックで左側の列を内容に合わせる。 */
-export function ColumnHeader({ sort, onSort, headerRef, listRef }: {
+export function ColumnHeader({ sort, onSort, headerRef, listRef, showStatus }: {
   sort: { key: SortKey; descending: boolean };
   onSort: (key: SortKey) => void;
   headerRef: RefObject<HTMLDivElement | null>;
   listRef: RefObject<HTMLUListElement | null>;
+  showStatus: boolean;
 }) {
   const widths = useColumnWidths();
 
@@ -35,11 +37,12 @@ export function ColumnHeader({ sort, onSort, headerRef, listRef }: {
     handle.setPointerCapture(e.pointerId);
     const startX = e.clientX;
     const base = freezeWidths(widths, measure());
+    const startWidth = base[key] ?? MIN_COLUMN_WIDTHS[key];
     // 動かさずに離した場合（ダブルクリックを含む）は何も変えない。
     let next: ColumnWidths | undefined;
     const move = (ev: PointerEvent) => {
       if (!next && ev.clientX === startX) return;
-      next = resizeColumn(base, key, base[key] + ev.clientX - startX);
+      next = resizeColumn(base, key, startWidth + ev.clientX - startX);
       previewColumnWidths(next);
     };
     handle.addEventListener('pointermove', move);
@@ -68,7 +71,7 @@ export function ColumnHeader({ sort, onSort, headerRef, listRef }: {
       // フォーカス移動で見出しだけがスクロールしても、一覧と列がずれないようにする。
       onScroll={(ev) => { if (listRef.current) listRef.current.scrollLeft = ev.currentTarget.scrollLeft; }}
     >
-      {COLUMN_KEYS.map((key) => {
+      {COLUMN_KEYS.filter(key => key !== 'status' || showStatus).map((key) => {
         const { sortKey, label, className } = COLUMNS[key];
         const active = sort.key === sortKey;
         return (

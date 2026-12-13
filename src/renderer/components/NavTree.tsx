@@ -3,6 +3,7 @@ import { Fragment, useSyncExternalStore, type ReactNode } from 'react'
 import type { DriveInfo, DriveKind } from '../../shared/types'
 import { createNavStore, distroPath, driveName, serversOf, type NavStore } from '../navstore'
 import { Icon, type IconName } from './Icon'
+import { ShellIcon } from './ShellIcon'
 
 const DRIVE_ICON: Record<DriveKind, IconName> = {
   fixed: 'drive', removable: 'usb', network: 'netdrive', cdrom: 'disc',
@@ -77,7 +78,8 @@ export function NavTree({ dir, onNavigate }: { dir: string; onNavigate(path: str
           <button type="button" className="tree-item" title={item.path ?? item.label}
             aria-current={item.path === dir ? 'location' : undefined}
             onClick={() => item.path ? onNavigate(item.path) : store.toggle(item.key)}>
-            <Icon name={item.icon} /><span>{item.label}</span>
+            <ShellIcon path={item.path ?? item.key} directory fallback={item.icon}
+              location={item.key === 'PC' ? 'pc' : item.key === 'network' ? 'network' : item.key === 'linux' ? 'linux' : undefined} /><span>{item.label}</span>
           </button>
         </div>
         {open && item.children?.map(child => render(child, depth + 1))}

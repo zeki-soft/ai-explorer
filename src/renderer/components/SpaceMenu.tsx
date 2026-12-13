@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { Space, SpaceColor } from '../../shared/types'
 import { acceleratorLabel, canDeleteSpace, nextFocusIndex } from '../spacemenu'
@@ -72,18 +73,22 @@ export function SpaceMenu({
     setAdding(false)
   }
 
-  /** KAN-66 ドラッグ中にボタン上で待つと移動先の一覧を開く。 */
+  /** KAN-66 ドラッグがボタンに到達したら移動先の一覧を開く。 */
   useEffect(() => {
-    const over = (e: DragEvent) => {
+    const openOnDrag = (e: DragEvent) => {
       const el = ref.current
       if (!el || open || !e.dataTransfer || !movable(e.dataTransfer)) return
       const r = el.getBoundingClientRect()
       if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)
         setOpen(true)
     }
-    // メニュー自身が伝播を止める前に、ボタン上のドラッグも捕捉する。
-    window.addEventListener('dragover', over, true)
-    return () => window.removeEventListener('dragover', over, true)
+    // Windows のネイティブドラッグでは、進入後の dragover がドロップ直前まで届かないことがある。
+    window.addEventListener('dragenter', openOnDrag, true)
+    window.addEventListener('dragover', openOnDrag, true)
+    return () => {
+      window.removeEventListener('dragenter', openOnDrag, true)
+      window.removeEventListener('dragover', openOnDrag, true)
+    }
   }, [open])
 
   // 外側のクリックで閉じる。
@@ -161,7 +166,7 @@ export function SpaceMenu({
         onClick={() => setOpen((o) => !o)}
         title={active?.name}
       >
-        <span className="spacemenu-name">{active?.name ?? 'ワークスペース'}</span> ▾
+        <span className="spacemenu-name">{active?.name ?? 'ワークスペース'}</span> <Icon name="down" size={12} />
         {/* 一覧を開かずに他スペースの入力待ちが分かるようにする。 */}
         {otherNeedsInput && <span className="spacemenu-flag" aria-hidden />}
       </button>
@@ -214,12 +219,12 @@ export function SpaceMenu({
                           close()
                         }}
                       >
-                        <span className="spacemenu-check">{s.id === activeSpaceId ? '✓' : ''}</span>
+                        <span className="spacemenu-check">{s.id === activeSpaceId && <Icon name="check" size={12} />}</span>
                         <span className="spacemenu-item-name" title={s.name}>{s.name}</span>
                         {/* 入力待ちのあるスペースを行ごとに示す。 */}
                         {s.id !== activeSpaceId && needsInput(s.id) && <span className="spacemenu-flag" aria-hidden />}
                         {/* 固定の印は装飾として扱う。 */}
-                        {s.pinned && <span className="spacemenu-pin" aria-hidden="true">📌</span>}
+                        {s.pinned && <span className="spacemenu-pin" aria-hidden="true"><Icon name="pin" size={12} /></span>}
                         {accel && <span className="spacemenu-accel">{accel}</span>}
                       </button>
                     )}
@@ -278,7 +283,7 @@ export function SpaceMenu({
             {active && (
               <li className="ctx-item ctx-sub">
                 色
-                <span className="ctx-caret">▸</span>
+                <span className="ctx-caret"><Icon name="right" size={12} /></span>
                 <ul className="ctx-menu">
                   {GROUP_COLORS.map((c, i) => (
                     <li key={c} className="ctx-item" onClick={() => { onSetColor(active.id, c); close() }}>
