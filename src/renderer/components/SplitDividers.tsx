@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import {
   SEAM_PX, dividerArea, dividerId, gridTemplate, resizeFractions,
   type Divider, type GridPlacement,
@@ -20,8 +20,24 @@ export interface SplitDividersProps {
 export function SplitDividers({ placement, containerRef, onResize }: SplitDividersProps) {
   const drag = useRef<{
     d: Divider; start: number; extent: number;
-    base: number[]; next: number[]; cols: number; rows: number;
+    base: number[]; next: number[]; cols: number; rows: number; el: HTMLElement;
   } | null>(null);
+
+  // #8 ドラッグ中の Esc は、大きさを変えずに中止する。
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const g = drag.current;
+      if (!g || e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      drag.current = null;
+      g.el.classList.remove('dragging');
+      const node = containerRef.current;
+      if (node) node.style[g.d.axis === 'col' ? 'gridTemplateColumns' : 'gridTemplateRows'] = gridTemplate(g.base, g.base.length);
+    };
+    window.addEventListener('keydown', h, true);
+    return () => window.removeEventListener('keydown', h, true);
+  }, [containerRef]);
 
   /** 区切りの幅を引いた領域を比率計算に使う。 */
   const trackExtent = (axis: 'col' | 'row') => {
@@ -51,7 +67,7 @@ export function SplitDividers({ placement, containerRef, onResize }: SplitDivide
     e.currentTarget.classList.add('dragging');
     const base = d.axis === 'col' ? placement.cols : placement.rows;
     drag.current = {
-      d, extent, base, next: base,
+      d, extent, base, next: base, el: e.currentTarget,
       start: d.axis === 'col' ? e.clientX : e.clientY,
       cols: placement.cols.length, rows: placement.rows.length,
     };

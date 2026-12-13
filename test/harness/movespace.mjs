@@ -252,7 +252,7 @@ async function runInTerminal(win, line) {
 
   await createSpace(win, 'Beta');
   await win.click('.tabbar');
-  await win.keyboard.press('Control+1');
+  await win.keyboard.press('Alt+1');
   await win.waitForTimeout(700);
   check('set-up: back in the first space, which is where every move starts from',
     (await spaceName(win)) === 'スペース', await spaceName(win));

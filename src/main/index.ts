@@ -2,6 +2,7 @@ import { app, BrowserWindow, nativeTheme } from 'electron'
 import { join } from 'path'
 import { existsSync, writeFileSync } from 'node:fs'
 import { registerFsHandlers } from './fs.handlers'
+import { registerFileClipHandlers } from './fileclip.handlers'
 import { registerRecentsHandlers } from './recents.handlers'
 import { registerSessionsHandlers } from './sessions.handlers'
 import { registerExternalHandlers } from './external.handlers'
@@ -182,6 +183,7 @@ app.whenReady().then(async () => {
   // 今回の取り消し対象と混ざらないよう、前回終了時に残った一時削除項目を先にごみ箱へ送る。
   void sweep().then(sendPendingTrashWarn)
   registerFsHandlers()
+  registerFileClipHandlers()
   registerRecentsHandlers()
   registerSessionsHandlers()
   registerExternalHandlers()

@@ -23,7 +23,7 @@ vi.mock('electron', () => ({
   app: { getPath: () => 'C:\\fake\\userData' },
 }))
 
-const { fileSubmenu, relTime, buildMenu, buildMenuThrottled } = await import('../src/main/menu')
+const { fileSubmenu, relTime, buildMenu, buildMenuThrottled, windowSubmenu } = await import('../src/main/menu')
 type FolderSessions = { path: string; sessions: ClaudeSession[] }
 
 const session = (id: string, title: string, updated: number): ClaudeSession =>
@@ -223,6 +223,30 @@ describe('fileSubmenu — empty states', () => {
     expect(submenu[2].type).toBe('separator')
     expect(submenu[3]).toEqual({ label: 'セッションはありません', enabled: false })
     expect(submenu).toHaveLength(4)
+  })
+})
+
+describe('windowSubmenu (#8)', () => {
+  // role: 'close' gets CmdOrCtrl+W from Electron unless the template overrides
+  // it — which collided with タブを閉じる, so Ctrl+W closed the window and quit.
+  for (const platform of ['win32', 'linux', 'darwin'] as const) {
+    it(`gives 閉じる an explicit accelerator that is not CmdOrCtrl+W (${platform})`, () => {
+      const close = windowSubmenu(platform).find((i) => i.role === 'close')!
+      expect(close.accelerator).toBeTruthy()
+      expect(close.accelerator).not.toMatch(/^(CmdOrCtrl|CommandOrControl|Ctrl|Control|Cmd|Command)\+W$/i)
+    })
+  }
+  it('on Windows shows Alt+F4 without registering it (the OS already handles it)', () => {
+    const close = windowSubmenu('win32').find((i) => i.role === 'close')!
+    expect(close).toMatchObject({ accelerator: 'Alt+F4', registerAccelerator: false })
+  })
+  it('leaves CmdOrCtrl+W to タブを閉じる alone in the built menu', async () => {
+    el.buildFromTemplate.mockClear()
+    await buildMenu()
+    const template = el.buildFromTemplate.mock.calls.at(-1)![0] as MenuItemConstructorOptions[]
+    const all = template.flatMap((m) => (m.submenu as MenuItemConstructorOptions[]) ?? [])
+    const w = all.filter((i) => /^(CmdOrCtrl|CommandOrControl)\+W$/i.test(String(i.accelerator ?? '')) || (i.role === 'close' && !i.accelerator))
+    expect(w.map((i) => i.id ?? i.role)).toEqual(['file:close-tab'])
   })
 })
 

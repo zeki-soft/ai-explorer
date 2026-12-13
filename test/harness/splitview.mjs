@@ -698,6 +698,25 @@ const say = (prefix) => `$t='${TAG}'; ${emit(prefix)}`;
       allStripIds(g2).map((s) => s.slice(0, 4)).join(','));
   }
 
+  // --- #8 Escape aborts a divider drag -------------------------------------
+  {
+    const before = shape(await geometry(win));
+    const bar = await win.locator('.split-divider').nth(0).boundingBox();
+    const cx = bar.x + bar.width / 2;
+    const cy = bar.y + bar.height / 2;
+    await win.mouse.move(cx, cy);
+    await win.mouse.down();
+    await win.mouse.move(cx - 150, cy, { steps: 6 });
+    await win.keyboard.press('Escape');
+    await win.mouse.move(cx - 180, cy, { steps: 3 });
+    await win.mouse.up();
+    await win.waitForTimeout(500);
+    const after = shape(await geometry(win));
+    check('Escape during a divider drag leaves the panes the size they were',
+      Object.keys(before).every((k) => after[k] && Math.abs(after[k][2] - before[k][2]) <= 2),
+      `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+  }
+
   // --- the divider drag ----------------------------------------------------
   {
     const before = await geometry(win);

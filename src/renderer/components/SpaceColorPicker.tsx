@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useEscape } from '../useEscape'
 import type { SpaceColor } from '../../shared/types'
 import { decodeHexAlpha, encodeHexAlpha } from '../../shared/spacecolor'
 
@@ -13,6 +14,8 @@ export function SpaceColorPicker({
   onApply: (color: SpaceColor) => void
   onCancel: () => void
 }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  useEscape(onCancel, boxRef)
   const [light, setLight] = useState(decodeHexAlpha(initial?.light))
   const [dark, setDark] = useState(decodeHexAlpha(initial?.dark))
 
@@ -33,10 +36,8 @@ export function SpaceColorPicker({
         className="modal colorpicker"
         role="dialog"
         aria-modal="true"
+        ref={boxRef}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') { e.preventDefault(); onCancel() }
-        }}
       >
         <p>スペースのカスタムカラー</p>
         {rows.map((row) => (

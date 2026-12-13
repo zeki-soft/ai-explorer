@@ -134,3 +134,11 @@ export function openViewerTabList(
   const tabs = sourceGroupId !== undefined ? addToGroup([...ts, t], t.id, sourceGroupId) : [...ts, t]
   return { tabs, id: t.id }
 }
+
+/** #8 Ctrl+PageUp / Ctrl+PageDown の移動先。端では反対側へ回り込み、移動先がなければ null。 */
+export function adjacentTabId(ids: readonly string[], active: string, dir: 1 | -1): string | null {
+  const i = ids.indexOf(active)
+  if (i === -1) return ids.length ? ids[dir === 1 ? 0 : ids.length - 1] : null
+  if (ids.length < 2) return null
+  return ids[(i + dir + ids.length) % ids.length]
+}

@@ -93,6 +93,18 @@ export function fileSubmenu(
   ]
 }
 
+/**
+ * #8 ウィンドウメニュー。Electron は role: 'close' に既定で CmdOrCtrl+W を割り当てるため、
+ * そのままでは「タブを閉じる」と重なり、Ctrl+W でウィンドウごと閉じてアプリが終了する。
+ * Windows と Linux では OS 標準の Alt+F4 を表示だけし、macOS では Cmd+Shift+W に移す。
+ */
+export function windowSubmenu(platform: NodeJS.Platform = process.platform): MenuItemConstructorOptions[] {
+  const close: MenuItemConstructorOptions = platform === 'darwin'
+    ? { role: 'close', label: '閉じる', accelerator: 'Cmd+Shift+W' }
+    : { role: 'close', label: '閉じる', accelerator: 'Alt+F4', registerAccelerator: false }
+  return [{ role: 'minimize', label: '最小化' }, { role: 'zoom', label: 'ズーム' }, close]
+}
+
 // 非同期の構築が前後しても新しいメニューを古い結果で上書きしない。
 let generation = 0
 let lastBuilt = 0
@@ -138,7 +150,7 @@ export async function buildMenu(): Promise<void> {
     },
     {
       label: 'ウィンドウ',
-      submenu: [{ role: 'minimize', label: '最小化' }, { role: 'zoom', label: 'ズーム' }, { role: 'close', label: '閉じる' }],
+      submenu: windowSubmenu(),
     },
     {
       label: '設定',

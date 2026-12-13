@@ -153,9 +153,9 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
 
   await win.click('.tabbar');
   await win.waitForTimeout(150);
-  await win.keyboard.press('Control+1');
+  await win.keyboard.press('Alt+1');
   await win.waitForTimeout(700);
-  check('Ctrl+1 selects the first space', (await spaceName(win)) === 'スペース', await spaceName(win));
+  check('Alt+1 selects the first space', (await spaceName(win)) === 'スペース', await spaceName(win));
 
   await win.click('.tab.add');
   await win.waitForTimeout(700);
@@ -213,9 +213,9 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   // --- come back with Ctrl+1 (nothing typable focused) ----------------------
   await win.click('.tabbar');
   await win.waitForTimeout(150);
-  await win.keyboard.press('Control+1');
+  await win.keyboard.press('Alt+1');
   await win.waitForTimeout(700);
-  check('Ctrl+1 comes back to the space that owns the shell',
+  check('Alt+1 comes back to the space that owns the shell',
     (await spaceName(win)) === 'スペース', await spaceName(win));
   check('and its tabs are back, in order',
     (await titles(win)).join('|') === 'A1|A2|ターミナル', (await titles(win)).join(' | '));
@@ -248,9 +248,9 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   // (the address-bar check immediately below is unchanged and still holds).
   await win.locator('.pane:not([hidden]) .xterm-screen').click();
   await win.waitForTimeout(200);
-  await win.keyboard.press('Control+2');
+  await win.keyboard.press('Alt+2');
   await win.waitForTimeout(600);
-  check('Ctrl+2 switches space even while a terminal has focus (KAN-59)',
+  check('Alt+2 switches space even while a terminal has focus (KAN-59)',
     (await spaceName(win)) === 'Beta', await spaceName(win));
   await switchSpaceViaMenu(win, 'スペース');   // back, for the checks below
   await win.waitForTimeout(400);
@@ -260,9 +260,9 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   const ab = await win.locator('.address').boundingBox();
   await win.mouse.click(ab.x + ab.width - 20, ab.y + ab.height / 2);
   await win.waitForSelector('.address-input');
-  await win.keyboard.press('Control+2');
+  await win.keyboard.press('Alt+2');
   await win.waitForTimeout(600);
-  check('Ctrl+2 is IGNORED while the address bar has focus',
+  check('Alt+2 is IGNORED while the address bar has focus',
     (await spaceName(win)) === 'スペース', await spaceName(win));
   await win.keyboard.press('Escape');
 
@@ -273,9 +273,9 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   // everywhere a terminal is not what has focus.
   await win.locator('.pane:not([hidden]) .entry').first().click();
   await win.waitForTimeout(250);
-  await win.keyboard.press('Control+2');
+  await win.keyboard.press('Alt+2');
   await win.waitForTimeout(600);
-  check('Ctrl+2 switches space from a files tab with a file row focused',
+  check('Alt+2 switches space from a files tab with a file row focused',
     (await spaceName(win)) === 'Beta', await spaceName(win));
   await switchSpaceViaMenu(win, 'スペース');
   await win.waitForTimeout(400);
@@ -285,9 +285,9 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   // works at all.
   await win.click('.tabbar');
   await win.waitForTimeout(150);
-  await win.keyboard.press('Control+2');
+  await win.keyboard.press('Alt+2');
   await win.waitForTimeout(600);
-  check('with nothing typable focused, Ctrl+2 DOES select the second space',
+  check('with nothing typable focused, Alt+2 DOES select the second space',
     (await spaceName(win)) === 'Beta', await spaceName(win));
 
   // --- rename, and give each space a distinct active tab for run 2 ---------
@@ -334,11 +334,11 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   await win.keyboard.press('Escape');
   check('both spaces are listed, with their names', listed.join('|') === 'スペース|Beta Renamed',
     listed.join(' | '));
-  check('and each carries its Ctrl+N accelerator label', accels.join('|') === 'Ctrl+1|Ctrl+2',
+  check('and each carries its Alt+N accelerator label', accels.join('|') === 'Alt+1|Alt+2',
     accels.join(' | '));
 
   await win.click('.tabbar');
-  await win.keyboard.press('Control+2');
+  await win.keyboard.press('Alt+2');
   await win.waitForTimeout(700);
   check('the second space survived with its own membership',
     (await spaceName(win)) === 'Beta Renamed' && (await titles(win)).join('|') === 'B1|B2',
@@ -457,8 +457,8 @@ const emit = (prefix) => `Write-Host ('${prefix}-'+$t)`;
   check('exactly the pinned row carries the .pinned class and its marker',
     r.pinnedClass.join('|') === 'true|false|false' && r.marks.join('|') === 'true|false|false',
     `classes ${r.pinnedClass.join(',')} — markers ${r.marks.join(',')}`);
-  check('accelerators are GROUP-RELATIVE: the pinned row gets Ctrl+Shift+1; the unpinned keep Ctrl+1/Ctrl+2',
-    r.accels.join('|') === 'Ctrl+Shift+1|Ctrl+1|Ctrl+2', r.accels.join(' | '));
+  check('accelerators are GROUP-RELATIVE: the pinned row gets Ctrl+Shift+1; the unpinned keep Alt+1/Alt+2',
+    r.accels.join('|') === 'Ctrl+Shift+1|Alt+1|Alt+2', r.accels.join(' | '));
   check('exactly one separator appears, between the pinned run and the unpinned run',
     r.seps === 1, String(r.seps));
   await win.keyboard.press('Escape');

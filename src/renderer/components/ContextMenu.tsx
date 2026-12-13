@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { useEscape } from '../useEscape';
 
 export type MenuItem =
   | { separator: true }
@@ -39,6 +40,7 @@ function Items({ items, onClose }: { items: MenuItem[]; onClose: () => void }) {
 
 export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
   const menuRef = useRef<HTMLUListElement>(null);
+  useEscape(onClose, menuRef);
   useLayoutEffect(() => {
     const menu = menuRef.current;
     if (!menu) return;

@@ -30,6 +30,12 @@ export interface TrashRecord {
 }
 
 /** ごみ箱に移せなかった項目はディスクに残して再試行する。複数ボリュームにまたがる場合は volume が null。 */
+/** #8 エクスプローラーなど他のアプリと共有するファイルのクリップボード。 */
+export interface FileClip {
+  paths: string[]
+  cut: boolean
+}
+
 export interface TrashWarn {
   count: number
   volume: string | null

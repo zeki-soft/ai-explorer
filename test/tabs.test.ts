@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   newViewerTab, newFilesTab, newTerminalTab, toPersisted, fromPersisted, needsSpawn,
-  closeTabList, openViewerTabList, toControlTab, type Tab,
+  closeTabList, openViewerTabList, toControlTab, adjacentTabId, type Tab,
 } from '../src/renderer/tabs'
 import type { PersistedTab, PtyStatus } from '../src/shared/types'
 
@@ -249,5 +249,25 @@ describe('toControlTab (KAN-39 listTabs row)', () => {
     })
     expect(Object.keys(row)).not.toContain('groupId')
     expect(Object.keys(row)).not.toContain('pinned')
+  })
+})
+
+describe('adjacentTabId (#8 Ctrl+PageUp / Ctrl+PageDown)', () => {
+  const ids = ['a', 'b', 'c']
+  it('次と前のタブを返す', () => {
+    expect(adjacentTabId(ids, 'a', 1)).toBe('b')
+    expect(adjacentTabId(ids, 'b', -1)).toBe('a')
+  })
+  it('端では反対側へ回り込む', () => {
+    expect(adjacentTabId(ids, 'c', 1)).toBe('a')
+    expect(adjacentTabId(ids, 'a', -1)).toBe('c')
+  })
+  it('選択中のタブが列にないときは先頭または末尾を返す', () => {
+    expect(adjacentTabId(ids, 'x', 1)).toBe('a')
+    expect(adjacentTabId(ids, '', -1)).toBe('c')
+  })
+  it('移動先がなければ null', () => {
+    expect(adjacentTabId(['a'], 'a', 1)).toBeNull()
+    expect(adjacentTabId([], 'a', -1)).toBeNull()
   })
 })

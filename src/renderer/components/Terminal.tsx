@@ -3,7 +3,7 @@ import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { isWindows } from '../../shared/pathutil';
-import { DEFAULT_SPACE_KEYBINDS, pinnedSpaceIndex, primaryMod, spaceCycle, spaceIndex, type SpaceKeybinds } from '../keys';
+import { DEFAULT_SPACE_KEYBINDS, pinnedSpaceIndex, primaryMod, spaceCycle, spaceIndex, tabIndexKey, type SpaceKeybinds } from '../keys';
 
 const terminalTheme = { background: '#0c0c0c', foreground: '#cccccc', cursor: '#ffffff' };
 
@@ -76,6 +76,12 @@ export function Terminal({
 
       // KAN-82 固定スペース用の割り当ても設定に応じてアプリに渡す。
       if (pinnedSpaceIndex(e, keybindsRef.current.switchPinned) !== null) {
+        if (!e.ctrlKey) e.preventDefault();
+        return false;
+      }
+
+      // #8 Ctrl+1〜9 はタブの切り替えに使う。該当するタブがなくても端末に渡さない（Ctrl+3 は ESC になり、Claude の作業を中断させる）。
+      if (tabIndexKey(e) !== null) {
         if (!e.ctrlKey) e.preventDefault();
         return false;
       }
