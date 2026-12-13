@@ -57,7 +57,7 @@ svg { flex: none; pointer-events: none; }
 .tab-icon { display: inline-flex; align-items: center; flex: none; }
 .tab-title { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab .close { flex: none; text-align: center; font-size: 16px; line-height: 22px; width: 22px; border-radius: var(--radius); }
-.tab.add { flex: none; font-size: 19px; padding: 0 9px; border-radius: var(--radius); margin: 0 2px 4px; }
+.tab.add { flex: none; min-height: 27px; padding: 0 9px; border-radius: var(--radius); margin: 0 2px 4px; }
 
 .tab.pinned { flex: none; padding-left: 8px; padding-right: 8px; }
 .tab.pinned .tab-icon { min-height: 1.4em; }
@@ -151,7 +151,17 @@ svg { flex: none; pointer-events: none; }
 .commands button:hover:enabled, .nav-btn:hover:enabled, .crumb:hover, .places button:hover,
 .entry-open:hover, .entry-open-codex:hover, .entry-open-antigravity:hover, .app-menu:hover, .tab .close:hover, .tab.add:hover { background: var(--hover); }
 .commands button:disabled, .nav-btn:disabled { opacity: .35; cursor: default; }
-.commands svg:first-child, .entry-open { color: var(--clay); }
+.icon { flex: none; vertical-align: middle; }
+.icon-glyph {
+  display: inline-grid; place-items: center; width: 1em; height: 1em; line-height: 1;
+  font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+  font-style: normal; font-weight: normal;
+}
+.icon-glyph::before { content: attr(data-glyph); }
+.shell-icon { display: inline-grid; place-items: center; width: 16px; height: 16px; }
+.shell-icon img { display: block; width: 16px; height: 16px; object-fit: contain; }
+.address > .icon { pointer-events: none; }
+.commands .icon:first-child, .entry-open { color: var(--clay); }
 .address, .address-input, .search-trigger {
   height: 34px; min-width: 0; background: var(--field); color: var(--ink); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 0 10px; display: flex; align-items: center; gap: 8px;
@@ -161,7 +171,7 @@ svg { flex: none; pointer-events: none; }
 .search-trigger { flex: 0 1 26%; margin-left: 4px; color: var(--ink-soft); justify-content: space-between; cursor: text; }
 .breadcrumb { display: flex; min-width: 0; max-width: calc(100% - 42px); overflow: hidden; justify-content: flex-end; }
 .crumb { height: 28px; padding: 0 6px; gap: 6px; max-width: 100%; }
-.crumb svg { color: var(--ink-soft); }
+.crumb .icon { color: var(--ink-soft); }
 .crumb span, .search-trigger span, .places span, .entry-label span, .entry-label s, .entry > span {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -170,10 +180,10 @@ svg { flex: none; pointer-events: none; }
 .browser-body, .details { display: flex; flex: 1; min-height: 0; min-width: 0; }
 .places { flex: 0 0 clamp(174px, 20%, 244px); overflow: auto; padding: 8px; border-right: 1px solid var(--line); }
 .places button { position: relative; width: 100%; justify-content: flex-start; padding: 0 14px; gap: 10px; }
-.places svg { color: var(--clay); }
-.places > button:first-child svg { color: #d66842; }
-.places > button:nth-child(3) svg { color: #15956b; }
-.places > button:nth-child(7) svg { color: #ad69d6; }
+.places .icon { color: var(--clay); }
+.places > button:first-child .icon { color: #d66842; }
+.places > button:nth-child(3) .icon { color: #15956b; }
+.places > button:nth-child(7) .icon { color: #ad69d6; }
 .places button[aria-current] { background: var(--hover); }
 .places button[aria-current]::before {
   content: ""; position: absolute; left: 0; height: 16px; width: 3px; border-radius: 2px; background: var(--clay);
@@ -182,15 +192,16 @@ svg { flex: none; pointer-events: none; }
 /* #12 PC・ネットワーク・Linux のツリー。開閉ボタンと項目を横に並べる。 */
 .tree-row { display: flex; align-items: center; min-width: 0; }
 .places .tree-toggle { flex: none; width: 18px; min-width: 18px; padding: 0; justify-content: center; }
-.places .tree-toggle svg { color: var(--ink-soft); }
+.places .tree-toggle .icon { color: var(--ink-soft); }
 .places .tree-item { flex: 1; width: auto; min-width: 0; padding: 0 8px; gap: 8px; }
-.tree-item svg { flex: none; }
+.tree-item .icon { flex: none; }
 .places h2 { margin: 12px 12px 6px; font-weight: 500; font-size: 12px; color: var(--ink-soft); }
 .details {
   flex-direction: column; padding: 0 8px;
   /* #9 利用者が幅を変えた列は --col-* が指定される。 */
-  --columns: var(--col-name, minmax(0, 1fr)) var(--col-modified, 152px) var(--col-type, min(18%, 170px)) var(--col-size, 96px);
+  --columns: var(--col-name, minmax(0, 1fr)) var(--sync-status-track,) var(--col-modified, 152px) var(--col-type, min(18%, 170px)) var(--col-size, 96px);
 }
+.details.with-sync-status { --sync-status-track: var(--col-status, 80px); }
 .columns, .entry { display: grid; grid-template-columns: var(--columns); align-items: center; min-height: 30px; }
 /* #9 一覧の横スクロールに追従する。両方で縦スクロールバーの幅を確保し、列がずれないようにする。 */
 .columns { color: var(--ink-soft); margin: 4px 0; flex: none; overflow: hidden; }
@@ -206,8 +217,8 @@ svg { flex: none; pointer-events: none; }
 }
 .columns button:hover { background: var(--hover); }
 .columns .size button { text-align: right; }
-.columns button svg { margin-left: 5px; vertical-align: middle; }
-.columns .ascending svg { transform: rotate(180deg); }
+.columns button .icon { margin-left: 5px; vertical-align: middle; }
+.columns .ascending .icon { transform: rotate(180deg); }
 .entries { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 0; }
 /* #8 マウス操作では枠を出さず、Tab キーで移ったときだけ示す。 */
 .entries:focus { outline: none; }
@@ -220,6 +231,13 @@ svg { flex: none; pointer-events: none; }
 .entry-name { padding: 0 36px 0 12px; }
 .entry-label { gap: 8px; }
 .entry > span { padding: 0 12px; color: var(--ink-soft); }
+.cloud-status-icons { display: inline-flex; align-items: center; gap: 5px; }
+.cloud-mark { display: inline-grid; width: 16px; height: 16px; place-items: center; }
+.cloud-online, .cloud-syncing, .cloud-pending { color: light-dark(#0067c0, #60cdff); }
+.cloud-local, .cloud-pinned, .cloud-error { border-radius: 50%; }
+.cloud-local { border: 1px solid currentColor; color: light-dark(#107c10, #6ccb5f); }
+.cloud-pinned { background: #107c10; color: white; }
+.cloud-error { background: #c42b1c; color: white; }
 .size { text-align: right; }
 .entry-open, .entry-open-codex, .entry-open-antigravity { grid-column: 1; right: 4px; position: absolute; top: 2px; height: 26px; min-width: 26px; padding: 0; opacity: 0; }
 /* #14 左から Claude、Codex、Antigravity の順に並べる。 */
@@ -233,19 +251,19 @@ svg { flex: none; pointer-events: none; }
   .places { display: none; }
 }
 @container (max-width: 650px) {
-  .details { --columns: var(--col-name, minmax(0, 1fr)) var(--col-modified, 150px) var(--col-size, 90px); }
+  .details { --columns: var(--col-name, minmax(0, 1fr)) var(--sync-status-track,) var(--col-modified, 150px) var(--col-size, 90px); }
   .file-type, .commands button span { display: none; }
   .search-overlay { top: 4px; right: 4px; }
   .navbar, .commands { gap: 1px; padding: 4px; }
 }
 @container (max-width: 470px) {
-  .details { --columns: var(--col-name, minmax(0, 1fr)) var(--col-size, 90px); }
-  .modified, .search-trigger span, .address > svg { display: none; }
+  .details { --columns: var(--col-name, minmax(0, 1fr)) var(--sync-status-track,) var(--col-size, 90px); }
+  .modified, .search-trigger span, .address > .icon { display: none; }
   .search-trigger { flex: none; padding: 0 6px; }
   .commands i { margin: 0 2px; }
 }
 @container (max-width: 340px) {
-  .details { --columns: var(--col-name, minmax(0, 1fr)); }
+  .details { --columns: var(--col-name, minmax(0, 1fr)) var(--sync-status-track,); }
   .size, .commands, .nav-btn:nth-child(2), .nav-btn:nth-child(3) { display: none; }
   .address, .address-input { margin: 0; padding: 0 2px; }
   .breadcrumb { max-width: 100%; }
@@ -770,7 +788,7 @@ svg { flex: none; pointer-events: none; }
 .spacemenu-list:first-child { max-height: max(60px, calc(100vh - 275px)); overflow-y: auto; }
 .spacemenu-list .ctx-sub > .ctx-menu { top: auto; bottom: -4px; }
 .search-box { min-height: 34px; background: var(--field); border-color: var(--line); }
-.search-name svg { vertical-align: middle; }
+.search-name .icon { vertical-align: middle; }
 .modal { background: var(--bg); padding: 24px; }
 .modal.settings-modal { width: min(480px, 94vw); max-width: none; }
 .modal h2, .modal h3:not(.settings-section) { font-size: 20px; font-weight: 600; margin: 0 0 16px; }

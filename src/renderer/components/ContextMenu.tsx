@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useLayoutEffect, useRef } from 'react';
 import { useEscape } from '../useEscape';
 
@@ -18,7 +19,7 @@ function Items({ items, onClose }: { items: MenuItem[]; onClose: () => void }) {
         ) : 'items' in it ? (
           <li key={i} className="ctx-item ctx-sub">
             {it.label}
-            <span className="ctx-caret" aria-hidden>▸</span>
+            <span className="ctx-caret" aria-hidden><Icon name="right" size={12} /></span>
             <ul className="ctx-menu">
               <Items items={it.items} onClose={onClose} />
             </ul>

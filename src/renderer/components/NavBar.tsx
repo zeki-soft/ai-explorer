@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { winBasename } from '../../shared/pathutil';
 import { Icon } from './Icon';
+import { ShellIcon } from './ShellIcon'
 import { Breadcrumb } from './Breadcrumb';
 
 export function NavBar({ cwd, parent, canBack, canForward, editRequest = 0, onBack, onForward, onRefresh, onSearch, onNavigate }: {
@@ -50,7 +51,7 @@ export function NavBar({ cwd, parent, canBack, canForward, editRequest = 0, onBa
         />
       ) : (
         <div className="address" onClick={(e) => { if (e.target === e.currentTarget) setEditing(cwd); }}>
-          <Icon name="desktop" />
+          <ShellIcon path={cwd} directory />
           <Breadcrumb cwd={cwd} onNavigate={onNavigate} />
         </div>
       )}

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DirEntry, FileMode, GitStatusResult, TrashWarn } from '../../shared/types';
+import type { CloudItemStatus } from '../../shared/cloudstatus';
 import { crumbs, winBasename, winDirname } from '../../shared/pathutil';
 import { emptySelection, applyClick, type Selection } from '../selection';
 import { applyKeyMove, isNavKey, nextTypeAhead, typeAheadMatch, TYPE_AHEAD_MS, type NavKey, type TypeAhead } from '../listnav';
@@ -11,6 +12,8 @@ import { IDLE_MS } from '../ptystatus';
 import { isMac, isTypingTarget, primaryMod } from '../keys';
 import { useAppState, type Clipboard } from '../appstate';
 import { Icon, type IconName } from './Icon';
+import { refreshShellIcons, ShellIcon } from './ShellIcon';
+import { CloudStatusCell, cloudStatusLabel } from './CloudStatusCell';
 import { Places } from './Places';
 import { NavBar } from './NavBar';
 import { StatusBar } from './StatusBar';
@@ -59,12 +62,13 @@ function fileType(e: DirEntry) {
   return dot > 0 && dot < e.name.length - 1 ? e.name.slice(dot + 1).toUpperCase() + ' ファイル' : 'ファイル';
 }
 
-function compareEntries(a: DirEntry, b: DirEntry, key: SortKey, descending: boolean) {
+function compareEntries(a: DirEntry, b: DirEntry, key: SortKey, descending: boolean, cloud?: Map<string, CloudItemStatus>) {
   if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
   const byName = collator.compare(a.name, b.name);
   const order = key === 'name' ? byName : key === 'type'
     ? collator.compare(fileType(a), fileType(b))
-    : (a[key] ?? -1) - (b[key] ?? -1);
+    : key === 'status' ? collator.compare(cloudStatusLabel(cloud?.get(a.name)), cloudStatusLabel(cloud?.get(b.name)))
+      : (a[key] ?? -1) - (b[key] ?? -1);
   return (descending ? -1 : 1) * (order || byName);
 }
 
@@ -88,6 +92,9 @@ export function FileBrowser({
   const trail = crumbs(dir);
   const parent = trail.length > (/^[\\/]{2}/.test(dir) ? 2 : 1) ? trail.at(-2)?.path : undefined;
   const [entries, setEntries] = useState<DirEntry[]>([]);
+  const [cloud, setCloud] = useState<{ dir: string; items?: Map<string, CloudItemStatus> }>();
+  const [cloudRefresh, setCloudRefresh] = useState(0);
+  const cloudItems = cloud?.dir === dir ? cloud.items : undefined;
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'name', descending: false });
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
@@ -126,8 +133,43 @@ export function FileBrowser({
   // 選択位置は隠し項目の除外後の一覧を基準にする。
   const shown = useMemo(() => {
     const visible = mode === 'developer' ? [...entries] : entries.filter(e => !e.hidden);
-    return visible.sort((a, b) => compareEntries(a, b, sort.key, sort.descending));
-  }, [entries, mode, sort]);
+    const key = sort.key === 'status' && !cloudItems ? 'name' : sort.key;
+    return visible.sort((a, b) => compareEntries(a, b, key, sort.descending, cloudItems));
+  }, [entries, mode, sort, cloudItems]);
+
+  useLayoutEffect(() => {
+    if (sort.key === 'status') setSelection(emptySelection());
+  }, [cloudItems, sort.key]);
+
+  useEffect(() => {
+    let active = true;
+    let reading = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const update = async () => {
+      if (reading) return;
+      clearTimeout(timer);
+      reading = true;
+      const result = await window.api.fsCloudStatus(dir).catch(() => null);
+      reading = false;
+      if (!active) return;
+      setCloud(previous => {
+        if (previous?.dir === dir && result && previous.items?.size === result.length
+          && result.every(([name, item]) => {
+            const old = previous.items?.get(name);
+            return old?.status === item.status && old?.shared === item.shared;
+          })) return previous;
+        return { dir, items: result ? new Map(result) : undefined };
+      });
+      if (focused && result && document.hasFocus()) timer = setTimeout(update, 10_000);
+    };
+    void update();
+    if (focused) window.addEventListener('focus', update);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener('focus', update);
+    };
+  }, [dir, focused, cloudRefresh]);
 
   const changeSort = (key: SortKey) => {
     // 選択は行番号で保持するため、並べ替え後に別のファイルへ操作が及ばないよう解除する。
@@ -147,12 +189,16 @@ export function FileBrowser({
     else { setEntries([]); setListError(r.reason); }
   };
   const requestId = useRef(0);
-  const load = () => {
+  const load = (updateIcons = true) => {
     const id = ++requestId.current;
     window.api.fsList(dir).then(r => {
       if (id !== requestId.current) return;
       setLoading(false);
       applyList(r);
+      if (r.ok && updateIcons) {
+        refreshShellIcons();
+        setCloudRefresh(n => n + 1);
+      }
     }).catch((err) => {
       if (id !== requestId.current) return;
       setLoading(false);
@@ -178,7 +224,7 @@ export function FileBrowser({
   useEffect(() => {
     setEntries([]); setListError(''); setLoading(true); setSelection(emptySelection());
     setSearching(false);
-    load();
+    load(false);
   }, [dir]);
   useEffect(() => { noGit.current = false; setGit(null); loadGit(); }, [dir]);
 
@@ -671,8 +717,8 @@ export function FileBrowser({
       )}
       <div className="browser-body">
         <Places dir={dir} onNavigate={nav} />
-        <div className={columnWidths ? 'details sized' : 'details'} style={columnVars(columnWidths) as React.CSSProperties}>
-          <ColumnHeader sort={sort} onSort={changeSort} headerRef={headerRef} listRef={listRef} />
+        <div className={['details', columnWidths && 'sized', cloudItems && 'with-sync-status'].filter(Boolean).join(' ')} style={columnVars(columnWidths) as React.CSSProperties}>
+          <ColumnHeader sort={sort} onSort={changeSort} headerRef={headerRef} listRef={listRef} showStatus={!!cloudItems} />
           <ul
             ref={listRef}
             // #8 行をクリックしたあとのキー操作が、直前に押したボタンへ届かないよう一覧にフォーカスを移す。
@@ -750,10 +796,11 @@ export function FileBrowser({
                       <div className="entry-name" data-col="name">
                         {gutter(e.path)}
                         <span className="entry-label" title={e.isSymlink ? 'ジャンクション / シンボリックリンク' : undefined}>
-                          <Icon name={e.isDirectory ? 'folder' : 'file'} />
+                          <ShellIcon path={e.path} directory={e.isDirectory} />
                           <span>{e.name}{e.isSymlink ? ' ↗' : ''}</span>
                         </span>
                       </div>
+                      {cloudItems && <CloudStatusCell item={cloudItems.get(e.name)} />}
                       <span className="modified" data-col="modified">{e.modifiedMs == null ? '' : dateFormat.format(e.modifiedMs)}</span>
                       <span className="file-type" data-col="type">{fileType(e)}</span>
                       <span className="size" data-col="size">{e.size == null ? '' : Math.ceil(e.size / 1024).toLocaleString() + ' KB'}</span>

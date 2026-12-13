@@ -1,4 +1,5 @@
 import { Icon } from './components/Icon';
+import { ShellIcon } from './components/ShellIcon';
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { Tab } from './tabs';
 import type { ClaudeState, TabGroup } from '../shared/types';
@@ -332,14 +333,16 @@ export function TabBar({
         <span className="tab-icon">
           {isClaude
             ? <span className={cState ? `tab-status ${cState}` : 'tab-status'} />
-            : <Icon name={t.terminalKind === 'codex' || t.terminalKind === 'antigravity' ? t.terminalKind : isTerminal ? 'terminal' : t.view === 'viewer' ? 'file' : 'folder'} />}
+            : isTerminal
+              ? <Icon name={t.terminalKind === 'codex' || t.terminalKind === 'antigravity' ? t.terminalKind : 'terminal'} />
+              : <ShellIcon path={t.view === 'viewer' ? t.filePath : t.cwd} directory={t.view !== 'viewer'} />}
         </span>
         {/* 固定中はアイコンだけ表示し、名前と閉じるボタンを隠す。 */}
         {renaming === t.id
           ? renameInput(commitRename, () => setRenaming(null))
           : !t.pinned && <span className="tab-title">{t.title}</span>}
         {!t.pinned && (
-          <span className="close" onClick={(e) => { e.stopPropagation(); onClose(t.id); }}>×</span>
+          <span className="close" aria-label="閉じる" onClick={(e) => { e.stopPropagation(); onClose(t.id); }}><Icon name="close" size={12} /></span>
         )}
       </button>
     );
@@ -444,7 +447,7 @@ export function TabBar({
           </div>
         ),
       )}
-      <button className="tab add" title="新しいタブ" onClick={onAdd}>+</button>
+      <button className="tab add" title="新しいタブ" aria-label="新しいタブ" onClick={onAdd}><Icon name="new" size={16} /></button>
 
       {menu && (() => {
         const t = tabs.find((x) => x.id === menu.id);

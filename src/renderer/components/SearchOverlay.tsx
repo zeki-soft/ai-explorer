@@ -1,4 +1,5 @@
 import { Icon } from './Icon';
+import { ShellIcon } from './ShellIcon'
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DirEntry, FileMode, SearchDone, SearchHit } from '../../shared/types';
 
@@ -118,7 +119,7 @@ export function SearchOverlay({
           spellCheck={false}
         />
         <span className="search-status">{status()}</span>
-        <button className="search-close" title="閉じる (Esc)" onClick={onClose}>×</button>
+        <button className="search-close" title="閉じる (Esc)" aria-label="閉じる (Esc)" onClick={onClose}><Icon name="close" size={12} /></button>
       </div>
 
       {query.trim() && (
@@ -136,7 +137,7 @@ export function SearchOverlay({
               onClick={() => onOpen(h)}
             >
               <span className="search-name">
-                <Icon name={h.isDirectory ? 'folder' : 'file'} /> {h.name}
+                <ShellIcon path={h.path} directory={h.isDirectory} /> {h.name}
                 {h.line !== undefined && <span className="search-line">:{h.line}</span>}
               </span>
               {h.preview

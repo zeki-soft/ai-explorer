@@ -8,6 +8,8 @@ import type {
 const api: Api = {
   fsList: (p) => ipcRenderer.invoke(CH.fsList, p),
   fsPlaces: () => ipcRenderer.invoke(CH.fsPlaces),
+  fsIcons: (items) => ipcRenderer.invoke(CH.fsIcons, items),
+  fsCloudStatus: (p) => ipcRenderer.invoke(CH.fsCloudStatus, p),
   navDrives: () => ipcRenderer.invoke(CH.navDrives),
   navDistros: () => ipcRenderer.invoke(CH.navDistros),
   navShares: (s) => ipcRenderer.invoke(CH.navShares, s),

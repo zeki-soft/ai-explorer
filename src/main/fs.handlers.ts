@@ -2,11 +2,15 @@ import { ipcMain, app } from 'electron'
 import { access } from 'node:fs/promises'
 import { CH } from '../shared/ipc'
 import { listDir } from './fs'
+import { readShellIcons } from './shellicons'
+import { readCloudStatus } from './cloudstatus'
 import { sameVolume } from './volume'
 import { listDistros, listDrives, listShares, listSubdirs } from './drives'
 
 export function registerFsHandlers(): void {
   ipcMain.handle(CH.fsList, (_e, path: string) => listDir(path))
+  ipcMain.handle(CH.fsIcons, (_e, items: unknown) => readShellIcons(items))
+  ipcMain.handle(CH.fsCloudStatus, (_e, path: unknown) => readCloudStatus(path))
   ipcMain.handle(CH.fsPlaces, () => {
     const places: Record<string, string> = {}
     for (const key of ['home', 'desktop', 'downloads', 'documents', 'pictures', 'music', 'videos'] as const) {

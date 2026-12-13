@@ -64,6 +64,14 @@ describe('Settings.columnWidths', () => {
     expect(getSettings().columnWidths).toEqual(widths)
   })
 
+  it('keeps a resized status column while viewing a folder without it', () => {
+    const withStatus = resizeColumn(freezeWidths(widths, { status: 80 }), 'status', 101)
+    setSettings({ columnWidths: withStatus })
+    const restored = freezeWidths(getSettings().columnWidths, { status: 0 })
+    expect(restored).toEqual({ ...widths, status: 101 })
+    expect(columnVars(restored)['--col-status']).toBe('101px')
+  })
+
   it('repairs hand-edited values and drops unusable ones', () => {
     writeFileSync(file(), JSON.stringify({ columnWidths: { name: 1, modified: 1e9, type: 150, size: 96 } }))
     expect(getSettings().columnWidths).toEqual({ name: MIN_COLUMN_WIDTHS.name, modified: 4000, type: 150, size: 96 })
