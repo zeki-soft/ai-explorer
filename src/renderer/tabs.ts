@@ -1,6 +1,6 @@
 import { winBasename, winDirname } from '../shared/pathutil'
 import { addToGroup } from '../shared/groups'
-import type { ControlTab, PersistedTab, PtyStatus, TabView } from '../shared/types'
+import type { ControlTab, PersistedTab, PtyStatus, TabView, TerminalKind } from '../shared/types'
 
 export interface Tab {
   id: string
@@ -8,8 +8,8 @@ export interface Tab {
   cwd: string // 操作対象のフォルダー。ビューアーではファイルの親。
   ptyId?: string
   title: string
-  terminalKind?: 'claude' | 'shell' // 端末タブのみ設定する。
-  /** Claude タブの再開に使う会話 ID。 */
+  terminalKind?: TerminalKind // 端末タブのみ設定する。
+  /** Claude と Codex のタブの再開に使う会話 ID。 */
   sessionId?: string
   filePath?: string // 閲覧中のファイルの絶対パス。
   viewerMode?: 'file' | 'diff' // 通常表示は fsRead、差分表示は gitDiff を使う。
@@ -95,7 +95,7 @@ export function newFilesTab(cwd: string): Tab {
 }
 
 export function newTerminalTab(
-  cwd: string, kind: 'claude' | 'shell', ptyId: string, title: string, sessionId?: string,
+  cwd: string, kind: TerminalKind, ptyId: string, title: string, sessionId?: string,
   agentSpawned?: true,
 ): Tab {
   return {

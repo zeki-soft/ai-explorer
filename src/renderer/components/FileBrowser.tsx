@@ -67,13 +67,14 @@ function compareEntries(a: DirEntry, b: DirEntry, key: SortKey, descending: bool
   return (descending ? -1 : 1) * (order || byName);
 }
 
-export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onOpenExternal, onOpenFile }: {
+export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onOpenCodex, onOpenExternal, onOpenFile }: {
   cwd: string;
   tabId: string;
   // KAN-62 分割表示時はフォーカスされたペインだけがキー入力を処理する。
   focused: boolean;
   onNavigate: (p: string) => void;
   onOpenClaude: (p: string) => void;
+  onOpenCodex: (p: string) => void;
   onOpenExternal: (p: string) => void;
   onOpenFile: (p: string, mode?: 'file' | 'diff') => void;
 }) {
@@ -414,6 +415,7 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
     ];
     if (isDir) {
       items.push({ label: 'Claude で開く', onClick: () => onOpenClaude(entry.path) });
+      items.push({ label: 'Codex で開く', onClick: () => onOpenCodex(entry.path) });
       items.push({ label: '外部ターミナルで開く', onClick: () => onOpenExternal(entry.path) });
     } else {
       // 差分がある場合だけ変更表示を案内する。
@@ -638,9 +640,8 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
         {command('rename', '名前の変更', () => single && setRenaming({ path: single, value: winBasename(single) }), !single)}
         {command('delete', '削除', () => setConfirmDel(selectedPaths), !selectedPaths.length)}
         <i />
-        <button title="現在のフォルダーを Claude で開く" onClick={() => onOpenClaude(dir)}>
-          <Icon name="terminal" /><span>Claude で開く</span>
-        </button>
+        {command('claude', 'Claude で開く', () => onOpenClaude(dir))}
+        {command('codex', 'Codex で開く', () => onOpenCodex(dir))}
       </div>
       {searching && (
         <SearchOverlay
@@ -748,13 +749,24 @@ export function FileBrowser({ cwd, tabId, focused, onNavigate, onOpenClaude, onO
                     </>
                   )}
                   {e.isDirectory && !renaming && (
-                    <button
-                      className="entry-open"
-                      title="このフォルダーを Claude で開く"
-                      onClick={(ev) => { ev.stopPropagation(); onOpenClaude(e.path); }}
-                    >
-                      <Icon name="terminal" size={16} />
-                    </button>
+                    <>
+                      <button
+                        className="entry-open"
+                        title="Claude で開く"
+                        aria-label="Claude で開く"
+                        onClick={(ev) => { ev.stopPropagation(); onOpenClaude(e.path); }}
+                      >
+                        <Icon name="claude" size={16} />
+                      </button>
+                      <button
+                        className="entry-open-codex"
+                        title="Codex で開く"
+                        aria-label="Codex で開く"
+                        onClick={(ev) => { ev.stopPropagation(); onOpenCodex(e.path); }}
+                      >
+                        <Icon name="codex" size={16} />
+                      </button>
+                    </>
                   )}
                 </li>
               );

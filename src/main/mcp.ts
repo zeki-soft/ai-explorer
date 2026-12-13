@@ -23,7 +23,7 @@ const LIST_TABS_DESCRIPTION =
   'List the tabs currently open in AI Explorer, the file manager hosting this ' +
   'session. Returns a JSON array of tab objects: id, view ("files" | "terminal" | ' +
   '"viewer"), cwd (absolute Windows path), title, and — for a terminal tab — ptyId, ' +
-  'terminalKind ("claude" | "shell"), status ("running" | "waiting" | "stopped") and ' +
+  'terminalKind ("claude" | "codex" | "shell"), status ("running" | "waiting" | "stopped") and ' +
   'agentSpawned (true only for a tab open_claude_session opened). A terminal tab has ' +
   'no status until its process emits something, so a missing status does NOT mean it ' +
   'has stopped. Tab ids exist nowhere else, so call this to obtain one. Safe to call ' +

@@ -22,6 +22,7 @@ export interface ClaudeSession {
 }
 
 export type TabView = 'files' | 'terminal' | 'viewer'
+export type TerminalKind = 'claude' | 'codex' | 'shell'
 
 export interface TrashRecord {
   original: string // 削除元の絶対パス
@@ -189,7 +190,7 @@ export interface PersistedTab {
   groupId?: string
   /** KAN-53 未固定はキーを省略する。固定とグループ所属は両立しない。 */
   pinned?: boolean
-  terminalKind?: 'claude' | 'shell'
+  terminalKind?: TerminalKind
   resumeSessionId?: string
   filePath?: string
   viewerMode?: 'file' | 'diff'
@@ -218,7 +219,7 @@ export interface ControlTab {
   view: TabView
   cwd: string
   title: string
-  terminalKind?: 'claude' | 'shell'
+  terminalKind?: TerminalKind
   status?: PtyStatus
   /** KAN-64 利用者が直接開いたタブとエージェントが起動したタブを区別する。 */
   agentSpawned?: true

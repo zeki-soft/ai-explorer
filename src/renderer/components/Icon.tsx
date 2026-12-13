@@ -23,7 +23,10 @@ const paths = {
   drive: 'M2 11h16v5H2zM2 11l3-7h10l3 7m-4 2.5h1',
 }
 
-export type IconName = keyof typeof paths | 'folder' | 'file'
+export type IconName = keyof typeof paths | 'folder' | 'file' | 'claude' | 'codex'
+
+// #13 各社のロゴは利用許可が必要なため使わず、このアプリ独自の頭文字の札にする。
+const badges = { claude: { fill: '#b4532f', text: 'Cl' }, codex: { fill: '#1f6f68', text: 'Cx' } }
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return (
@@ -40,6 +43,12 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
         <g stroke="#8796a5" strokeWidth="1">
           <path fill="#fff" d="M4 1.5h7l5 5v12H4Z" />
           <path d="M11 2v5h5M7 10h6m-6 3h5" />
+        </g>
+      ) : name === 'claude' || name === 'codex' ? (
+        <g stroke="none">
+          <rect x="1" y="1" width="18" height="18" rx="5" fill={badges[name].fill} />
+          <text x="10" y="13.8" textAnchor="middle" fill="#fff" fontSize="10.5" fontWeight="700"
+            fontFamily="Segoe UI, system-ui, sans-serif">{badges[name].text}</text>
         </g>
       ) : <path d={paths[name]} />}
     </svg>

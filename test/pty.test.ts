@@ -567,3 +567,35 @@ describe('KAN-70: a resize that lands after the child has exited', () => {
     })
   }
 })
+
+describe('PtyManager.spawn codex', () => {
+  const spawnCodex = (opts: object = {}) => {
+    vi.stubEnv('CODEX_HOME', 'C:\\no-such-codex-home')
+    try {
+      const m = new EXE.PtyManager()
+      EXE.setMcpInjection({ configPath: 'c.json', token: 't', settingsPath: 's.json' })
+      m.spawn({ path: 'C:\\repo', codex: true, ...opts }, noop, noop)
+    } finally {
+      EXE.setMcpInjection(null)
+      vi.unstubAllEnvs()
+    }
+    exitCbs[0]?.({ exitCode: 0 }) // 会話ファイルの監視を止める。
+    return spawned[0]
+  }
+
+  it('starts codex without any Claude flags or the app token', () => {
+    const rec = spawnCodex()
+    expect(rec.file).toBe('codex')
+    expect(rec.args).toEqual([])
+    expect(rec.opts.env.CLAUDE_EXPLORER_MCP_TOKEN).toBeUndefined()
+    expect(rec.opts.env.TERM).toBe('xterm-256color')
+  })
+
+  it('starts fresh when the conversation to resume no longer exists', () => {
+    expect(spawnCodex({ resumeId: UUID }).args).toEqual([])
+  })
+
+  it('rejects a resume id that is not a uuid', () => {
+    expect(() => spawnCodex({ resumeId: 'x & calc' })).toThrow()
+  })
+})

@@ -3,11 +3,12 @@ import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { isWindows } from '../../shared/pathutil';
+import type { TerminalKind } from '../../shared/types';
 import { DEFAULT_SPACE_KEYBINDS, pinnedSpaceIndex, primaryMod, spaceCycle, spaceIndex, tabIndexKey, type SpaceKeybinds } from '../keys';
 
 const terminalTheme = { background: '#0c0c0c', foreground: '#cccccc', cursor: '#ffffff' };
 
-// Windows Terminal の Campbell 配色。RGB 指定の色は Claude の出力をそのまま使う。
+// Windows Terminal の Campbell 配色。RGB 指定の色は Claude と Codex の出力をそのまま使う。
 const campbell = {
   ...terminalTheme,
   black: '#0c0c0c', red: '#c50f1f', green: '#13a10e', yellow: '#c19c00',
@@ -23,7 +24,7 @@ const MAX_HOLD_MS = 250;
 
 export function Terminal({
   ptyId, kind, keybinds = DEFAULT_SPACE_KEYBINDS, active,
-}: { ptyId: string; kind?: 'claude' | 'shell'; keybinds?: SpaceKeybinds; active: boolean }) {
+}: { ptyId: string; kind?: TerminalKind; keybinds?: SpaceKeybinds; active: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const terminal = useRef<XTerm | null>(null);
   // KAN-83 端末を作り直さずに最新のキー設定を参照する。
@@ -36,7 +37,7 @@ export function Terminal({
       cursorBlink: true,
       fontFamily: 'Cascadia Mono, Consolas, monospace',
       fontSize: 13,
-      theme: isWindows && kind === 'claude' ? campbell : terminalTheme,
+      theme: isWindows && (kind === 'claude' || kind === 'codex') ? campbell : terminalTheme,
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -153,7 +154,7 @@ export function Terminal({
   }, [ptyId, kind]);
 
   useEffect(() => {
-    if (active && kind === 'claude') terminal.current?.focus();
+    if (active && (kind === 'claude' || kind === 'codex')) terminal.current?.focus();
   }, [active, ptyId, kind]);
 
   return <div className="terminal" ref={ref} style={{ width: '100%', height: '100%' }} />;

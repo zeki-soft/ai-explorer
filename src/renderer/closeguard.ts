@@ -1,13 +1,13 @@
 /** KAN-57 閉じたとき失われる作業を判定する。シェルの未送信文字列は検出できない。 */
 
-import type { ClaudeState, PtyStatus, TabView } from '../shared/types'
+import type { ClaudeState, PtyStatus, TabView, TerminalKind } from '../shared/types'
 
-export type CloseRisk = 'none' | 'claude' | 'shell'
+export type CloseRisk = 'none' | 'claude' | 'codex' | 'shell'
 
 /** 判定に必要なタブ情報だけを受け取る。 */
 export type Closeable = {
   view: TabView
-  terminalKind?: 'claude' | 'shell'
+  terminalKind?: TerminalKind
   ptyId?: string
   pinned?: boolean
 }
@@ -22,15 +22,19 @@ export function closeRisk(
   if (t.view !== 'terminal' || !t.ptyId) return 'none'
   if (status.get(t.ptyId) === 'stopped') return 'none'
   if (t.terminalKind === 'shell') return busy.get(t.ptyId) === false ? 'none' : 'shell'
+  // #13 Codex は状態を報告しないため、終了するまで常に確認する。
+  if (t.terminalKind === 'codex') return 'codex'
   return claudeState.get(t.ptyId) === 'idle' ? 'none' : 'claude'
 }
 
 /** 進行中の作業を種類別に数える。該当なしなら空文字。 */
 const phraseOf = (risks: readonly CloseRisk[]): string => {
   const c = risks.filter((r) => r === 'claude').length
+  const x = risks.filter((r) => r === 'codex').length
   const s = risks.filter((r) => r === 'shell').length
   const parts: string[] = []
   if (c) parts.push(`${c} 個は Claude セッションが実行中`)
+  if (x) parts.push(`${x} 個は Codex セッションが実行中`)
   if (s) parts.push(`${s} 個はターミナルが動作中`)
   return parts.join('、')
 }
@@ -39,6 +43,8 @@ const phraseOf = (risks: readonly CloseRisk[]): string => {
 export function closeReason(risks: readonly CloseRisk[]): string | null {
   const live = risks.filter((r) => r !== 'none')
   if (!live.length) return null
+  if (risks.length === 1 && live[0] === 'codex')
+    return 'この Codex セッションはまだ実行中です。タブを閉じると現在の処理が中断され、スクロールバックは保存されません。'
   if (risks.length === 1)
     return live[0] === 'claude'
       ? 'この Claude セッションはまだ実行中です。タブを閉じると現在のターンが中断され、スクロールバックは保存されません。'

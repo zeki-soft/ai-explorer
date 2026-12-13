@@ -255,3 +255,15 @@ describe('deleteSpaceReason', () => {
     expect(deleteSpaceReason('R', 2, ['claude', 'none'], 0)).not.toContain('ピン留め')
   })
 })
+
+describe('Codex タブ', () => {
+  const codex = { view: 'terminal' as const, terminalKind: 'codex' as const, ptyId: 'p1' }
+  it('終了していなければ確認する', () => {
+    expect(closeRisk(codex, new Map([['p1', 'waiting']]))).toBe('codex')
+    expect(closeRisk(codex, new Map([['p1', 'stopped']]))).toBe('none')
+  })
+  it('確認文に Codex と出す', () => {
+    expect(closeReason(['codex'])).toContain('Codex セッション')
+    expect(closeReason(['codex', 'claude'])).toContain('1 個は Codex セッションが実行中')
+  })
+})

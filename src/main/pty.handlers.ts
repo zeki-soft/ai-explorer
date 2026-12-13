@@ -31,10 +31,11 @@ export function registerPtyHandlers(getWindow: () => BrowserWindow | null) {
   const send = (ch: string, ...args: unknown[]) => getWindow()?.webContents.send(ch, ...args);
 
   ipcMain.handle(CH.ptySpawn, (_e, opts: {
-    path: string; resumeId?: string; shell?: boolean; sessionId?: string
+    path: string; resumeId?: string; shell?: boolean; sessionId?: string; codex?: boolean
     agentSpawned?: boolean // ここでは転送のみ。制約は spawn で適用する。
   }) =>
-    mgr.spawn(opts, (id, d) => send(CH.ptyData, id, d), (id, code) => send(CH.ptyExit, id, code)));
+    mgr.spawn(opts, (id, d) => send(CH.ptyData, id, d), (id, code) => send(CH.ptyExit, id, code),
+      (id, sessionId) => send(CH.claudeSession, id, sessionId)));
   ipcMain.on(CH.ptyWrite, (_e, id: string, data: string) => mgr.write(id, data));
   ipcMain.on(CH.ptyResize, (_e, id: string, cols: number, rows: number) => mgr.resize(id, cols, rows));
   ipcMain.on(CH.ptyKill, (_e, id: string) => mgr.kill(id));
