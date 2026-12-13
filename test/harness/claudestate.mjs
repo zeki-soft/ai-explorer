@@ -33,7 +33,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
 import http from 'node:http';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 const PROFILE = path.join(os.tmpdir(), `claude-explorer-cstate-${process.pid}`);
 fs.rmSync(PROFILE, { recursive: true, force: true });
@@ -238,7 +238,7 @@ let ptyId = null;
 {
   await goTo(win, WORK);
   const rows = win.locator('.entry', { hasText: path.basename(SESSION_DIR) });
-  await rows.first().locator('.entry-open').click(); // orange arrow: Claude, in place
+  await openFolderInClaude(win, rows.first());
   await win.waitForSelector(VIS + '.xterm', { timeout: 25_000 });
 
   await waitPane(win, (t) => TRUST.test(t) || READY.test(t), 60_000);

@@ -69,6 +69,21 @@ const nameCut = () => win.locator(VIS + '.entry .entry-label span', { hasText: L
 
 console.log('\n1. 初期表示');
 check('header and rows are aligned', ...(await aligned()));
+const folder = win.locator(VIS + '.entry').filter({ has: win.getByText('folder', { exact: true }) });
+const agentLabels = ['Claude で開く', 'Codex で開く', 'Antigravity で開く'];
+await folder.hover();
+check('hovering over an unselected folder shows no launch buttons',
+  await folder.evaluate((el) => !el.matches('.selected') && !el.querySelector('button')));
+await folder.click();
+await win.mouse.move(0, 0);
+check('selecting a folder shows no launch buttons',
+  await folder.evaluate((el) => el.matches('.selected') && !el.querySelector('button')));
+check('the command bar has all three launch buttons', (await Promise.all(agentLabels.map((name) =>
+  win.locator(VIS + '.commands').getByRole('button', { name, exact: true }).isVisible()))).every(Boolean));
+await folder.click({ button: 'right' });
+check('the folder context menu has all three launch items', (await Promise.all(agentLabels.map((name) =>
+  win.locator('.ctx-menu').getByText(name, { exact: true }).isVisible()))).every(Boolean));
+await win.keyboard.press('Escape');
 check('the resize cursor is shown on a boundary',
   (await resizer('name').evaluate((el) => getComputedStyle(el).cursor)) === 'col-resize');
 check('the long name starts out truncated', await nameCut());

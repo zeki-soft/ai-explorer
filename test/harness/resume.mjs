@@ -14,7 +14,7 @@
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 const CLAUDE_DIR = path.join(os.homedir(), 'claudetest');
 fs.mkdirSync(CLAUDE_DIR, { recursive: true });
@@ -61,7 +61,7 @@ console.log(`\nrun 1 — start a Claude session in ${CLAUDE_DIR}`);
     console.log('  SKIP  no ~/claudetest folder visible in the home listing');
     process.exit(0);
   }
-  await row.locator('.entry-open').click();       // orange arrow: Claude, in place
+  await openFolderInClaude(win, row);
   await win.waitForSelector(VIS + '.xterm', { timeout: 20_000 });
   await win.waitForTimeout(12_000);
 

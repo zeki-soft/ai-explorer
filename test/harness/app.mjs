@@ -115,6 +115,11 @@ export async function launchApp({
   return { app, win, close, consoleErrors };
 }
 
+export async function openFolderInClaude(win, row) {
+  await row.click({ button: 'right' });
+  await win.locator('.ctx-menu').getByText('Claude で開く', { exact: true }).click();
+}
+
 if (process.argv[1]?.endsWith('app.mjs')) {
   const out = process.argv[3] || path.join(root, 'test/harness/shot.png');
   // The only caller that genuinely wants the real profile: this is an

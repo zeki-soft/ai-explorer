@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { launchApp } from './app.mjs';
+import { launchApp, openFolderInClaude } from './app.mjs';
 
 // The --claude case needs a folder visible in the default (home) listing.
 const CLAUDE_DIR = path.join(os.homedir(), 'claudetest');
@@ -134,7 +134,7 @@ if (process.argv.includes('--claude')) {
   await win.waitForSelector('.entry');
   const row = win.locator('.entry', { hasText: 'claudetest' });
   if (await row.count()) {
-    await row.locator('.entry-open').click();
+    await openFolderInClaude(win, row);
     await win.waitForSelector(VIS + '.xterm', { timeout: 20_000 });
     await win.waitForTimeout(12_000);
     if ((await win.$eval(VIS + '.xterm-rows', (el) => el.textContent)).toLowerCase().includes('trust')) {
