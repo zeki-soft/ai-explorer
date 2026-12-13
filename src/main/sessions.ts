@@ -30,7 +30,7 @@ export function parseSession(id: string, folderPath: string, jsonl: string, mtim
       if (t && !t.startsWith('<')) title = t.slice(0, 80);
     }
   }
-  return { id, folderPath, title: title || '(untitled)', updated: updated || mtime };
+  return { id, folderPath, title: title || '(無題)', updated: updated || mtime };
 }
 
 /**

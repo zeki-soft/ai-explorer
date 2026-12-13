@@ -145,7 +145,7 @@ await win.locator('.tab:not(.add)').nth(1).click();
 await win.waitForSelector('.entry .g-modified');
 await win.locator('.entry', { hasText: 'long.txt' }).click({ button: 'right' });
 await win.waitForTimeout(200);
-await win.locator('.ctx-item', { hasText: 'Show changes' }).click();
+await win.locator('.ctx-item', { hasText: '変更を表示' }).click();
 await win.waitForSelector('.drow.add, .drow.del');
 await win.waitForTimeout(300);
 

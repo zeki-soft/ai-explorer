@@ -24,9 +24,9 @@ export function NavBar({ cwd, canBack, canForward, onBack, onForward, onRefresh,
 
   return (
     <div className="navbar">
-      <button className="nav-btn" title="Back (Alt+Left)" disabled={!canBack} onClick={onBack}>◀</button>
-      <button className="nav-btn" title="Forward (Alt+Right)" disabled={!canForward} onClick={onForward}>▶</button>
-      <button className="nav-btn" title="Refresh (F5)" onClick={onRefresh}>⟳</button>
+      <button className="nav-btn" title="戻る (Alt+Left)" disabled={!canBack} onClick={onBack}>◀</button>
+      <button className="nav-btn" title="進む (Alt+Right)" disabled={!canForward} onClick={onForward}>▶</button>
+      <button className="nav-btn" title="最新の情報に更新 (F5)" onClick={onRefresh}>⟳</button>
       {editing !== null ? (
         <input
           className="address-input"

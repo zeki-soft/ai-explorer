@@ -166,7 +166,7 @@ await win.waitForTimeout(400);
 // reported symptom and not a rounding error.
 await setWidth(1400);
 await win.waitForTimeout(600);
-await tabMenu(0, 'Open Terminal');
+await tabMenu(0, 'ターミナルを開く');
 await win.waitForSelector('.pane:not([hidden]) .xterm', { timeout: 20_000 });
 await win.waitForTimeout(1500);
 {
@@ -208,7 +208,7 @@ await agrees('back on the terminal tab');
 console.log('\n4. space switch away and back');
 // ===========================================================================
 await openSpaceMenu();
-await win.locator('.spacemenu-item', { hasText: 'New empty space' }).click();
+await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
 await win.waitForSelector('.spacemenu-rename');
 await win.locator('.spacemenu-rename').fill('Beta');
 await win.keyboard.press('Enter');
@@ -237,7 +237,7 @@ console.log('\n5. a window-edge drag');
 // ===========================================================================
 console.log('\n6. a split-view divider drag, same claim');
 // ===========================================================================
-await tabMenu(0, 'Split right');
+await tabMenu(0, '右に分割');
 await win.waitForTimeout(1200);
 {
   // The terminal's OWN ptyId, so the split's other pane cannot answer for it.

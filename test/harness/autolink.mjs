@@ -11,7 +11,7 @@
 //      today's behaviour (far right, ungrouped);
 //   3. an ungrouped source produces an ungrouped new tab even with the
 //      setting on;
-//   4. a shell tab opened from a tab's own context menu ("Open Terminal")
+//   4. a shell tab opened from a tab's own context menu ("ターミナルを開く")
 //      follows the same rule — this is the OTHER open-tab path that has a
 //      real per-tab source (the right-clicked tab, not necessarily `active`);
 //   5. opening from a tab whose group is COLLAPSED expands the group, so the
@@ -49,7 +49,7 @@ const indexOfTitle = async (win, title) => (await titles(win)).indexOf(title);
 async function renameTab(win, i, name) {
   await win.locator('.tab:not(.add)').nth(i).click({ button: 'right' });
   await win.waitForTimeout(250);
-  await win.locator('.ctx-item', { hasText: /^Rename$/ }).first().click();
+  await win.locator('.ctx-item', { hasText: /^名前の変更$/ }).first().click();
   await win.waitForTimeout(200);
   await win.locator('.tab-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -109,7 +109,7 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
   check('three tabs set up: Home (loose), Repo (to be grouped), End (loose marker past it)',
     (await titles(win)).join('') === 'HomeRepoEnd', (await titles(win)).join(' '));
 
-  await tabMenu(win, 1, 'New group from this tab'); // groups Repo alone
+  await tabMenu(win, 1, 'このタブから新しいグループを作成'); // groups Repo alone
 
   // --- 1. viewer opened from the grouped tab joins the group, at its right edge ---
   await win.locator('.tab:not(.add)').nth(1).click(); // reactivate Repo
@@ -158,15 +158,15 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
       p.wrapperCount === 1 && p.memberIdx.length === 2, JSON.stringify(p));
   }
 
-  // --- 4. "Open Terminal" from a tab's own context menu (openShellTab) follows
+  // --- 4. "ターミナルを開く" from a tab's own context menu (openShellTab) follows
   // the same rule — this is the other real per-tab source in the app.
   const repoIdx2 = await indexOfTitle(win, 'Repo');
-  await tabMenu(win, repoIdx2, 'Open Terminal');
+  await tabMenu(win, repoIdx2, 'ターミナルを開く');
   await win.waitForTimeout(600);
   {
     const t = await titles(win);
     const p = await probe(win);
-    const terminalIdx = t.indexOf('Terminal');
+    const terminalIdx = t.indexOf('ターミナル');
     check('a shell tab opened from the tab context menu exists',
       terminalIdx !== -1, t.join(' | '));
     check('it joined the source tab\'s group, contiguous with it',
@@ -187,7 +187,7 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
   {
     const p = await probe(win);
     check('setup: the group is collapsed — no members on the strip, count on the chip',
-      p.memberIdx.length === 0 && p.label === 'Group (3)', JSON.stringify(p));
+      p.memberIdx.length === 0 && p.label === 'グループ (3)', JSON.stringify(p));
   }
   // The source tab is hidden but still active, so its FileBrowser is on screen.
   await win.locator('.entry', { hasText: 'README.md' }).first().dblclick();
@@ -196,7 +196,7 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
     const t = await titles(win);
     const p = await probe(win);
     check('opening from a tab in a COLLAPSED group expands it, so the new tab is visible',
-      t.includes('README.md') && p.label === 'Group', `${t.join(' | ')} label="${p.label}"`);
+      t.includes('README.md') && p.label === 'グループ', `${t.join(' | ')} label="${p.label}"`);
     check('and the new tab is INSIDE the run — 4 contiguous members now',
       p.wrapperCount === 1 && p.memberIdx.length === 4 && consecutive(p.memberIdx),
       JSON.stringify(p));

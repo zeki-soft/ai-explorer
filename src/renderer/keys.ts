@@ -357,23 +357,23 @@ export function findSpaceBindingConflict(
  */
 export function knownAppShortcut(binding: KeyBinding): string | null {
   const KNOWN: { mods: Mods; key: string; label: string }[] = [
-    { mods: primaryMods(), key: 't', label: `New Tab (${formatMods(primaryMods())}+T)` },
-    { mods: primaryMods(), key: 'w', label: `Close Tab (${formatMods(primaryMods())}+W)` },
+    { mods: primaryMods(), key: 't', label: `新しいタブ (${formatMods(primaryMods())}+T)` },
+    { mods: primaryMods(), key: 'w', label: `タブを閉じる (${formatMods(primaryMods())}+W)` },
     {
       mods: primaryMods({ shift: true }),
       key: 'g',
-      label: `the split grid picker (${formatMods(primaryMods({ shift: true }))}+G)`,
+      label: `分割グリッドの選択 (${formatMods(primaryMods({ shift: true }))}+G)`,
     },
     {
       mods: primaryMods({ shift: true }),
       key: 'd',
-      label: `Toggle Developer Mode (${formatMods(primaryMods({ shift: true }))}+D)`,
+      label: `開発者モードの切り替え (${formatMods(primaryMods({ shift: true }))}+D)`,
     },
-    { mods: primaryMods(), key: 'f', label: `Search (${formatMods(primaryMods())}+F)` },
+    { mods: primaryMods(), key: 'f', label: `検索 (${formatMods(primaryMods())}+F)` },
     {
       mods: primaryMods({ shift: true }),
       key: 'n',
-      label: `New Folder (${formatMods(primaryMods({ shift: true }))}+N)`,
+      label: `新しいフォルダー (${formatMods(primaryMods({ shift: true }))}+N)`,
     },
   ]
   const hit = KNOWN.find((k) => modsEqual(k.mods, binding.mods) && k.key === binding.key.toLowerCase())

@@ -41,8 +41,8 @@ export function SpaceColorPicker({
     })
 
   const rows = [
-    { key: 'light', label: 'Light', v: light, set: setLight },
-    { key: 'dark', label: 'Dark', v: dark, set: setDark },
+    { key: 'light', label: 'ライト', v: light, set: setLight },
+    { key: 'dark', label: 'ダーク', v: dark, set: setDark },
   ] as const
 
   return (
@@ -56,7 +56,7 @@ export function SpaceColorPicker({
           if (e.key === 'Escape') { e.preventDefault(); onCancel() }
         }}
       >
-        <p>Custom space color</p>
+        <p>スペースのカスタムカラー</p>
         {rows.map((row) => (
           <div className="colorpicker-row" key={row.key}>
             <span className="colorpicker-label">{row.label}</span>
@@ -89,8 +89,8 @@ export function SpaceColorPicker({
           ))}
         </div>
         <div className="modal-actions">
-          <button autoFocus onClick={onCancel}>Cancel</button>
-          <button className="primary" onClick={apply}>Apply</button>
+          <button autoFocus onClick={onCancel}>キャンセル</button>
+          <button className="primary" onClick={apply}>適用</button>
         </div>
       </div>
     </div>

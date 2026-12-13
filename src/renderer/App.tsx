@@ -968,7 +968,7 @@ export function App() {
         if (reason === null) closeNow(doomed);
         else setPendingClose({
           reason,
-          confirmLabel: doomed.length > 1 ? 'Close tabs' : 'Close tab',
+          confirmLabel: 'タブを閉じる',
           // Cancel abandons the WHOLE batch, including the members that carried
           // no risk: a half-completed group close the user just declined is a
           // worse end state than either, and re-issuing it costs one right-click.
@@ -1057,13 +1057,13 @@ export function App() {
   // in the strip, and the strip is the active space's slice — see its doc.
   const groupActionsFor = (key: CellKey | null): GroupActions => ({
     create: (tabId) => {
-      const g = newGroup('Group', groups);
+      const g = newGroup('グループ', groups);
       setGroups([...groups, g]);
       applyToSlice(key)((sl) => addToGroup(sl, tabId, g.id));
     },
     add: (tabId, groupId) => applyToSlice(key)((sl) => addToGroup(sl, tabId, groupId)),
     remove: (tabId) => applyToSlice(key)((sl) => removeFromGroup(sl, tabId)),
-    rename: (groupId, name) => setGroups((gs) => renameGroup(gs, groupId, name.trim() || 'Group')),
+    rename: (groupId, name) => setGroups((gs) => renameGroup(gs, groupId, name.trim() || 'グループ')),
     recolor: (groupId, color) => setGroups((gs) => recolorGroup(gs, groupId, color)),
     toggleCollapsed: (groupId) =>
       setGroups((gs) => setCollapsed(gs, groupId, !gs.find((g) => g.id === groupId)?.collapsed)),
@@ -1149,7 +1149,7 @@ export function App() {
   const openShellTab = async (cwd: string, sourceId?: string) => {
     const link = sourceId !== undefined && (await window.api.settingsGet()).groupWithSource;
     const ptyId = await window.api.ptySpawn({ path: cwd, shell: true });
-    const t = newTerminalTab(cwd, 'shell', ptyId, 'Terminal');
+    const t = newTerminalTab(cwd, 'shell', ptyId, 'ターミナル');
     setTabs((ts) => {
       const groupId = link ? ts.find((x) => x.id === sourceId)?.groupId : undefined;
       if (groupId !== undefined) expand(groupId);
@@ -1169,7 +1169,7 @@ export function App() {
   const onOpenTerminal = (id: string) => { const p = cwdOf(id); if (p) openShellTab(p, id); };
   const onOpenIde = (id: string) => { const p = cwdOf(id); if (p) window.api.ideOpen(p); };
   const onRename = (id: string, title: string) =>
-    update(id, { title: title.trim() || (cwdOf(id) ? basename(cwdOf(id)!) : 'Tab'), renamed: true });
+    update(id, { title: title.trim() || (cwdOf(id) ? basename(cwdOf(id)!) : 'タブ'), renamed: true });
 
   // --- KAN-39 control channel ----------------------------------------------
   //
@@ -1607,7 +1607,7 @@ export function App() {
     // null means do not prompt AT ALL — the ungrouped tab, the pinned tab and
     // the whole-group move all move on one click, with no modal.
     if (reason === null) { moveToSpace([tabId], spaceId, false); return; }
-    setPendingMove({ reason, confirmLabel: 'Move tab', confirm: () => moveToSpace([tabId], spaceId, true) });
+    setPendingMove({ reason, confirmLabel: 'タブを移動', confirm: () => moveToSpace([tabId], spaceId, true) });
   };
 
   const moveGroupToSpace = (groupId: string, spaceId: string) => {

@@ -38,10 +38,10 @@ export function initUpdater(): void {
   autoUpdater.on('update-downloaded', (info) => {
     const choice = dialog.showMessageBoxSync({
       type: 'info',
-      title: 'Update ready',
-      message: `Claude Explorer ${info.version} has been downloaded.`,
-      detail: 'Restart now to apply the update, or it will install the next time you quit.',
-      buttons: ['Restart now', 'Later'],
+      title: 'アップデートの準備完了',
+      message: `Claude Explorer ${info.version} をダウンロードしました。`,
+      detail: '今すぐ再起動してアップデートを適用するか、次回終了時にインストールされます。',
+      buttons: ['今すぐ再起動', '後で'],
       defaultId: 0,
       cancelId: 1,
     })

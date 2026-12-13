@@ -49,11 +49,11 @@ export function SpawnConfirm({
   return (
     <div className="modal-backdrop" onClick={() => onAnswer(false)}>
       <div className="modal spawn-modal" onClick={(e) => e.stopPropagation()}>
-        <p>An agent running in Claude Explorer wants to start a new <b>Claude Code</b> session in:</p>
+        <p>Claude Explorer で実行中のエージェントが、次のフォルダーで新しい <b>Claude Code</b> セッションを開始しようとしています:</p>
         <code className="spawn-path">{request.path}</code>
         <p className="spawn-warn">
-          It will run with your permissions and that folder's CLAUDE.md, hooks and settings —
-          the same as launching Claude Code there yourself.
+          あなたの権限と、そのフォルダーの CLAUDE.md・フック・設定で実行されます —
+          そこで自分で Claude Code を起動した場合と同じです。
         </p>
         {/* KAN-64. This dialog is only shown once the free allowance is used
             up, and that number is the user's. Someone meeting it for the ninth
@@ -62,13 +62,13 @@ export function SpawnConfirm({
             directions. `.settings-hint` is the existing small-print style —
             no second palette, no new class. */}
         <p className="settings-hint">
-          You are being asked because Claude has reached the number of sessions it may open on its
-          own. Change it in <b>Settings &rsaquo; Preferences…</b> ({isMac() ? '⌘,' : 'Ctrl+,'}): raise it to
-          be asked less often, or set it to 0 to be asked every time.
+          Claude が自動で開けるセッション数の上限に達したため、確認を求めています。
+          <b>設定 &rsaquo; 環境設定…</b> ({isMac() ? '⌘,' : 'Ctrl+,'}) で変更できます: 値を増やすと確認の頻度が減り、
+          0 にすると毎回確認されます。
         </p>
         <div className="modal-actions">
-          <button autoFocus onClick={() => onAnswer(false)}>Deny</button>
-          <button className="primary" onClick={() => onAnswer(true)}>Allow</button>
+          <button autoFocus onClick={() => onAnswer(false)}>拒否</button>
+          <button className="primary" onClick={() => onAnswer(true)}>許可</button>
         </div>
       </div>
     </div>

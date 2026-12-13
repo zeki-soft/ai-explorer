@@ -25,15 +25,15 @@ export function humanizeFsError(err: unknown): string {
   switch (code) {
     case 'EACCES':
     case 'EPERM':
-      return 'Access denied'
+      return 'アクセスが拒否されました'
     case 'ENOENT':
-      return 'No longer exists'
+      return 'すでに存在しません'
     case 'EBUSY':
-      return 'In use by another program'
+      return '別のプログラムが使用中です'
     case 'ENOTDIR':
-      return 'Not a folder'
+      return 'フォルダーではありません'
     default:
-      return code ? `Could not read this folder (${code})` : 'Could not read this folder'
+      return code ? `このフォルダーを読み込めませんでした (${code})` : 'このフォルダーを読み込めませんでした'
   }
 }
 

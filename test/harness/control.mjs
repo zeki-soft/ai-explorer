@@ -239,7 +239,7 @@ const settled = (w) => w.waitForFunction(() => {
   if (!p) return false;
   if (p.querySelector('.diff-head')) return true;
   const note = p.querySelector('.viewer-note')?.textContent ?? '';
-  return note !== '' && !/^Reading/.test(note.trim());
+  return note !== '' && !/読み込み中/.test(note.trim());
 }, null, { timeout: 15_000 }).catch(() => {});
 
 // === 1. the channel answers, and a row is the shape the contract froze =======
@@ -276,7 +276,7 @@ let shellPtyId = null;
   // the same machinery either way, and this costs no CLI startup.
   await win.locator('.tab:not(.add)').nth(0).click({ button: 'right' });
   await win.waitForTimeout(250);
-  await win.locator('.ctx-item', { hasText: 'Open Terminal' }).first().click();
+  await win.locator('.ctx-item', { hasText: 'ターミナルを開く' }).first().click();
   await win.waitForTimeout(800); // the spawn, not an assertion
 
   let rows = await tabs();
@@ -533,7 +533,7 @@ console.log('\n9b — a pinned tab refuses the close op');
   check('PRE-STATE: the strip\'s first tab resolves to a control row',
     !!target && before.length > 1, `"${title}" -> ${JSON.stringify(target ?? null)}`);
 
-  await tabMenu(0, 'Pin tab');
+  await tabMenu(0, 'タブをピン留め');
   check('PRE-STATE: it is pinned', (await win.locator('.tab.pinned').count()) === 1,
     `${await win.locator('.tab.pinned').count()} pinned`);
 
@@ -550,7 +550,7 @@ console.log('\n9b — a pinned tab refuses the close op');
 
   // POSITIVE CONTROL. Without it, both checks above are satisfied by a closeTab
   // op that is broken for every tab.
-  await tabMenu(0, 'Unpin tab');
+  await tabMenu(0, 'タブのピン留めを解除');
   const accepted = await call({ op: 'closeTab', args: { tabId: target?.id ?? 'no-such-tab' } });
   const after = await tabs();
   check('POSITIVE CONTROL: unpinned, the very same op answers ok and the tab closes',

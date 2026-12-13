@@ -39,14 +39,14 @@ function sendSession(path: string, resumeId?: string) {
  */
 export function relTime(ms: number, now = Date.now()): string {
   const s = Math.round((now - ms) / 1000)
-  if (s < 60) return 'just now'
+  if (s < 60) return 'たった今'
   const m = Math.floor(s / 60)
-  if (m < 60) return `${m}m ago`
+  if (m < 60) return `${m} 分前`
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
+  if (h < 24) return `${h} 時間前`
   const d = Math.floor(h / 24)
-  if (d === 1) return 'yesterday'
-  if (d < 7) return `${d}d ago`
+  if (d === 1) return '昨日'
+  if (d < 7) return `${d} 日前`
   return new Date(ms).toLocaleDateString()
 }
 
@@ -113,11 +113,11 @@ export function fileSubmenu(
 ): MenuItemConstructorOptions[] {
   const recents: MenuItemConstructorOptions[] =
     folders.length === 0
-      ? [{ label: 'No recent folders', enabled: false }]
+      ? [{ label: '最近使ったフォルダーはありません', enabled: false }]
       : folders.map((f, i): MenuItemConstructorOptions => {
           const sessions: MenuItemConstructorOptions[] =
             f.sessions.length === 0
-              ? [{ label: 'No sessions', enabled: false }]
+              ? [{ label: 'セッションはありません', enabled: false }]
               : f.sessions.map((s, j): MenuItemConstructorOptions => ({
                   id: `recent:${i}:session:${j}`,
                   label: amp(`${ellipsize(s.title)}   ${relTime(s.updated, now)}`),
@@ -127,8 +127,8 @@ export function fileSubmenu(
             id: `recent:${i}`,
             label: amp(f.path),
             submenu: [
-              { id: `recent:${i}:open`, label: 'Open Folder', click: () => actions.command('open-path', f.path) },
-              { id: `recent:${i}:new`, label: '+ New session', click: () => actions.session(f.path) },
+              { id: `recent:${i}:open`, label: 'フォルダーを開く', click: () => actions.command('open-path', f.path) },
+              { id: `recent:${i}:new`, label: '+ 新しいセッション', click: () => actions.session(f.path) },
               { type: 'separator' },
               ...sessions,
             ],
@@ -136,12 +136,12 @@ export function fileSubmenu(
         })
 
   return [
-    { id: 'file:new-tab', label: 'New Tab', accelerator: 'CmdOrCtrl+T', click: () => actions.command('new-tab') },
-    { id: 'file:close-tab', label: 'Close Tab', accelerator: 'CmdOrCtrl+W', click: () => actions.command('close-tab') },
+    { id: 'file:new-tab', label: '新しいタブ', accelerator: 'CmdOrCtrl+T', click: () => actions.command('new-tab') },
+    { id: 'file:close-tab', label: 'タブを閉じる', accelerator: 'CmdOrCtrl+W', click: () => actions.command('close-tab') },
     { type: 'separator' },
-    { label: 'Open Recent', submenu: recents },
+    { label: '最近使ったフォルダー', submenu: recents },
     { type: 'separator' },
-    { role: 'quit' },
+    { role: 'quit', label: '終了' },
   ]
 }
 
@@ -164,46 +164,46 @@ export async function buildMenu(): Promise<void> {
   lastBuilt = Date.now()
   const template: MenuItemConstructorOptions[] = [
     {
-      label: 'File',
+      label: 'ファイル',
       submenu: fileSubmenu(folders, { command: send, session: sendSession }),
     },
     {
-      label: 'Edit',
+      label: '編集',
       submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
+        { role: 'undo', label: '元に戻す' },
+        { role: 'redo', label: 'やり直し' },
         { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' },
+        { role: 'cut', label: '切り取り' },
+        { role: 'copy', label: 'コピー' },
+        { role: 'paste', label: '貼り付け' },
+        { role: 'selectAll', label: 'すべて選択' },
       ],
     },
     {
-      label: 'View',
+      label: '表示',
       submenu: [
-        { role: 'reload' },
-        { role: 'forceReload' },
-        { role: 'toggleDevTools' },
+        { role: 'reload', label: '再読み込み' },
+        { role: 'forceReload', label: '強制再読み込み' },
+        { role: 'toggleDevTools', label: '開発者ツールの切り替え' },
         { type: 'separator' },
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
+        { role: 'resetZoom', label: '実際のサイズ' },
+        { role: 'zoomIn', label: '拡大' },
+        { role: 'zoomOut', label: '縮小' },
         { type: 'separator' },
-        { role: 'togglefullscreen' },
+        { role: 'togglefullscreen', label: '全画面表示の切り替え' },
       ],
     },
     {
-      label: 'Window',
-      submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'close' }],
+      label: 'ウィンドウ',
+      submenu: [{ role: 'minimize', label: '最小化' }, { role: 'zoom', label: 'ズーム' }, { role: 'close', label: '閉じる' }],
     },
     {
-      label: 'Settings',
+      label: '設定',
       submenu: [
-        { label: 'Preferences…', accelerator: 'CmdOrCtrl+,', click: () => send('open-settings') },
+        { label: '環境設定…', accelerator: 'CmdOrCtrl+,', click: () => send('open-settings') },
         { type: 'separator' },
         {
-          label: 'Toggle Developer Mode',
+          label: '開発者モードの切り替え',
           accelerator: 'CmdOrCtrl+Shift+D',
           click: () => send('toggle-mode'),
         },

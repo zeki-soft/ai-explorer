@@ -86,6 +86,6 @@ describe('fs:restore is policy-gated', () => {
       Object.assign(new Error('nope'), { code: 'EACCES' }),
     )
     const res = await restore([rec('C:\\Users\\dan\\a.txt', STAGED)])
-    expect(res).toEqual({ ok: false, code: 'ERROR', reason: 'Access denied' })
+    expect(res).toEqual({ ok: false, code: 'ERROR', reason: 'アクセスが拒否されました' })
   })
 })

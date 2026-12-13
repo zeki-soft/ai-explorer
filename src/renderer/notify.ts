@@ -114,7 +114,7 @@ export function shouldToast(opts: {
  * cannot be verified from a dev run.
  */
 export function showToast(opts: { spaceName: string; folder: string; onClick: () => void }): void {
-  const n = new Notification('Claude needs your input', {
+  const n = new Notification('Claude が入力を待っています', {
     body: `${opts.spaceName} — ${opts.folder}`,
     silent: true,
   })

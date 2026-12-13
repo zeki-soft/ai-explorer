@@ -181,7 +181,7 @@ export function runSearch(
 ): RunningSearch {
   const rg = resolveRg()
   if (!rg) {
-    onDone({ ok: false, reason: 'Bundled ripgrep is missing', kind: 'norg' })
+    onDone({ ok: false, reason: '同梱の ripgrep が見つかりません', kind: 'norg' })
     return { cancel: () => {} }
   }
   if (!q.query.trim()) {
@@ -203,7 +203,7 @@ export function runSearch(
       stdio: ['ignore', 'pipe', 'pipe'],
     })
   } catch (e) {
-    onDone({ ok: false, reason: e instanceof Error ? e.message : 'Could not start search', kind: 'error' })
+    onDone({ ok: false, reason: e instanceof Error ? e.message : '検索を開始できませんでした', kind: 'error' })
     return { cancel: () => {} }
   }
 
@@ -275,7 +275,7 @@ export function runSearch(
     const bad = /regex parse error|error parsing/i.test(stderr)
     settle({
       ok: false,
-      reason: stderr.trim().split('\n').slice(-1)[0] || `ripgrep exited ${code}`,
+      reason: stderr.trim().split('\n').slice(-1)[0] || `ripgrep が終了しました (${code})`,
       kind: bad ? 'badpattern' : 'error',
     })
   })

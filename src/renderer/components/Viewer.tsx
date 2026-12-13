@@ -60,28 +60,28 @@ export function Viewer({ filePath, mode = 'file' }: { filePath: string; mode?: '
   // Memoised so a re-render never re-escapes a multi-megabyte file.
   const plain = useMemo(() => (res?.ok ? plainHtml(res.content) : ''), [res])
 
-  if (!res) return <div className="viewer-note">Reading…</div>
+  if (!res) return <div className="viewer-note">読み込み中…</div>
 
   if (!res.ok) {
     return (
       <div className="viewer-note">
-        <p>{res.kind === 'binary' ? 'This file is binary, so there is no text to show.' : res.reason}</p>
+        <p>{res.kind === 'binary' ? 'このファイルはバイナリのため、表示できるテキストがありません。' : res.reason}</p>
         {res.kind !== 'error' && (
           <button className="viewer-open" onClick={() => window.api.openPath(filePath)}>
-            Open in default app
+            既定のアプリで開く
           </button>
         )}
       </div>
     )
   }
 
-  if (!res.content) return <div className="viewer-note">This file is empty.</div>
+  if (!res.content) return <div className="viewer-note">このファイルは空です。</div>
 
   return (
     <div className="viewer">
       {res.truncated && (
         <p className="viewer-banner">
-          Showing the first {res.lines.toLocaleString()} lines of a longer file.
+          長いファイルのため、先頭 {res.lines.toLocaleString()} 行を表示しています。
         </p>
       )}
       <div className="viewer-code" dangerouslySetInnerHTML={{ __html: lit ?? plain }} />

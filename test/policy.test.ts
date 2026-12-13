@@ -51,7 +51,7 @@ describe('check', () => {
   it('denies system paths in explorer mode and names the way forward', () => {
     const v = check('delete', ['C:\\FakeWindows\\x'], 'explorer', ROOTS)
     expect(v.kind).toBe('deny')
-    if (v.kind === 'deny') expect(v.reason).toMatch(/Developer mode/i)
+    if (v.kind === 'deny') expect(v.reason).toMatch(/開発者モード/)
   })
   it('requires typed confirmation for system paths in developer mode', () => {
     const v = check('delete', ['C:\\FakeWindows\\x'], 'developer', ROOTS)
@@ -211,7 +211,7 @@ describe('D4 — a refusal names the offending path', () => {
   })
   it('still keeps the class in the reason', () => {
     const v = check('delete', ['C:\\FakeWindows\\bad'], 'explorer', ROOTS)
-    if (v.kind === 'deny') expect(v.reason).toMatch(/system folder/i)
+    if (v.kind === 'deny') expect(v.reason).toMatch(/システムフォルダー/)
   })
 })
 

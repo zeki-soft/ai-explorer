@@ -12,7 +12,7 @@ import { winDirname } from '../shared/pathutil'
 export function blocked(v: Verdict): OpResult<never> {
   if (v.kind === 'confirm')
     return { ok: false, code: 'NEEDS_CONFIRM', reason: v.reason, typed: v.typed }
-  return { ok: false, code: 'DENIED', reason: v.kind === 'deny' ? v.reason : 'Operation blocked' }
+  return { ok: false, code: 'DENIED', reason: v.kind === 'deny' ? v.reason : '操作がブロックされました' }
 }
 
 /** Single wrapper so no handler can forget the gate. */

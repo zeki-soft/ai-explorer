@@ -43,7 +43,7 @@ const CLAUDE_DIR = path.join(os.homedir(), 'claudetest');
 fs.mkdirSync(CLAUDE_DIR, { recursive: true });
 
 // A folder Claude has never run in, so listSessions returns [] — the disabled
-// "No sessions" row is a real state, not a mocked one.
+// "セッションはありません" row is a real state, not a mocked one.
 const EMPTY_DIR = path.join(os.tmpdir(), `ce-filemenu-empty-${process.pid}`);
 fs.rmSync(EMPTY_DIR, { recursive: true, force: true });
 fs.mkdirSync(EMPTY_DIR, { recursive: true });
@@ -189,8 +189,8 @@ const menuWhere = async (pred, ms = 10_000) => {
   return tree;
 };
 
-const fileSub = (tree) => tree?.find((i) => i.label === 'File')?.submenu ?? [];
-const recentSub = (tree) => fileSub(tree).find((i) => i.label === 'Open Recent')?.submenu ?? [];
+const fileSub = (tree) => tree?.find((i) => i.label === 'ファイル')?.submenu ?? [];
+const recentSub = (tree) => fileSub(tree).find((i) => i.label === '最近使ったフォルダー')?.submenu ?? [];
 const folderIndex = (tree, p) => recentSub(tree).findIndex((i) => i.label === amp(p));
 const sessionRows = (tree, i) =>
   (recentSub(tree)[i]?.submenu ?? []).filter((r) => /^recent:\d+:session:\d+$/.test(r.id ?? ''));
@@ -214,14 +214,14 @@ const sessionRows = (tree, i) =>
 
 // --- 2. the native File menu, on a profile with no recents ----------------
 {
-  const tree = await menuWhere((t) => t.some((i) => i.label === 'File'));
+  const tree = await menuWhere((t) => t.some((i) => i.label === 'ファイル'));
   check('an application menu is installed', Array.isArray(tree) && tree.length > 0,
     (tree ?? []).map((i) => i.label).join(' | ') || 'Menu.getApplicationMenu() is null');
 
   const rows = fileSub(tree).map((r) =>
     r.type === 'separator' ? '---' : r.role ? `role:${r.role}` : r.label);
   check('File is New Tab, Close Tab, Open Recent, Quit — Open Recent beside the tab commands',
-    rows.join(' / ') === 'New Tab / Close Tab / --- / Open Recent / --- / role:quit',
+    rows.join(' / ') === '新しいタブ / タブを閉じる / --- / 最近使ったフォルダー / --- / role:quit',
     rows.join(' / '));
 
   const byId = Object.fromEntries(fileSub(tree).filter((r) => r.id).map((r) => [r.id, r]));
@@ -233,7 +233,7 @@ const sessionRows = (tree, i) =>
   // Reachable only from a fresh profile, which is why this file insists on one.
   const empty = recentSub(tree);
   check('with no recents, Open Recent holds one DISABLED placeholder and no folder rows',
-    empty.length === 1 && empty[0].label === 'No recent folders' && empty[0].enabled === false
+    empty.length === 1 && empty[0].label === '最近使ったフォルダーはありません' && empty[0].enabled === false
     && !empty.some((r) => (r.id ?? '').startsWith('recent:')),
     empty.map((r) => `${r.label}${r.enabled ? '' : ' (disabled)'}`).join(' | '));
 }
@@ -262,8 +262,8 @@ let ei = folderIndex(tree, EMPTY_DIR);
 {
   const kids = recentSub(tree)[ci]?.submenu ?? [];
   check('the folder’s submenu leads with Open Folder, then + New session, then a separator',
-    kids[0]?.label === 'Open Folder' && kids[0]?.id === `recent:${ci}:open`
-    && kids[1]?.label === '+ New session' && kids[1]?.id === `recent:${ci}:new`
+    kids[0]?.label === 'フォルダーを開く' && kids[0]?.id === `recent:${ci}:open`
+    && kids[1]?.label === '+ 新しいセッション' && kids[1]?.id === `recent:${ci}:new`
     && kids[2]?.type === 'separator',
     kids.slice(0, 4).map((k) => k.label || k.type).join(' | '));
 
@@ -281,7 +281,7 @@ let ei = folderIndex(tree, EMPTY_DIR);
   // fails on a broken separator, a missing time, and a missing title alike.
   // `rows.length > 0 &&` is load-bearing: [].every() is true, so without it this
   // reports PASS for a menu with no session rows at all.
-  const TIME = String.raw`(?:just now|yesterday|\d+[mhd] ago|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})`;
+  const TIME = String.raw`(?:たった今|昨日|\d+ (?:分|時間|日)前|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})`;
   const ROW_RE = new RegExp(String.raw`^\S(?:.*\S)? {3}${TIME}$`);
   const malformed = rows.filter((r) => !ROW_RE.test(r.label ?? ''));
   check('every session row is a title, three spaces, then a relative time',
@@ -304,13 +304,13 @@ let ei = folderIndex(tree, EMPTY_DIR);
   const empties = recentSub(tree)[ei]?.submenu ?? [];
   // "No session rows at all" stated as sessionRows().length, not as a count of
   // id-carrying rows: the latter moves whenever the fixed rows above do.
-  check('a folder with no sessions gets a DISABLED "No sessions" row, not an empty submenu',
+  check('a folder with no sessions gets a DISABLED "セッションはありません" row, not an empty submenu',
     sessionRows(tree, ei).length === 0
-    && empties.some((r) => r.label === 'No sessions' && r.enabled === false),
+    && empties.some((r) => r.label === 'セッションはありません' && r.enabled === false),
     empties.map((r) => r.label || r.type).join(' | '));
   check('…and it still leads with Open Folder and + New session — "no sessions" is about the list, not the actions',
-    empties[0]?.id === `recent:${ei}:open` && empties[0]?.label === 'Open Folder'
-    && empties[1]?.id === `recent:${ei}:new` && empties[1]?.label === '+ New session',
+    empties[0]?.id === `recent:${ei}:open` && empties[0]?.label === 'フォルダーを開く'
+    && empties[1]?.id === `recent:${ei}:new` && empties[1]?.label === '+ 新しいセッション',
     empties.slice(0, 2).map((r) => r.label || r.type).join(' | ') || '(none)');
 }
 

@@ -280,7 +280,7 @@ export function check(
     return {
       kind: 'deny',
       reason:
-        'Permanent delete is a Developer mode operation. Switch modes in the status bar if you really need it.',
+        '完全に削除する操作は開発者モード専用です。どうしても必要な場合は、ステータスバーでモードを切り替えてください。',
     }
   }
 
@@ -291,22 +291,22 @@ export function check(
     if (cls === 'trash') {
       return {
         kind: 'deny',
-        reason: `${p} is Claude Explorer's own undo staging folder — changing it would break pending undo.`,
+        reason: `${p} は Claude Explorer 自身の元に戻す用の一時フォルダーです — 変更すると保留中の元に戻す操作が壊れます。`,
       }
     }
     if (cls === 'system' || cls === 'driveRoot') {
-      const what = cls === 'system' ? 'A system folder' : 'A drive root'
+      const what = cls === 'system' ? 'システムフォルダー' : 'ドライブのルート'
       if (mode === 'explorer') {
         return {
           kind: 'deny',
-          reason: `${what}: ${p}. Switch to Developer mode if you really need this.`,
+          reason: `${what}: ${p}。どうしても必要な場合は、開発者モードに切り替えてください。`,
         }
       }
       return {
         kind: 'confirm',
         // "your system", not "Windows": the same sentence now appears on macOS
         // and Linux. Nothing asserts on this string.
-        reason: `${what}: ${p} — this can break your system. Type ${CONFIRM_WORD} to proceed.`,
+        reason: `${what}: ${p} — システムが壊れる可能性があります。続行するには ${CONFIRM_WORD} と入力してください。`,
         typed: true,
       }
     }
@@ -315,7 +315,7 @@ export function check(
   if (op === 'permanentDelete') {
     return {
       kind: 'confirm',
-      reason: `Permanent delete skips the trash and cannot be undone with Ctrl+Z. Type ${CONFIRM_WORD} to proceed.`,
+      reason: `完全に削除するとごみ箱を経由せず、Ctrl+Z で元に戻せません。続行するには ${CONFIRM_WORD} と入力してください。`,
       typed: true,
     }
   }

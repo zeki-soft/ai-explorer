@@ -196,14 +196,14 @@ describe('knownAppShortcut is platform-aware too (KAN-91)', () => {
   it('on macOS, names Cmd+Shift+G — not Ctrl+Shift+G — as the grid picker', () => {
     withPlatform('darwin', () => {
       const label = knownAppShortcut({ mods: { meta: true, shift: true }, key: 'g' })
-      expect(label).toMatch(/grid picker/)
+      expect(label).toMatch(/分割グリッド/)
       expect(label).toContain('⇧+⌘+G')
       expect(knownAppShortcut({ mods: { ctrl: true, shift: true }, key: 'g' })).toBeNull()
     })
   })
   it('on Windows, still only Ctrl+Shift+G — unchanged', () => {
     withPlatform('win32', () => {
-      expect(knownAppShortcut({ mods: { ctrl: true, shift: true }, key: 'g' })).toMatch(/grid picker/)
+      expect(knownAppShortcut({ mods: { ctrl: true, shift: true }, key: 'g' })).toMatch(/分割グリッド/)
       expect(knownAppShortcut({ mods: { meta: true, shift: true }, key: 'g' })).toBeNull()
     })
   })

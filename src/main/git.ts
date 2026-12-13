@@ -41,12 +41,12 @@ function git(cwd: string, args: string[]) {
  */
 function classify(err: unknown): { kind: 'notrepo' | 'nogit' | 'error'; reason: string } {
   const e = err as (NodeJS.ErrnoException & { stderr?: string }) | undefined
-  if (e?.code === 'ENOENT') return { kind: 'nogit', reason: 'Git is not installed' }
+  if (e?.code === 'ENOENT') return { kind: 'nogit', reason: 'Git がインストールされていません' }
   if (e?.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER')
-    return { kind: 'error', reason: 'Too much output to display' }
+    return { kind: 'error', reason: '出力が多すぎて表示できません' }
   const stderr = (e?.stderr || '').trim()
   if (/not a git repository/i.test(stderr))
-    return { kind: 'notrepo', reason: 'Not a Git repository' }
+    return { kind: 'notrepo', reason: 'Git リポジトリではありません' }
   return { kind: 'error', reason: stderr.split('\n')[0] || humanizeFsError(err) }
 }
 
@@ -142,7 +142,7 @@ export async function gitDiff(path: string): Promise<ReadResult> {
     return { ok: true, content, truncated, lines }
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER')
-      return { ok: false, kind: 'toolarge', reason: 'This diff is too large to display' }
+      return { ok: false, kind: 'toolarge', reason: 'この差分は大きすぎて表示できません' }
     return { ok: false, kind: 'error', reason: classify(err).reason }
   }
 }

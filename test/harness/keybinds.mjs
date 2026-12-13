@@ -90,7 +90,7 @@ const openSpaceMenu = async () => {
 };
 async function createSpace(name) {
   await openSpaceMenu();
-  await win.locator('.spacemenu-item', { hasText: 'New empty space' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -131,7 +131,7 @@ const keybindMsg = () => win.locator('.keybind-warning').textContent().catch(() 
 console.log('\n0. a plain shell terminal');
 await win.waitForSelector('.entry');
 await win.waitForTimeout(400);
-await tabMenu(0, 'Open Terminal');
+await tabMenu(0, 'ターミナルを開く');
 await win.waitForSelector(`${VIS}.xterm`, { timeout: 20_000 });
 await win.waitForTimeout(2500);
 const shellPty = await visiblePty();
@@ -165,7 +165,7 @@ console.log('\n2. capture-a-keystroke: Escape cancels, a bare digit is refused, 
   await win.keyboard.press('3'); // no modifier held at all
   await win.waitForTimeout(200);
   check('a bare digit with no modifier is REFUSED, not silently accepted as "no modifier required"',
-    /modifier/i.test((await keybindMsg()) ?? ''), String(await keybindMsg()));
+    /修飾キー/.test((await keybindMsg()) ?? ''), String(await keybindMsg()));
   await win.keyboard.press('Escape');
   await win.waitForTimeout(200);
 
@@ -182,7 +182,7 @@ console.log('\n3. duplicate refusal (acceptance #5): switch-to-pinned cannot cla
   await win.keyboard.press('Alt+5');
   await win.waitForTimeout(200);
   check('rebinding switch-to-pinned onto Alt (switch-to-space\'s CURRENT, just-captured mods) is refused',
-    /already/i.test((await keybindMsg()) ?? ''), String(await keybindMsg()));
+    /すでに/.test((await keybindMsg()) ?? ''), String(await keybindMsg()));
   check('and switch-to-pinned keeps its old value — a refusal must not save anything',
     (await keybindValueOf('switchPinned')) === 'Ctrl+Shift+1..9', await keybindValueOf('switchPinned'));
 }
@@ -202,7 +202,7 @@ console.log('\n4. warn-but-allow a known app shortcut, then Reset');
   await win.keyboard.press('Control+f');
   await win.waitForTimeout(200);
   check('rebinding "next space" onto Ctrl+F WARNS that it collides with Search...',
-    /Search/i.test((await keybindMsg()) ?? ''), String(await keybindMsg()));
+    /検索/.test((await keybindMsg()) ?? ''), String(await keybindMsg()));
   check('...but SAVES it anyway — warn, not refuse, for a known app shortcut',
     (await keybindValueOf('cycleNext')) === 'Ctrl+F', await keybindValueOf('cycleNext'));
 
@@ -225,7 +225,7 @@ console.log('\n6. THE pair that matters: a REBOUND key switches AND is suppresse
   // proving it against a terminal that predates the Save, not a fresh one.
   await createSpace('Beta');
   await createSpace('Gamma');            // three spaces: (Alt|Ctrl)+3 now has a target
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await clearLine();
 
   {
@@ -246,14 +246,14 @@ console.log('\n6. THE pair that matters: a REBOUND key switches AND is suppresse
     // would ALSO still switch, and/or still have its byte suppressed. Neither
     // should be true any more — this is what tells a real rebind apart from
     // an accidentally ADDITIONAL one.
-    await switchSpaceViaMenu('Space');
+    await switchSpaceViaMenu('スペース');
     await focusTerm();
     const from = await mark();
     await win.keyboard.press('Control+3');
     await win.waitForTimeout(700);
     const sent = await sentTo(shellPty, from);
     check('the OLD default Ctrl+3 no longer switches spaces — the rebind REPLACED it rather than adding to it',
-      (await spaceName()) === 'Space', await spaceName());
+      (await spaceName()) === 'スペース', await spaceName());
     check('and Ctrl+3 now reaches the pty as an ordinary control byte — Terminal.tsx stopped suppressing THAT chord',
       nonFocus(sent) !== '', `${sent.length} pty:write — ${printable(sent.map((m) => m.data).join(''))}`);
   }

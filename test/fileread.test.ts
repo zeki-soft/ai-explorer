@@ -21,7 +21,7 @@ describe('readTextFile — normal text', () => {
 
   it('reports a missing file as an error, not as binary or toolarge', async () => {
     const r = await readTextFile(p('nope.txt'))
-    expect(r).toEqual({ ok: false, kind: 'error', reason: 'No longer exists' })
+    expect(r).toEqual({ ok: false, kind: 'error', reason: 'すでに存在しません' })
   })
 
   it('reports a directory as an error', async () => {

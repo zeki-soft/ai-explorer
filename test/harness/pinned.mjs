@@ -7,8 +7,8 @@
 //      LEFT END of the strip;
 //   2. pinning a GROUP member removes it from the group, and the group's
 //      remaining members are still one contiguous run;
-//   3. "Add to …" / "New group from this tab" / "Remove from group" are NOT
-//      offered for a pinned tab, and "Unpin tab" is;
+//   3. "Add to …" / "このタブから新しいグループを作成" / "グループから削除" are NOT
+//      offered for a pinned tab, and "タブのピン留めを解除" is;
 //   4. a pinned tab dragged into the unpinned region stops at the seam, and an
 //      unpinned tab dragged into the pinned region does too — in both cases the
 //      tab visibly MOVES (so the assertion cannot pass just because the drag
@@ -71,7 +71,7 @@ const pinnedFirst = (s) => {
 async function renameTab(win, i, name) {
   await win.locator('.tab:not(.add)').nth(i).click({ button: 'right' });
   await win.waitForTimeout(250);
-  await win.locator('.ctx-item', { hasText: /^Rename$/ }).first().click();
+  await win.locator('.ctx-item', { hasText: /^名前の変更$/ }).first().click();
   await win.waitForTimeout(200);
   await win.locator('.tab-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -152,9 +152,9 @@ let looseWidth;
 
   // A three-member group, so pinning its MIDDLE member leaves two behind —
   // enough for "the rest are still one contiguous run" to mean something.
-  await tabMenu(win, 1, 'New group from this tab'); // B
-  await tabMenu(win, 2, /^Add to /);                // C
-  await tabMenu(win, 3, /^Add to /);                // D
+  await tabMenu(win, 1, 'このタブから新しいグループを作成'); // B
+  await tabMenu(win, 2, /」に追加$/);                // C
+  await tabMenu(win, 3, /」に追加$/);                // D
   {
     const s = await strip(win);
     looseWidth = s.tabs[0].w;
@@ -164,7 +164,7 @@ let looseWidth;
   }
 
   // --- pin C, the group's middle member ------------------------------------
-  await tabMenu(win, 2, 'Pin tab');
+  await tabMenu(win, 2, 'タブをピン留め');
   {
     const s = await strip(win);
     const c = s.tabs[0];
@@ -193,21 +193,21 @@ let looseWidth;
   // --- the menu must not offer grouping to a pinned tab --------------------
   {
     const items = await tabMenuItems(win, 0); // the pinned C
-    check('"Add to …" is NOT offered for a pinned tab', !items.some((x) => /^Add to /.test(x)),
+    check('"Add to …" is NOT offered for a pinned tab', !items.some((x) => /」に追加$/.test(x)),
       items.join(' | '));
-    check('"New group from this tab" is NOT offered for a pinned tab',
-      !items.includes('New group from this tab'), items.join(' | '));
-    check('"Remove from group" is NOT offered for a pinned tab',
-      !items.includes('Remove from group'), items.join(' | '));
-    check('"Unpin tab" IS offered, and "Close" still is',
-      items.includes('Unpin tab') && items.includes('Close'), items.join(' | '));
+    check('"このタブから新しいグループを作成" is NOT offered for a pinned tab',
+      !items.includes('このタブから新しいグループを作成'), items.join(' | '));
+    check('"グループから削除" is NOT offered for a pinned tab',
+      !items.includes('グループから削除'), items.join(' | '));
+    check('"タブのピン留めを解除" IS offered, and "閉じる" still is',
+      items.includes('タブのピン留めを解除') && items.includes('閉じる'), items.join(' | '));
     const loose = await tabMenuItems(win, 1); // A, unpinned
-    check('an unpinned tab is still offered grouping and "Pin tab"',
-      loose.includes('Pin tab') && loose.some((x) => /^Add to /.test(x)), loose.join(' | '));
+    check('an unpinned tab is still offered grouping and "タブをピン留め"',
+      loose.includes('タブをピン留め') && loose.some((x) => /」に追加$/.test(x)), loose.join(' | '));
   }
 
   // --- a second pinned tab, so the pinned block has an interior ------------
-  await tabMenu(win, 5, 'Pin tab'); // F, the last tab
+  await tabMenu(win, 5, 'タブをピン留め'); // F, the last tab
   {
     const s = await strip(win);
     check('a second pin lands at the END of the pinned block, not at index 0',
@@ -241,7 +241,7 @@ let looseWidth;
   }
 
   // --- unpin ---------------------------------------------------------------
-  await tabMenu(win, 0, 'Unpin tab'); // F
+  await tabMenu(win, 0, 'タブのピン留めを解除'); // F
   {
     const s = await strip(win);
     const f = s.tabs[1];
@@ -308,11 +308,11 @@ let looseWidth;
       }
     };
     const menu = await tabMenuEntries(win, 0);
-    const closeItem = menu.find((e) => e.label === 'Close');
+    const closeItem = menu.find((e) => e.label === '閉じる');
     check('a RESTORED pinned tab offers Close greyed out, not missing — the refusal explains itself',
       !!closeItem && closeItem.disabled === true,
       JSON.stringify(closeItem ?? menu.map((e) => e.label)));
-    await win.locator('.ctx-item', { hasText: /^Close$/ }).first().click({ timeout: 3000 }).catch(() => {});
+    await win.locator('.ctx-item', { hasText: /^閉じる$/ }).first().click({ timeout: 3000 }).catch(() => {});
     await win.waitForTimeout(400);
     await win.mouse.click(4, 4);
     await win.waitForTimeout(200);
@@ -339,12 +339,12 @@ let looseWidth;
 
     // POSITIVE CONTROL. Without it both refusals above are satisfied by a Close
     // that never worked on this build at all.
-    await softMenu(0, 'Unpin tab');
+    await softMenu(0, 'タブのピン留めを解除');
     const unpinned = await strip(win);
     check('PRE-STATE for the control: C is unpinned, still open, and among the loose tabs',
       unpinned.tabs.some((t) => t.name === 'C') && !unpinned.tabs.find((t) => t.name === 'C')?.pinned,
       names(unpinned));
-    await softMenu(unpinned.tabs.findIndex((t) => t.name === 'C'), /^Close$/);
+    await softMenu(unpinned.tabs.findIndex((t) => t.name === 'C'), /^閉じる$/);
     const closed = await strip(win);
     check('POSITIVE CONTROL: unpinned, the very same menu row closes it',
       closed.tabs.length === s.tabs.length - 1 && !closed.tabs.some((t) => t.name === 'C'),
@@ -369,7 +369,7 @@ let looseWidth;
   await win.waitForTimeout(500);
 
   // Tab 1 (already open): pin it as a plain file tab.
-  await tabMenu(win, 0, 'Pin tab');
+  await tabMenu(win, 0, 'タブをピン留め');
 
   // Tab 2: a new file tab, converted in place into a Claude terminal, then
   // pinned — same entry-open trick tabvisuals.mjs uses to avoid a real CLI
@@ -379,7 +379,7 @@ let looseWidth;
   await win.waitForSelector('.entry-open');
   await win.locator('.entry-open').first().click();
   await win.waitForTimeout(2000);
-  await tabMenu(win, 1, 'Pin tab');
+  await tabMenu(win, 1, 'タブをピン留め');
 
   const s = await strip(win);
   check('two pinned tabs: a file tab and a Claude terminal tab', s.tabs.length === 2 && s.tabs.every((t) => t.pinned),

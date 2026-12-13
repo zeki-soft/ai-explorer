@@ -131,9 +131,9 @@ const phraseOf = (risks: readonly CloseRisk[]): string => {
   const c = risks.filter((r) => r === 'claude').length
   const s = risks.filter((r) => r === 'shell').length
   const parts: string[] = []
-  if (c) parts.push(`${c} ${c === 1 ? 'has' : 'have'} a running Claude session`)
-  if (s) parts.push(`${s} ${s === 1 ? 'is a live terminal' : 'are live terminals'}`)
-  return parts.join(' and ')
+  if (c) parts.push(`${c} 個は Claude セッションが実行中`)
+  if (s) parts.push(`${s} 個はターミナルが動作中`)
+  return parts.join('、')
 }
 
 /**
@@ -147,9 +147,9 @@ export function closeReason(risks: readonly CloseRisk[]): string | null {
   if (!live.length) return null
   if (risks.length === 1)
     return live[0] === 'claude'
-      ? 'This Claude session is still running. Closing the tab kills the current turn, and the scrollback is not saved.'
-      : 'This terminal is still running. Closing the tab ends it, and nothing about this shell is saved anywhere.'
-  return `Close ${risks.length} tabs? ${phraseOf(risks)} — that work is not saved anywhere.`
+      ? 'この Claude セッションはまだ実行中です。タブを閉じると現在のターンが中断され、スクロールバックは保存されません。'
+      : 'このターミナルはまだ動作中です。タブを閉じると終了し、このシェルの内容はどこにも保存されません。'
+  return `${risks.length} 個のタブを閉じますか? ${phraseOf(risks)}です — その作業はどこにも保存されません。`
 }
 
 /**
@@ -174,7 +174,7 @@ export function closeReason(risks: readonly CloseRisk[]): string | null {
  */
 export function moveTabReason(grouped: boolean): string | null {
   return grouped
-    ? 'This tab will be removed from the current group and will be moved to that space.'
+    ? 'このタブは現在のグループから外され、そのスペースに移動されます。'
     : null
 }
 
@@ -196,12 +196,12 @@ export function moveTabReason(grouped: boolean): string | null {
 export function deleteSpaceReason(
   name: string, tabCount: number, risks: readonly CloseRisk[], pinnedCount: number,
 ): string {
-  const base = `Delete «${name}» and close its ${tabCount} tab${tabCount === 1 ? '' : 's'}?`
+  const base = `«${name}» を削除し、その ${tabCount} 個のタブを閉じますか?`
   const p = phraseOf(risks)
   const clauses = [
-    ...(p ? [`${p}, and that work is not saved anywhere.`] : []),
+    ...(p ? [`${p}で、その作業はどこにも保存されません。`] : []),
     ...(pinnedCount > 0
-      ? [`${pinnedCount} ${pinnedCount === 1 ? 'is pinned' : 'are pinned'} — deleting the space closes ${pinnedCount === 1 ? 'it' : 'them'} anyway.`]
+      ? [`${pinnedCount} 個がピン留めされています — スペースを削除すると、それらも閉じられます。`]
       : []),
   ]
   return clauses.length ? `${base} ${clauses.join(' ')}` : base

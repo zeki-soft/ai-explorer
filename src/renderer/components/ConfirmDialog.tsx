@@ -36,7 +36,7 @@ export function ConfirmDialog({
         <p>{request.reason}</p>
         {request.typed && (
           <label className="settings-field">
-            <span>Type {CONFIRM_WORD} to continue</span>
+            <span>続行するには {CONFIRM_WORD} と入力してください</span>
             <input
               autoFocus
               value={typed}
@@ -51,9 +51,9 @@ export function ConfirmDialog({
               or Space arriving at a dialog that appeared under the pointer must
               not be the thing that kills a session. It also puts focus inside
               the modal, which is what makes Escape above reachable. */}
-          <button autoFocus={!request.typed} onClick={onClose}>Cancel</button>
+          <button autoFocus={!request.typed} onClick={onClose}>キャンセル</button>
           <button className="danger" disabled={!ready} onClick={go}>
-            {request.confirmLabel ?? 'Continue'}
+            {request.confirmLabel ?? '続行'}
           </button>
         </div>
       </div>

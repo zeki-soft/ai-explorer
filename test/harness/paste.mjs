@@ -203,7 +203,7 @@ const openSpaceMenu = async () => {
 };
 async function createSpace(name) {
   await openSpaceMenu();
-  await win.locator('.spacemenu-item', { hasText: 'New empty space' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -288,7 +288,7 @@ console.log('\n0. a plain shell terminal');
 // ===========================================================================
 await win.waitForSelector('.entry');
 await win.waitForTimeout(400);
-await tabMenu(0, 'Open Terminal');
+await tabMenu(0, 'ターミナルを開く');
 await win.waitForSelector(`${VIS}.xterm`, { timeout: 20_000 });
 await win.waitForTimeout(2500);
 const shellPty = await visiblePty();
@@ -575,7 +575,7 @@ console.log('\n11. KAN-59: over a terminal, the space switches AND no byte escap
   // One press, both claims, so neither can be satisfied alone.
   await createSpace('Beta');
   await createSpace('Gamma');            // three spaces: Ctrl+3 now has a target
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await focusTerm();
 
   {
@@ -588,7 +588,7 @@ console.log('\n11. KAN-59: over a terminal, the space switches AND no byte escap
     // red, the filter is hiding something and the assertions using it are void.
     const from = await mark();
     await switchSpaceViaMenu('Gamma');
-    await switchSpaceViaMenu('Space');
+    await switchSpaceViaMenu('スペース');
     await focusTerm();
     await win.waitForTimeout(400);
     const sent = await sentTo(shellPty, from);
@@ -627,7 +627,7 @@ console.log('\n11. KAN-59: over a terminal, the space switches AND no byte escap
     // uncancelled. Both halves go red on the unfixed build (which sends FS and
     // cancels the event as it does so), and the second half goes red again the
     // day someone hoists App's `preventDefault` above its `if (!target) return`.
-    await switchSpaceViaMenu('Space');
+    await switchSpaceViaMenu('スペース');
     await focusTerm();
     const from = await mark();
     const kfrom = await keyMark();
@@ -636,7 +636,7 @@ console.log('\n11. KAN-59: over a terminal, the space switches AND no byte escap
     const sent = await sentTo(shellPty, from);
     const keys = await keysSince(kfrom);
     check('Ctrl+4 with only three spaces changes nothing',
-      (await spaceName()) === 'Space', await spaceName());
+      (await spaceName()) === 'スペース', await spaceName());
     check('and still puts nothing on the wire — suppression does not depend on the space count',
       sent.length === 0,
       `${sent.length} pty:write — ${sent.map((m) => printable(m.data)).join(' + ')}; the unfixed build sends ${printable('\x1c')}`);
@@ -798,7 +798,7 @@ console.log('\n15. KAN-59 in a Claude tab: the space switches, Claude gets nothi
         nonFocus(sent) === '',
         `${sent.length} pty:write — ${printable(sent.map((m) => m.data).join(''))}; the unfixed build adds ${printable('\x1b')}`);
     }
-    await switchSpaceViaMenu('Space');
+    await switchSpaceViaMenu('スペース');
     await focusTerm();                                  // the Claude tab again
     {
       const from = await mark();
@@ -817,8 +817,8 @@ console.log('\n15. KAN-59 in a Claude tab: the space switches, Claude gets nothi
 console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab (cycle)');
 // ===========================================================================
 {
-  // §13 opened a CLAUDE tab inside this same 'Space' space, and a space
-  // remembers its own active tab — so by now `switchSpaceViaMenu('Space')`
+  // §13 opened a CLAUDE tab inside this same 'スペース' space, and a space
+  // remembers its own active tab — so by now `switchSpaceViaMenu('スペース')`
   // lands on THAT tab, not the shell one, and a bare `focusTerm()` would
   // silently focus the wrong terminal. (Measured: without this, every
   // `sentTo(shellPty, ...)` check below reads as "0 bytes" on BOTH the fixed
@@ -836,9 +836,9 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
   // index would satisfy by accident.
   await switchSpaceViaMenu('Beta');
   await openSpaceMenu();
-  await win.locator('.spacemenu-item', { hasText: /^Pin space$/ }).click();
+  await win.locator('.spacemenu-item', { hasText: /^スペースをピン留め$/ }).click();
   await win.waitForTimeout(300);
-  await switchSpaceViaMenu('Space');
+  await switchSpaceViaMenu('スペース');
   await selectShellTab();
   await focusTerm();
 
@@ -876,7 +876,7 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     // paired with §16's other blocks, for the same reason §10/§11 keep the
     // analogous "Ctrl+4 with only three spaces" case: a suppression that only
     // engages when there IS a target would be the wrong shape.
-    await switchSpaceViaMenu('Space');
+    await switchSpaceViaMenu('スペース');
     await selectShellTab();
     await focusTerm();
     const from = await mark();
@@ -886,7 +886,7 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     const sent = await sentTo(shellPty, from);
     const keys = await keysSince(kfrom);
     check('Ctrl+Shift+2 with only one pinned space changes nothing  [REGRESSION GUARD]',
-      (await spaceName()) === 'Space', await spaceName());
+      (await spaceName()) === 'スペース', await spaceName());
     check('and still puts nothing on the wire  [REGRESSION GUARD]',
       sent.length === 0, `${sent.length} pty:write — ${sent.map((m) => printable(m.data)).join(' + ')}`);
     check('and it is NOT preventDefault-ed: the handler that declines does not cancel  [REGRESSION GUARD]',
@@ -956,7 +956,7 @@ console.log('\n16. KAN-82: Ctrl+Shift+1..9 (pinned) and Ctrl+Tab/Ctrl+Shift+Tab 
     // live pty. From Space (idx1), backward is Beta (idx0) — no wrap involved,
     // isolating the "does it leak a byte" claim from the "does it wrap" claim
     // already proved above.
-    await switchSpaceViaMenu('Space');
+    await switchSpaceViaMenu('スペース');
     await selectShellTab();
     await focusTerm();
     const from = await mark();
@@ -1017,7 +1017,7 @@ console.log('\n17. KAN-99: ONE right-click in a Claude tab pastes the clipboard 
   // sit between wrapped rows — a short marker on a short line cannot be split.
   if (!claudePty) skip('KAN-99: one right-click in a Claude tab pastes exactly once', 'no Claude tab was opened');
   else {
-    await switchSpaceViaMenu('Space');
+    await switchSpaceViaMenu('スペース');
     await selectTabByPty(claudePty, 'Claude');
     await focusTerm();
     await win.keyboard.press('Escape');            // Claude Code clears its input

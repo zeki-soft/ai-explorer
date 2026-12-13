@@ -36,12 +36,12 @@ export function NotifSetupCard({
   return (
     <div className="modal-backdrop">
       <div className="modal notif-setup" onClick={(e) => e.stopPropagation()}>
-        <h2>Session alerts</h2>
+        <h2>セッション通知</h2>
         <p>
-          Claude Explorer watches every Claude session you have open, across every space. When one
-          needs your permission or finishes and is waiting on you, it marks the tab, the space, and
-          the spaces menu — so a session blocked in a space you are not looking at cannot sit there
-          unnoticed.
+          Claude Explorer は、すべてのスペースで開いているすべての Claude セッションを監視します。
+          セッションが許可を求めたり、処理を終えてあなたを待っていたりすると、タブ・スペース・
+          スペースメニューに印を付けます — 見ていないスペースで止まっているセッションが
+          気付かれないまま放置されることはありません。
         </p>
         <label className="settings-checkbox">
           <input
@@ -49,7 +49,7 @@ export function NotifSetupCard({
             checked={notifySound}
             onChange={(e) => setNotifySound(e.target.checked)}
           />
-          <span>Play a sound — a short chime when a session needs you.</span>
+          <span>サウンドを鳴らす — セッションが応答を必要としたときに短いチャイムを鳴らします。</span>
         </label>
         <label className="settings-checkbox">
           <input
@@ -57,7 +57,7 @@ export function NotifSetupCard({
             checked={notifyDesktop}
             onChange={(e) => setNotifyDesktop(e.target.checked)}
           />
-          <span>Desktop notifications — a system notification even when Claude Explorer is not the active window.</span>
+          <span>デスクトップ通知 — Claude Explorer がアクティブなウィンドウでないときもシステム通知を表示します。</span>
         </label>
         <label className="settings-checkbox">
           <input
@@ -65,16 +65,16 @@ export function NotifSetupCard({
             checked={autoSwitchOnInput}
             onChange={(e) => setAutoSwitchOnInput(e.target.checked)}
           />
-          <span>Jump to the session that needs input — changes what you are looking at. Off unless you want it.</span>
+          <span>入力が必要なセッションへ移動する — 表示中の画面が切り替わります。必要な場合のみオンにしてください。</span>
         </label>
-        <p className="settings-hint">You can change all of this later in Settings &rsaquo; Notifications.</p>
+        <p className="settings-hint">これらはすべて、後から 設定 &rsaquo; 通知 で変更できます。</p>
         <div className="modal-actions">
           <button
             className="primary"
             autoFocus
             onClick={() => onDone({ notifySound, notifyDesktop, autoSwitchOnInput })}
           >
-            Get started
+            はじめる
           </button>
         </div>
       </div>
