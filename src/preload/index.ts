@@ -55,6 +55,7 @@ const api: Api = {
   fsExists: (p) => ipcRenderer.invoke(CH.fsExists, p),
   openPath: (p) => ipcRenderer.invoke(CH.openPath, p),
   revealPath: (p) => ipcRenderer.invoke(CH.revealPath, p),
+  showProperties: (paths) => ipcRenderer.invoke(CH.showProperties, paths),
   recentsRemove: (p) => ipcRenderer.invoke(CH.recentsRemove, p),
   ideOpen: (p) => ipcRenderer.invoke(CH.ideOpen, p),
   settingsGet: () => ipcRenderer.invoke(CH.settingsGet),
