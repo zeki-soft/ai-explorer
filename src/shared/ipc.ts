@@ -56,6 +56,7 @@ export const CH = {
   settingsGet: 'settings:get',
   settingsSet: 'settings:set',
   menuCommand: 'menu:command', // ファイル・設定メニューの操作を通知する。
+  cliReady: 'cli:ready',
   // KAN-55 最近のセッションの起動は、外部の引数が届く一般コマンドから分離する。
   menuSession: 'menu:session', // 最近開いた項目の選択を通知する。
   // 読み取り専用のビューアーと差分
@@ -161,6 +162,7 @@ export interface Api {
   clipboardHasFileDrop(): boolean
   // 外部起動時は arg にパスが入る。メニューのクリックでは未指定。
   onMenuCommand(cb: (cmd: string, arg?: string) => void): () => void
+  cliReady(): void
   // KAN-55 通常のメニューコマンド。セッション起動は専用チャネルを使う。
   onMenuSession(cb: (path: string, resumeId?: string) => void): () => void
   // ビューアーと差分は読み取り専用。バイナリや Git 未導入なども型で区別する。

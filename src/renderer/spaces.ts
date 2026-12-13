@@ -80,10 +80,7 @@ export function setSpaceColor<T extends Spaced>(
   return replaceAt(spaces, i, { ...spaces[i], color })
 }
 
-/** KAN-81 固定済みを先に、それぞれ元の順序で並べる。 */
-export function orderSpaces<T extends Spaced>(spaces: readonly T[]): T[] {
-  return [...spaces.filter((s) => s.pinned), ...spaces.filter((s) => !s.pinned)]
-}
+export { orderSpaces } from '../shared/spaceorder'
 
 /** KAN-57 スペースを削除し、終了対象のタブ ID を呼び出し元に返す。 */
 export function deleteSpace<T extends Spaced>(

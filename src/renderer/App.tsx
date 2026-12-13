@@ -86,6 +86,7 @@ export function App() {
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [activeSpaceId, setActiveSpaceId] = useState<string>('');
   const [active, setActive] = useState<string>('');
+  const [workspaceRestored, setWorkspaceRestored] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   // KAN-79 初回案内を表示するか、設定項目の有無で判定する。
   const [showNotifSetup, setShowNotifSetup] = useState(false);
@@ -156,9 +157,7 @@ export function App() {
   >(null);
   const lastActivated = useRef<Map<string, number>>(new Map());
   const spawning = useRef<Set<string>>(new Set());
-  // 起動引数で開くタブが復元で消されないよう完了まで待つ。
-  const restoreDone = useRef(false);
-  const pendingCli = useRef<[string, string] | null>(null); // 操作とパスの組
+  const pendingFolder = useRef<string | null>(null); // 最近開いたフォルダーのメニュー項目
   // KAN-55 最近のセッションを開く操作は別の待ち行列に入れる。
   const pendingSession = useRef<[string, string | undefined] | null>(null);
 
@@ -309,14 +308,7 @@ export function App() {
       // スペースの変更がまだ反映されていないため selectTab は呼ばない。
       if (focus) lastActivated.current.set(focus, Date.now());
       setActive(focus);
-      // タブの置き換えが反映されてから保留を解除する。
-      restoreDone.current = true;
-      const p = pendingCli.current;
-      pendingCli.current = null;
-      if (p) applyCli(p[0], p[1]);
-      const ps = pendingSession.current;
-      pendingSession.current = null;
-      if (ps) openClaudeNewTab(ps[0], ps[1]);
+      setWorkspaceRestored(true);
     })();
   }, []);
 
@@ -369,37 +361,33 @@ export function App() {
 
   // KAN-43 再起動直前の変更も残すためフォーカスは直ちに保存する。
   useEffect(() => {
-    if (!restoreDone.current) return;
+    if (!workspaceRestored) return;
     persist();
-  }, [active, activeTab?.sessionId]);
+  }, [workspaceRestored, active, activeTab?.sessionId]);
 
   // KAN-64 その他の変更はまとめて保存する。
   const prevTabCount = useRef(tabs.length);
   useEffect(() => {
-    if (!restoreDone.current) return;
+    if (!workspaceRestored) return;
     const droppedBelow = tabs.length < prevTabCount.current;
     prevTabCount.current = tabs.length;
     if (droppedBelow) { persist(); return; }
     const timer = setTimeout(persist, 400);
     return () => clearTimeout(timer);
-  }, [tabs, groups, spaces, activeSpaceId]);
+  }, [workspaceRestored, tabs, groups, spaces, activeSpaceId]);
 
   // KAN-47 アプリメニューから届くコマンドを振り分ける。
-  const applyCli = (cmd: string, path: string) => {
-    if (cmd === 'open-path') openFolderTab(path);
-    else if (cmd === 'open-file') openViewerTab(path);
-  };
-
   const menuHandler = useRef<(cmd: string, arg?: string) => void>(() => {});
   menuHandler.current = (cmd, arg) => {
     if (cmd === 'new-tab') addTab();
     // Ctrl+W でも共通の閉じる判定を通す。代わりに別のタブを閉じない。
     else if (cmd === 'close-tab') { if (active) requestClose([active]); }
     else if (cmd === 'open-settings') setShowSettings(true);
-    else if (arg && (cmd === 'open-path' || cmd === 'open-file')) {
-      // 復元前の操作は保留する。
-      if (!restoreDone.current) { pendingCli.current = [cmd, arg]; return; }
-      applyCli(cmd, arg);
+    else if (arg && cmd === 'switch-workspace') switchToSpace(arg);
+    else if (arg && cmd === 'open-file') openViewerTab(arg);
+    else if (arg && cmd === 'open-path') {
+      if (!workspaceRestored) { pendingFolder.current = arg; return; }
+      openFolderTab(arg);
     }
   };
   useEffect(() => window.api.onMenuCommand((cmd, arg) => menuHandler.current(cmd, arg)), []);
@@ -407,10 +395,22 @@ export function App() {
   // KAN-55 最近のセッションは menu:session で受け取り、起動引数と同じ時点で保留を解除する。
   const sessionHandler = useRef<(path: string, resumeId?: string) => void>(() => {});
   sessionHandler.current = (path, resumeId) => {
-    if (!restoreDone.current) { pendingSession.current = [path, resumeId]; return; }
+    if (!workspaceRestored) { pendingSession.current = [path, resumeId]; return; }
     openClaudeNewTab(path, resumeId);
   };
   useEffect(() => window.api.onMenuSession((path, resumeId) => sessionHandler.current(path, resumeId)), []);
+
+  // 購読が始まり、復元したワークスペースが反映されてから起動引数を受け取る。
+  useEffect(() => {
+    if (!workspaceRestored) return;
+    const folder = pendingFolder.current;
+    pendingFolder.current = null;
+    if (folder) openFolderTab(folder);
+    const session = pendingSession.current;
+    pendingSession.current = null;
+    if (session) openClaudeNewTab(...session);
+    window.api.cliReady();
+  }, [workspaceRestored]);
 
   const update = (id: string, patch: Partial<Tab>) =>
     setTabs((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
@@ -684,7 +684,7 @@ export function App() {
     // メイン側が待機を終えた要求を遅れて実行しない。
     if (Date.now() > req.deadline) throw new Error('control: expired');
     // 復元結果が反映されるまで要求を待機させる。
-    if (!restoreDone.current) throw new Error('control: not ready');
+    if (!workspaceRestored) throw new Error('control: not ready');
     switch (req.op) {
       case 'listTabs':
         // 全スペースのタブを保管順で返す。

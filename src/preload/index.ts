@@ -70,6 +70,7 @@ const api: Api = {
     ipcRenderer.on(CH.menuCommand, h);
     return () => ipcRenderer.off(CH.menuCommand, h);
   },
+  cliReady: () => ipcRenderer.send(CH.cliReady),
   onMenuSession: (cb) => {
     const h = (_e: unknown, path: string, resumeId?: string) => cb(path, resumeId);
     ipcRenderer.on(CH.menuSession, h);

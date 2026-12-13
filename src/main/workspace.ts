@@ -198,10 +198,13 @@ export function agentSpawnedTabCount(): number {
   return getWorkspace().tabs.filter((t) => t.agentSpawned === true).length
 }
 
-export function setWorkspace(w: Workspace): void {
+/** 書き込んだ内容（修復後）を返す。 */
+export function setWorkspace(w: Workspace): Workspace {
   // 書き込み中の異常終了に備え一時ファイルから置き換える。
   const target = file()
   const tmp = `${target}.tmp`
-  writeFileSync(tmp, JSON.stringify(sanitize(w), null, 2), 'utf8')
+  const saved = sanitize(w)
+  writeFileSync(tmp, JSON.stringify(saved, null, 2), 'utf8')
   renameSync(tmp, target)
+  return saved
 }
