@@ -5,6 +5,8 @@ import type {
   Settings,
   OpResult,
   ListResult,
+  DriveInfo,
+  NavFolder,
   ReadResult,
   GitStatusResult,
   SearchHit,
@@ -85,6 +87,12 @@ export const CH = {
   // #8 ファイルのコピー・切り取り・貼り付けを他のアプリと共有する。
   clipboardWriteFiles: 'clipboard:writeFiles',
   clipboardReadFiles: 'clipboard:readFiles',
+  // #12 ナビゲーションの PC・ネットワーク・Linux。
+  navDrives: 'nav:drives',
+  navDistros: 'nav:distros',
+  navShares: 'nav:shares',
+  navSubdirs: 'nav:subdirs',
+  navChanged: 'nav:changed',
 } as const
 
 // レンダラーからメインへ呼び出す API 定義
@@ -92,6 +100,12 @@ export interface Api {
   fsList(path: string): Promise<ListResult>
   fsHome(): Promise<string>
   fsPlaces(): Promise<Record<string, string>>
+  /** #12 取得できないときは null。呼び出し側は直前の一覧を残す。 */
+  navDrives(): Promise<DriveInfo[] | null>
+  navDistros(): Promise<string[] | null>
+  navShares(server: string): Promise<NavFolder[]>
+  navSubdirs(path: string): Promise<NavFolder[]>
+  onNavChanged(cb: () => void): () => void
   showMenu(): void
   recentsList(): Promise<RecentFolder[]>
   recentsAdd(path: string): Promise<void>

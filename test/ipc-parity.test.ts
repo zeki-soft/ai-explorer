@@ -144,6 +144,7 @@ const EVENT_CHANNELS = new Set<string>([
   // NOT CH.spawnConfirmAnswer: renderer -> main, real ipcMain.on listener in
   // spawnconfirm.handlers.ts, checked like one.
   CH.claudeState, // main -> renderer: Claude session state, from hooks (KAN-73)
+  CH.navChanged, // main -> renderer: a drive was plugged in or removed (#12)
 ])
 
 function apiNameFor(key: string, value: string): string {
