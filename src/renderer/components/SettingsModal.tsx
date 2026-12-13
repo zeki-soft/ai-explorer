@@ -7,10 +7,10 @@ import {
 } from '../keys'
 
 const ACTION_LABEL: Record<SpaceAction, string> = {
-  switchUnpinned: 'スペースに切り替え',
-  switchPinned: 'ピン留めしたスペースに切り替え',
-  cycleNext: '下のスペース',
-  cyclePrev: '上のスペース',
+  switchUnpinned: 'ワークスペースに切り替え',
+  switchPinned: 'ピン留めしたワークスペースに切り替え',
+  cycleNext: '下のワークスペース',
+  cyclePrev: '上のワークスペース',
 }
 
 const CYCLE_ACTIONS: SpaceAction[] = ['cycleNext', 'cyclePrev']
@@ -81,7 +81,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       if (e.metaKey) mods.meta = true
       const isCycle = CYCLE_ACTIONS.includes(recording)
       if (!isCycle && !/^Digit[1-9]$/.test(e.code)) {
-        setKeybindMsg('修飾キーと一緒に数字キー (1-9) を押してください — 数字は常にスペースの選択に使われます。')
+        setKeybindMsg('修飾キーと一緒に数字キー (1-9) を押してください — 数字は常にワークスペースの選択に使われます。')
         return
       }
       const candidate: Mods | KeyBinding = isCycle ? { mods, key: e.key } : mods
@@ -209,7 +209,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </div>
         ))}
         <p className="settings-hint">
-          「変更」をクリックしてから、新しい組み合わせを押してください。スペースの切り替えには常に
+          「変更」をクリックしてから、新しい組み合わせを押してください。ワークスペースの切り替えには常に
           数字キー (1-9) を使い、変更できるのは修飾キーだけです。Esc で何も変更せずにキャンセルします。
         </p>
         {keybindMsg && <p className="settings-hint keybind-warning">{keybindMsg}</p>}
@@ -246,7 +246,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           <span>入力が必要なセッションへ移動する</span>
         </label>
         <p className="settings-hint">
-          入力が必要なセッションは、これら 3 つの設定に関係なく、タブ・スペース・スペースメニューに
+          入力が必要なセッションは、これら 3 つの設定に関係なく、タブ・ワークスペース・ワークスペースメニューに
           印が付きます — これらの設定で制御するのは、サウンド、Windows のトースト通知、そして
           そのセッションへ自動で切り替えるかどうかだけです。
         </p>

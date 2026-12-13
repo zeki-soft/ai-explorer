@@ -13,7 +13,7 @@ export function emptyWorkspace(): Workspace {
   const id = 'space-default'
   return {
     version: 1,
-    spaces: [{ id, name: 'スペース', tabIds: [], layout: null }],
+    spaces: [{ id, name: 'メイン', tabIds: [], layout: null }],
     groups: [],
     tabs: [],
     activeSpaceId: id,

@@ -25,6 +25,21 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const TMP_PROFILE = path.join(os.tmpdir(), `claude-explorer-harness-${process.pid}`);
 fs.rmSync(TMP_PROFILE, { recursive: true, force: true });
 
+/** 保存済みのワークスペースがなければ、ホームのタブを1つ持つ状態を書き込む。 */
+function seedHomeTab(userDataDir) {
+  const f = path.join(userDataDir, 'workspace.json');
+  if (fs.existsSync(f)) return;
+  fs.mkdirSync(userDataDir, { recursive: true });
+  const home = os.homedir();
+  fs.writeFileSync(f, JSON.stringify({
+    version: 1,
+    spaces: [{ id: 'space-default', name: 'メイン', tabIds: ['tab-home'], layout: null, activeTabId: 'tab-home' }],
+    groups: [],
+    tabs: [{ id: 'tab-home', view: 'files', cwd: home, title: path.basename(home) }],
+    activeSpaceId: 'space-default',
+  }, null, 2));
+}
+
 /**
  * Launch the built app. Returns { app, win, close } — `win` is the renderer
  * Page, so everything Playwright can do to a web page works on it.
@@ -45,7 +60,7 @@ fs.rmSync(TMP_PROFILE, { recursive: true, force: true });
  */
 export async function launchApp({
   timeout = 30_000, userDataDir = TMP_PROFILE, realProfile = false, extraArgs = [],
-  notifSetup = false,
+  notifSetup = false, homeTab = true,
 } = {}) {
   // KAN-79's first-run card is MODAL, and every harness runs on a throwaway
   // profile — so without this, EVERY harness is a first run, the card opens, and
@@ -68,6 +83,9 @@ export async function launchApp({
       fs.writeFileSync(f, JSON.stringify({ ...cur, notifSetupSeen: true }, null, 2));
     }
   }
+  // #21 タブがないと開始画面になる。ほとんどのハーネスはファイル一覧から操作を始めるため、
+  // 新しいプロファイルにはホームのタブを1つ用意する。開始画面を確認する場合は `homeTab: false`。
+  if (!realProfile && homeTab) seedHomeTab(userDataDir);
   // A separate boolean rather than `userDataDir: null` on purpose: a
   // null/undefined distinction is the kind of subtlety that silently
   // reintroduces the bug this default exists to prevent.

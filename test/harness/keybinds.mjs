@@ -90,7 +90,7 @@ const openSpaceMenu = async () => {
 };
 async function createSpace(name) {
   await openSpaceMenu();
-  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のワークスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -228,7 +228,7 @@ console.log('\n6. THE pair that matters: a REBOUND key switches AND is suppresse
   // proving it against a terminal that predates the Save, not a fresh one.
   await createSpace('Beta');
   await createSpace('Gamma');            // three spaces: (Alt|Ctrl)+3 now has a target
-  await switchSpaceViaMenu('スペース');
+  await switchSpaceViaMenu('メイン');
   await clearLine();
 
   {
@@ -249,14 +249,14 @@ console.log('\n6. THE pair that matters: a REBOUND key switches AND is suppresse
     // would ALSO still switch, and/or still have its byte suppressed. Neither
     // should be true any more — this is what tells a real rebind apart from
     // an accidentally ADDITIONAL one.
-    await switchSpaceViaMenu('スペース');
+    await switchSpaceViaMenu('メイン');
     await focusTerm();
     const from = await mark();
     await win.keyboard.press('Alt+3');
     await win.waitForTimeout(700);
     const sent = await sentTo(shellPty, from);
     check('the OLD default Alt+3 no longer switches spaces — the rebind REPLACED it rather than adding to it',
-      (await spaceName()) === 'スペース', await spaceName());
+      (await spaceName()) === 'メイン', await spaceName());
     check('and Alt+3 now reaches the pty as an ordinary key (ESC 3) — Terminal.tsx stopped suppressing THAT chord',
       nonFocus(sent) !== '', `${sent.length} pty:write — ${printable(sent.map((m) => m.data).join(''))}`);
   }

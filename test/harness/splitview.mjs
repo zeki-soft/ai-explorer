@@ -861,7 +861,7 @@ for (const [cols, rows] of [[2, 1], [2, 2], [3, 3]]) {
     groups: [],
     tabs,
     spaces: [{
-      id: 'space-seed', name: 'スペース',
+      id: 'space-seed', name: 'メイン',
       tabIds: tabs.map((t) => t.id),
       layout: { cols, rows, cells },
       activeTabId: tabs[0].id,
@@ -907,7 +907,7 @@ for (const [cols, rows] of [[2, 1], [2, 2], [3, 3]]) {
     groups: [],
     tabs: ids.map((id) => ({ id, view: 'files', cwd: home, title: id.toUpperCase() })),
     spaces: [{
-      id: 'space-070', name: 'スペース',
+      id: 'space-070', name: 'メイン',
       tabIds: ids,
       activeTabId: 'a',
       layout: {

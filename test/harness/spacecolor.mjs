@@ -47,7 +47,7 @@ async function openSpaceMenu(win) {
 
 async function createSpace(win, name) {
   await openSpaceMenu(win);
-  await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
+  await win.locator('.spacemenu-item', { hasText: '新しい空のワークスペース' }).click();
   await win.waitForSelector('.spacemenu-rename');
   await win.locator('.spacemenu-rename').fill(name);
   await win.keyboard.press('Enter');
@@ -66,7 +66,7 @@ async function switchSpace(win, name) {
  * opens on :hover with no state behind it, so hovering the parent row is the
  * whole of "open it", and the nested <ul> is a DOM child of that row, so the
  * pointer travelling onto it never leaves the parent's :hover. `rowText` is
- * matched exactly (`^...$`) so 'セージ' cannot accidentally match a longer row.
+ * matched exactly (`^...$`) so 'ブルー' does not match 'ライトブルー'.
  */
 async function pickColorRow(win, rowText) {
   await openSpaceMenu(win);
@@ -125,48 +125,48 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
   await win.waitForSelector('.entry');
   await win.waitForTimeout(500);
 
-  check('starts on the default space, uncolored', (await spaceName(win)) === 'スペース' && !(await appColored(win)));
+  check('starts on the default space, uncolored', (await spaceName(win)) === 'メイン' && !(await appColored(win)));
   const BASE = await tabbarBg(win);
 
   await createSpace(win, 'Beta');
   await createSpace(win, 'Gamma'); // stays uncolored for the whole run — the control
-  await switchSpace(win, 'スペース');
-  check('back on the default space', (await spaceName(win)) === 'スペース');
+  await switchSpace(win, 'メイン');
+  check('back on the default space', (await spaceName(win)) === 'メイン');
 
   // --- presets: two spaces, two different colors, two different renders ---
-  await pickPreset(win, 'セージ');
+  await pickPreset(win, 'ブルー');
   check('picking a preset marks the root .app "colored"', await appColored(win));
-  const sageBg = await tabbarBg(win);
+  const blueBg = await tabbarBg(win);
   check('a preset color actually repaints the tab strip — NOT just a property being set',
-    sageBg !== BASE, `${BASE} -> ${sageBg}`);
+    blueBg !== BASE, `${BASE} -> ${blueBg}`);
 
   await switchSpace(win, 'Gamma');
   check('an UNCOLORED space is byte-identical to before this feature — no color-mix() artifact',
     !(await appColored(win)) && (await tabbarBg(win)) === BASE, await tabbarBg(win));
 
   await switchSpace(win, 'Beta');
-  await pickPreset(win, 'サンド');
-  const sandBg = await tabbarBg(win);
+  await pickPreset(win, 'グリーン');
+  const greenBg = await tabbarBg(win);
   check('a SECOND space with a DIFFERENT preset resolves to a DIFFERENT backgroundColor than the first',
-    sandBg !== sageBg && sandBg !== BASE, `Sage=${sageBg} Sand=${sandBg}`);
+    greenBg !== blueBg && greenBg !== BASE, `Blue=${blueBg} Green=${greenBg}`);
 
-  await switchSpace(win, 'スペース');
-  check('switching back reproduces the exact same rendered color (Sage), not a fresh one',
-    (await tabbarBg(win)) === sageBg, `${sageBg} vs ${await tabbarBg(win)}`);
+  await switchSpace(win, 'メイン');
+  check('switching back reproduces the exact same rendered color (Blue)',
+    (await tabbarBg(win)) === blueBg, `${blueBg} vs ${await tabbarBg(win)}`);
 
   // --- dark mode: the SAME preset must repaint (KAN-84 AC6) -----------------
   await win.emulateMedia({ colorScheme: 'dark' });
   await win.waitForTimeout(200);
-  const sageDarkBg = await tabbarBg(win);
+  const blueDarkBg = await tabbarBg(win);
   check('the SAME preset renders a DIFFERENT color under dark mode (it repaints, not frozen)',
-    sageDarkBg !== sageBg, `light=${sageBg} dark=${sageDarkBg}`);
+    blueDarkBg !== blueBg, `light=${blueBg} dark=${blueDarkBg}`);
   await win.emulateMedia({ colorScheme: 'light' });
   await win.waitForTimeout(200);
   check('and back to light mode restores the original color',
-    (await tabbarBg(win)) === sageBg, await tabbarBg(win));
+    (await tabbarBg(win)) === blueBg, await tabbarBg(win));
 
   // --- custom picker (KAN-85): light != dark under the two color schemes ---
-  await switchSpace(win, 'Beta'); // currently Sand-colored
+  await switchSpace(win, 'Beta'); // currently Green-colored
   await openCustomPicker(win);
   await setCustomColors(win, { lightHex: '#2244aa', lightAlpha: 0.6, darkHex: '#cc3311', darkAlpha: 0.6 });
   await win.locator('.modal-actions button.primary').click();
@@ -174,8 +174,8 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
 
   check('applying a custom color marks .app "colored"', await appColored(win));
   const customLightBg = await tabbarBg(win);
-  check('the custom LIGHT color actually repaints (differs from the Sand preset it replaced)',
-    customLightBg !== sandBg && customLightBg !== BASE, `${sandBg} -> ${customLightBg}`);
+  check('the custom LIGHT color actually repaints (differs from the Green preset it replaced)',
+    customLightBg !== greenBg && customLightBg !== BASE, `${greenBg} -> ${customLightBg}`);
 
   await win.emulateMedia({ colorScheme: 'dark' });
   await win.waitForTimeout(200);
@@ -200,9 +200,9 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
     !(await appColored(win)) && (await tabbarBg(win)) === BASE, await tabbarBg(win));
 
   // Recolor Beta so the restart check below has something to find.
-  await pickPreset(win, 'クレイ');
-  const clayBg = await tabbarBg(win);
-  await switchSpace(win, 'スペース'); // leave the picker looking at Space's Sage
+  await pickPreset(win, 'ライトブルー');
+  const lightBlueBg = await tabbarBg(win);
+  await switchSpace(win, 'メイン');
 
   await win.waitForTimeout(1200); // 400ms persist debounce + margin
   await close();
@@ -214,13 +214,13 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
   await win2.waitForSelector('.tab, .entry');
   await win2.waitForTimeout(1000);
 
-  check('the app remembers which space you were in', (await spaceName(win2)) === 'スペース');
+  check('the app remembers which space you were in', (await spaceName(win2)) === 'メイン');
   check('and that space\'s preset color survived the restart',
-    (await appColored(win2)) && (await tabbarBg(win2)) === sageBg, await tabbarBg(win2));
+    (await appColored(win2)) && (await tabbarBg(win2)) === blueBg, await tabbarBg(win2));
 
   await switchSpace(win2, 'Beta');
-  check('Beta\'s RECOLORED preset (Clay, applied after the custom color) survived too',
-    (await appColored(win2)) && (await tabbarBg(win2)) === clayBg, await tabbarBg(win2));
+  check('Beta\'s RECOLORED preset (Light Blue, applied after the custom color) survived too',
+    (await appColored(win2)) && (await tabbarBg(win2)) === lightBlueBg, await tabbarBg(win2));
 
   await switchSpace(win2, 'Gamma');
   check('Gamma is still uncolored after the restart', !(await appColored(win2)));
@@ -242,7 +242,7 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
     version: 1,
     groups: [],
     tabs: [{ id: 't1', view: 'files', cwd: home, title: 'home' }],
-    spaces: [{ id: 's1', name: 'スペース', tabIds: ['t1'], layout: null, color: { light: 'red; } .app { display:none', dark: 42 } }],
+    spaces: [{ id: 's1', name: 'メイン', tabIds: ['t1'], layout: null, color: { light: 'red; } .app { display:none', dark: 42 } }],
     activeSpaceId: 's1',
   };
   fs.writeFileSync(path.join(profile, 'workspace.json'), JSON.stringify(doc, null, 2));
@@ -252,7 +252,7 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
   await win.waitForTimeout(600);
 
   check('a corrupt color on disk does not crash the app — it still renders the space',
-    (await spaceName(win)) === 'スペース');
+    (await spaceName(win)) === 'メイン');
   check('and the corrupt value is coerced away, not rendered',
     !(await appColored(win)));
 

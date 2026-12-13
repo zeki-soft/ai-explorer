@@ -252,7 +252,7 @@ const spaceName = () => win.locator('.spacemenu-name').textContent().then((t) =>
 const s0 = await spaceName();
 await win.click('.spacemenu-btn');
 await win.waitForSelector('.spacemenu-dropdown');
-await win.locator('.spacemenu-item', { hasText: '新しい空のスペース' }).click();
+await win.locator('.spacemenu-item', { hasText: '新しい空のワークスペース' }).click();
 await win.waitForSelector('.spacemenu-rename');
 await win.locator('.spacemenu-rename').fill('KeysB');
 await press('Enter');
