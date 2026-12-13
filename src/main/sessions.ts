@@ -23,10 +23,12 @@ export function parseSession(id: string, folderPath: string, jsonl: string, mtim
     if (!line.trim()) continue;
     let obj: any;
     try { obj = JSON.parse(line); } catch { continue; }
-    const ts = obj.timestamp ? Date.parse(obj.timestamp) : NaN;
+    if (!obj || typeof obj !== 'object') continue;
+    const ts = typeof obj.timestamp === 'string' ? Date.parse(obj.timestamp) : NaN;
     if (!Number.isNaN(ts)) updated = Math.max(updated, ts);
     if (!title && obj.type === 'user' && obj.message?.role === 'user') {
-      const t = textOf(obj.message.content).trim();
+      const text = textOf(obj.message.content);
+      const t = typeof text === 'string' ? text.trim() : '';
       if (t && !t.startsWith('<')) title = t.slice(0, 80);
     }
   }

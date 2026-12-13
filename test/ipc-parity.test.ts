@@ -127,6 +127,7 @@ for (const line of apiMatch[1].split('\n')) {
 // logic below — the point is to make "this channel is an event, not a call"
 // a deliberate, visible statement.
 const EVENT_CHANNELS = new Set<string>([
+  CH.claudeSession,
   CH.ptyData, // main -> renderer: pty output
   CH.ptyExit, // main -> renderer: pty process exit
   CH.searchHits, // main -> renderer: streamed search results

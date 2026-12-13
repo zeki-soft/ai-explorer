@@ -107,6 +107,9 @@ export function App() {
   const status = usePtyStatus();
   // KAN-73 Claude の状態は一か所で共有する。フックから報告されない場合もある。
   const claudeState = useClaudeState();
+  useEffect(() => window.api.onClaudeSession((ptyId, sessionId) => {
+    setTabs(ts => ts.map(t => t.ptyId === ptyId && t.terminalKind === 'claude' ? { ...t, sessionId } : t));
+  }), []);
   // KAN-78 入力待ちの通知に使うウィンドウのフォーカス状態。
   const [focused, setFocused] = useState(() => document.hasFocus());
   useEffect(() => {
@@ -343,7 +346,8 @@ export function App() {
   useEffect(() => {
     for (const t of tabs) {
       if (!visibleIds.has(t.id) || !needsSpawn(t) || spawning.current.has(t.id)) continue;
-      spawn(t);
+      // 古いワークスペースの会話にも追跡可能な ID を割り当てる。
+      spawn(t.terminalKind === 'claude' && !t.sessionId ? { ...t, sessionId: crypto.randomUUID() } : t);
     }
   }, [active, tabs, placement]);
 
@@ -354,7 +358,7 @@ export function App() {
         // KAN-45 起動待ちの間にタブやスペースが閉じられることがある。
         setTabs((ts) => {
           if (!ts.some((x) => x.id === t.id)) { window.api.ptyKill(ptyId); return ts; }
-          return ts.map((x) => (x.id === t.id ? { ...x, ptyId } : x));
+          return ts.map((x) => (x.id === t.id ? { ...x, ptyId, sessionId: t.sessionId } : x));
         });
       })
       .finally(() => spawning.current.delete(t.id));
@@ -370,7 +374,7 @@ export function App() {
   useEffect(() => {
     if (!restoreDone.current) return;
     persist();
-  }, [active]);
+  }, [active, activeTab?.sessionId]);
 
   // KAN-64 その他の変更はまとめて保存する。
   const prevTabCount = useRef(tabs.length);
@@ -1385,7 +1389,12 @@ export function App() {
         {tabs.map((t) =>
           t.view === 'terminal' && t.ptyId ? (
             <div key={t.id} {...paneProps(t)} hidden={!visibleIds.has(t.id)}>
-              <Terminal ptyId={t.ptyId} kind={t.terminalKind} keybinds={keybinds} />
+              <Terminal
+                ptyId={t.ptyId}
+                kind={t.terminalKind}
+                keybinds={keybinds}
+                active={t.id === active && !showSettings && !pendingClose && !pendingMove && !spawnAsk && !showNotifSetup}
+              />
             </div>
           ) : null,
         )}

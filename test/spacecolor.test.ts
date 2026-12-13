@@ -91,9 +91,9 @@ describe('encodeHexAlpha / decodeHexAlpha (KAN-85)', () => {
   it('decodes a bare 6-digit hex as fully opaque (a hand-set / legacy value)', () => {
     expect(decodeHexAlpha('#C15F3C')).toEqual({ hex: '#C15F3C', alpha: 1 })
   })
-  it('falls back to the Clay default for a preset var() name or nothing at all', () => {
-    expect(decodeHexAlpha('var(--clay)').hex).toBe('#C15F3C')
-    expect(decodeHexAlpha(undefined).hex).toBe('#C15F3C')
+  it('falls back to the default accent at full opacity for a preset or an unset color', () => {
+    expect(decodeHexAlpha('var(--clay)')).toEqual({ hex: '#0067C0', alpha: 1 })
+    expect(decodeHexAlpha(undefined)).toEqual({ hex: '#0067C0', alpha: 1 })
   })
   it('two different light/dark picks decode to two different results — not self-comparing', () => {
     const light = decodeHexAlpha('#C15F3Cff')

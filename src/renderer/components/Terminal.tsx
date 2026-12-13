@@ -2,7 +2,19 @@ import { useEffect, useRef } from 'react';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
+import { isWindows } from '../../shared/pathutil';
 import { DEFAULT_SPACE_KEYBINDS, pinnedSpaceIndex, primaryMod, spaceCycle, spaceIndex, type SpaceKeybinds } from '../keys';
+
+const terminalTheme = { background: '#0c0c0c', foreground: '#cccccc', cursor: '#ffffff' };
+
+// Windows Terminal の Campbell 配色。RGB 指定の色は Claude の出力をそのまま使う。
+const campbell = {
+  ...terminalTheme,
+  black: '#0c0c0c', red: '#c50f1f', green: '#13a10e', yellow: '#c19c00',
+  blue: '#0037da', magenta: '#881798', cyan: '#3a96dd', white: '#cccccc',
+  brightBlack: '#767676', brightRed: '#e74856', brightGreen: '#16c60c', brightYellow: '#f9f1a5',
+  brightBlue: '#3b78ff', brightMagenta: '#b4009e', brightCyan: '#61d6d6', brightWhite: '#f2f2f2',
+};
 
 /** サイズ変更終了とみなす無操作時間。 */
 const SETTLE_MS = 120;
@@ -10,9 +22,10 @@ const SETTLE_MS = 120;
 const MAX_HOLD_MS = 250;
 
 export function Terminal({
-  ptyId, kind, keybinds = DEFAULT_SPACE_KEYBINDS,
-}: { ptyId: string; kind?: 'claude' | 'shell'; keybinds?: SpaceKeybinds }) {
+  ptyId, kind, keybinds = DEFAULT_SPACE_KEYBINDS, active,
+}: { ptyId: string; kind?: 'claude' | 'shell'; keybinds?: SpaceKeybinds; active: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const terminal = useRef<XTerm | null>(null);
   // KAN-83 端末を作り直さずに最新のキー設定を参照する。
   const keybindsRef = useRef(keybinds);
   useEffect(() => { keybindsRef.current = keybinds; }, [keybinds]);
@@ -23,11 +36,12 @@ export function Terminal({
       cursorBlink: true,
       fontFamily: 'Cascadia Mono, Consolas, monospace',
       fontSize: 13,
-      theme: { background: '#0c0c0c', foreground: '#cccccc', cursor: '#ffffff' }, // Windows Terminal に合わせた暗色の背景。
+      theme: isWindows && kind === 'claude' ? campbell : terminalTheme,
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(ref.current);
+    terminal.current = term;
 
     const offData = window.api.onPtyData((id, d) => { if (id === ptyId) term.write(d); });
     const offExit = window.api.onPtyExit((id) => { if (id === ptyId) term.write('\r\n[セッションが終了しました]\r\n'); });
@@ -126,10 +140,15 @@ export function Terminal({
     return () => {
       clearTimeout(fonts); clearTimeout(settle); cancelAnimationFrame(raf);
       el.removeEventListener('contextmenu', onContextMenu);
+      terminal.current = null;
       offData(); offExit(); ro.disconnect(); term.dispose();
     };
     // KAN-23 端末の種類で貼り付け処理が変わるため依存に含める。
   }, [ptyId, kind]);
+
+  useEffect(() => {
+    if (active && kind === 'claude') terminal.current?.focus();
+  }, [active, ptyId, kind]);
 
   return <div className="terminal" ref={ref} style={{ width: '100%', height: '100%' }} />;
 }

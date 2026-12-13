@@ -153,6 +153,25 @@ describe('launchEnv', () => {
 })
 
 describe('PtyManager.spawn env', () => {
+  it('reports true color to Claude when the launcher has disabled terminal colors', () => {
+    vi.stubEnv('TERM', 'dumb')
+    vi.stubEnv('COLORTERM', '')
+    vi.stubEnv('NO_COLOR', '1')
+    vi.stubEnv('FORCE_COLOR', '0')
+    try {
+      new EXE.PtyManager().spawn({ path: 'C:\\repo' }, noop, noop)
+      const { name, env } = spawned[0].opts
+      expect(name).toBe('xterm-256color')
+      expect(env.TERM).toBe(name)
+      expect(env.COLORTERM).toBe('truecolor')
+      expect(env.NO_COLOR).toBeUndefined()
+      expect(env.FORCE_COLOR).toBeUndefined()
+      expect(process.env.NO_COLOR).toBe('1')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('scrubs the inherited session marker for a Claude session', () => {
     process.env.CLAUDE_CODE_CHILD_SESSION = '1'
     new EXE.PtyManager().spawn({ path: 'C:\\repo' }, noop, noop)

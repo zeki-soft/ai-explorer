@@ -99,6 +99,11 @@ const api: Api = {
     return () => ipcRenderer.off(CH.spawnConfirm, h);
   },
   spawnConfirmAnswer: (token, allow) => ipcRenderer.send(CH.spawnConfirmAnswer, token, allow),
+  onClaudeSession: (cb) => {
+    const h = (_e: unknown, ptyId: string, sessionId: string) => cb(ptyId, sessionId);
+    ipcRenderer.on(CH.claudeSession, h);
+    return () => ipcRenderer.off(CH.claudeSession, h);
+  },
   // KAN-73 セッション状態
   onClaudeState: (cb) => {
     const h = (_e: unknown, ptyId: string, state: ClaudeState) => cb(ptyId, state);

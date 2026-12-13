@@ -309,9 +309,8 @@ await setLayout('3x3');
         // shrink the content box (re-fitting every terminal on every focus
         // change) and a box-shadow paints UNDER the pane's own descendants, so
         // a pane full of opaque content showed almost none of it.
-        ring: f[0] ? getComputedStyle(f[0]).outline : null,
         offset: f[0] ? getComputedStyle(f[0]).outlineOffset : null,
-        clayVar: getComputedStyle(document.documentElement).getPropertyValue('--clay').trim(),
+
       };
     });
     // The ring must land on the cell holding the pane that was clicked — not on
@@ -321,11 +320,24 @@ await setLayout('3x3');
   }
   check('clicking each of the 9 panes\' content focuses exactly that pane\'s cell', allFocusable);
   const last = clay[clay.length - 1];
-  // --clay is #C15F3C light / #D2795A dark; the ring must be the token, not a literal.
-  const rgb = last.clayVar.startsWith('#')
-    ? `rgb(${[1, 3, 5].map((i) => parseInt(last.clayVar.slice(i, i + 2), 16)).join(', ')})`
-    : last.clayVar;
-  check('the focus ring is painted in --clay', last.ring?.includes(rgb), `${last.ring} vs --clay=${last.clayVar} (${rgb})`);
+  const focused = win.locator('.paneslot.pane-focused').first();
+  for (const colorScheme of ['light', 'dark']) {
+    await win.emulateMedia({ colorScheme });
+    const ring = await focused.evaluate(cell => {
+      // Chromium resolves light-dark() when the token is applied to a color property.
+      const sample = document.createElement('span');
+      sample.style.color = 'var(--clay)';
+      cell.append(sample);
+      const accent = getComputedStyle(sample).color;
+      sample.remove();
+      const { outlineColor, outlineStyle, outlineWidth } = getComputedStyle(cell);
+      return { accent, outlineColor, outlineStyle, outlineWidth };
+    });
+    check(`the focus ring is painted in --clay in ${colorScheme} mode`,
+      ring.outlineColor === ring.accent && ring.outlineStyle === 'solid' && parseFloat(ring.outlineWidth) > 0,
+      `${ring.outlineColor} vs ${ring.accent}`);
+  }
+  await win.emulateMedia({ colorScheme: null });
   check('the focus ring is drawn INSIDE the cell, not around it',
     parseFloat(last.offset) < 0, last.offset);
   // The claim behind that, measured rather than inferred from the property: a
