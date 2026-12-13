@@ -50,10 +50,12 @@ vi.mock('node-pty', () => ({
  * Stub existsSync instead, and load the module twice: every block below names
  * the branch it measures, and the flag assertions run against BOTH.
  */
-const fake = vi.hoisted(() => ({ ext: '.exe' as '.exe' | '.cmd' }))
+const fake = vi.hoisted(() => ({ ext: '.exe' as '.exe' | '.cmd', agyConversation: '' }))
 vi.mock('node:fs', async (importOriginal) => {
   const real = await importOriginal<typeof import('node:fs')>()
+  // #14 agyConversation names the one saved Antigravity conversation, if any.
   const existsSync = (p: unknown) => String(p).endsWith(`claude${fake.ext}`)
+    || (!!fake.agyConversation && String(p).endsWith(`${fake.agyConversation}.db`))
   return { ...real, existsSync, default: { ...real, existsSync } }
 })
 
@@ -597,5 +599,52 @@ describe('PtyManager.spawn codex', () => {
 
   it('rejects a resume id that is not a uuid', () => {
     expect(() => spawnCodex({ resumeId: 'x & calc' })).toThrow()
+  })
+})
+
+describe('PtyManager.spawn antigravity', () => {
+  const spawnAgy = (opts: object = {}, saved = '') => {
+    fake.agyConversation = saved
+    vi.stubEnv('ANTIGRAVITY_CONVERSATION_ID', UUID)
+    vi.stubEnv('ANTIGRAVITY_CSRF_TOKEN', 'secret')
+    try {
+      const m = new EXE.PtyManager()
+      EXE.setMcpInjection({ configPath: 'c.json', token: 't', settingsPath: 's.json' })
+      m.spawn({ path: 'C:\\repo', antigravity: true, ...opts }, noop, noop)
+    } finally {
+      EXE.setMcpInjection(null)
+      vi.unstubAllEnvs()
+      fake.agyConversation = ''
+    }
+    exitCbs[0]?.({ exitCode: 0 }) // ログの監視を止める。
+    return spawned[0]
+  }
+
+  it('starts agy with its own log file and without any Claude flags or the app token', () => {
+    const rec = spawnAgy()
+    expect(rec.file).toBe('agy')
+    expect(rec.args).toHaveLength(2)
+    expect(rec.args[0]).toBe('--log-file')
+    expect(rec.args[1]).toMatch(/[\\/]ai-explorer[\\/]agy[\\/][0-9a-f-]{36}\.log$/)
+    expect(rec.opts.env.CLAUDE_EXPLORER_MCP_TOKEN).toBeUndefined()
+    expect(rec.opts.env.TERM).toBe('xterm-256color')
+  })
+
+  it('does not hand the parent Antigravity conversation to the child', () => {
+    const rec = spawnAgy()
+    expect(rec.opts.env.ANTIGRAVITY_CONVERSATION_ID).toBeUndefined()
+    expect(rec.opts.env.ANTIGRAVITY_CSRF_TOKEN).toBeUndefined()
+  })
+
+  it('resumes a saved conversation by id', () => {
+    expect(spawnAgy({ resumeId: UUID }, UUID).args.slice(2)).toEqual(['--conversation', UUID])
+  })
+
+  it('starts fresh when the conversation to resume no longer exists', () => {
+    expect(spawnAgy({ resumeId: UUID }).args).toHaveLength(2)
+  })
+
+  it('rejects a resume id that is not a uuid', () => {
+    expect(() => spawnAgy({ resumeId: 'x & calc' })).toThrow()
   })
 })

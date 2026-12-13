@@ -8,7 +8,11 @@ import { DEFAULT_SPACE_KEYBINDS, pinnedSpaceIndex, primaryMod, spaceCycle, space
 
 const terminalTheme = { background: '#0c0c0c', foreground: '#cccccc', cursor: '#ffffff' };
 
-// Windows Terminal の Campbell 配色。RGB 指定の色は Claude と Codex の出力をそのまま使う。
+/** #14 AI のエージェントを動かす端末。シェル以外のすべて。 */
+const isAgent = (kind?: TerminalKind): boolean =>
+  kind === 'claude' || kind === 'codex' || kind === 'antigravity';
+
+// Windows Terminal の Campbell 配色。RGB 指定の色は Claude、Codex、Antigravity の出力をそのまま使う。
 const campbell = {
   ...terminalTheme,
   black: '#0c0c0c', red: '#c50f1f', green: '#13a10e', yellow: '#c19c00',
@@ -37,7 +41,7 @@ export function Terminal({
       cursorBlink: true,
       fontFamily: 'Cascadia Mono, Consolas, monospace',
       fontSize: 13,
-      theme: isWindows && (kind === 'claude' || kind === 'codex') ? campbell : terminalTheme,
+      theme: isWindows && isAgent(kind) ? campbell : terminalTheme,
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -57,7 +61,8 @@ export function Terminal({
         // KAN-60 クリップボードに画像がある場合は通常のテキスト貼り付けと区別する。
         const text = window.api.clipboardReadText();
         if (!text && kind !== 'shell' && window.api.clipboardHasImage()) {
-          window.api.ptyWrite(ptyId, '\u001bv');
+          // #14 Antigravity は Ctrl+V で画像を受け取る。Claude と Codex には Alt+V を送る。
+          window.api.ptyWrite(ptyId, kind === 'antigravity' ? '\u0016' : '\u001bv');
           return false;
         }
         if (text) term.paste(text);
@@ -154,7 +159,7 @@ export function Terminal({
   }, [ptyId, kind]);
 
   useEffect(() => {
-    if (active && (kind === 'claude' || kind === 'codex')) terminal.current?.focus();
+    if (active && isAgent(kind)) terminal.current?.focus();
   }, [active, ptyId, kind]);
 
   return <div className="terminal" ref={ref} style={{ width: '100%', height: '100%' }} />;

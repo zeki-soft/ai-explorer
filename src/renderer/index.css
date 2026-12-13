@@ -142,14 +142,14 @@ svg { flex: none; pointer-events: none; }
 }
 .commands { background: var(--bg-panel); padding: 5px 12px; overflow-x: auto; scrollbar-width: thin; flex: none; }
 .commands i { width: 1px; height: 20px; background: var(--line); margin: 0 6px; flex: none; }
-.commands button, .nav-btn, .crumb, .places button, .entry-open, .entry-open-codex, .app-menu {
+.commands button, .nav-btn, .crumb, .places button, .entry-open, .entry-open-codex, .entry-open-antigravity, .app-menu {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   gap: 8px; min-width: 32px; height: 32px; padding: 0 7px; color: var(--ink);
   background: transparent; border: 0; border-radius: var(--radius);
   white-space: nowrap; cursor: pointer;
 }
 .commands button:hover:enabled, .nav-btn:hover:enabled, .crumb:hover, .places button:hover,
-.entry-open:hover, .entry-open-codex:hover, .app-menu:hover, .tab .close:hover, .tab.add:hover { background: var(--hover); }
+.entry-open:hover, .entry-open-codex:hover, .entry-open-antigravity:hover, .app-menu:hover, .tab .close:hover, .tab.add:hover { background: var(--hover); }
 .commands button:disabled, .nav-btn:disabled { opacity: .35; cursor: default; }
 .commands svg:first-child, .entry-open { color: var(--clay); }
 .address, .address-input, .search-trigger {
@@ -221,10 +221,13 @@ svg { flex: none; pointer-events: none; }
 .entry-label { gap: 8px; }
 .entry > span { padding: 0 12px; color: var(--ink-soft); }
 .size { text-align: right; }
-.entry-open, .entry-open-codex { grid-column: 1; right: 4px; position: absolute; top: 2px; height: 26px; min-width: 26px; padding: 0; opacity: 0; }
-.entry-open { right: 32px; }
-.entry:hover :is(.entry-open, .entry-open-codex), .entry.selected :is(.entry-open, .entry-open-codex),
-:is(.entry-open, .entry-open-codex):focus-visible { opacity: 1; }
+.entry-open, .entry-open-codex, .entry-open-antigravity { grid-column: 1; right: 4px; position: absolute; top: 2px; height: 26px; min-width: 26px; padding: 0; opacity: 0; }
+/* #14 左から Claude、Codex、Antigravity の順に並べる。 */
+.entry-open { right: 60px; }
+.entry-open-codex { right: 32px; }
+.entry:hover :is(.entry-open, .entry-open-codex, .entry-open-antigravity),
+.entry.selected :is(.entry-open, .entry-open-codex, .entry-open-antigravity),
+:is(.entry-open, .entry-open-codex, .entry-open-antigravity):focus-visible { opacity: 1; }
 .rename-input { grid-column: 1 / -1; border-radius: 3px; margin-left: 8px; height: 26px; }
 @container (max-width: 870px) {
   .places { display: none; }

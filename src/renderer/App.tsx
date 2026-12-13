@@ -332,6 +332,8 @@ export function App() {
     if (t.terminalKind === 'shell') return window.api.ptySpawn({ path: t.cwd, shell: true });
     // #13 再開できる会話があるかは起動側で確かめる。
     if (t.terminalKind === 'codex') return window.api.ptySpawn({ path: t.cwd, codex: true, resumeId: t.sessionId });
+    if (t.terminalKind === 'antigravity')
+      return window.api.ptySpawn({ path: t.cwd, antigravity: true, resumeId: t.sessionId });
     const known = t.sessionId
       ? (await window.api.sessionsList(t.cwd)).some((s) => s.id === t.sessionId)
       : false;
@@ -625,11 +627,12 @@ export function App() {
   };
 
   // #13 Codex も Claude と同じく、フォルダー表示をその場で端末に切り替える。
-  const openCodex = async (id: string, cwd: string) => {
+  // #14 Antigravity も同じ開き方にする。
+  const openAgent = async (id: string, cwd: string, kind: 'codex' | 'antigravity') => {
     await window.api.recentsAdd(cwd);
-    const ptyId = await window.api.ptySpawn({ path: cwd, codex: true });
+    const ptyId = await window.api.ptySpawn({ path: cwd, [kind]: true });
     update(id, {
-      view: 'terminal', cwd, ptyId, terminalKind: 'codex', sessionId: undefined, title: basename(cwd),
+      view: 'terminal', cwd, ptyId, terminalKind: kind, sessionId: undefined, title: basename(cwd),
     });
   };
 
@@ -1419,7 +1422,8 @@ export function App() {
                   update(t.id, { cwd: p, ...(t.renamed ? {} : { title: basename(p) }) })
                 }
                 onOpenClaude={(p) => openClaude(t.id, p)}
-                onOpenCodex={(p) => openCodex(t.id, p)}
+                onOpenCodex={(p) => openAgent(t.id, p, 'codex')}
+                onOpenAntigravity={(p) => openAgent(t.id, p, 'antigravity')}
                 onOpenExternal={(p) => window.api.externalOpen(p)}
                 onOpenFile={(p, m) => openViewerTab(p, m, t.id)}
               />

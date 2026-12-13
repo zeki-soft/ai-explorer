@@ -6,6 +6,7 @@ import { join, delimiter, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { isWindows } from '../shared/pathutil'
 import { CodexSessionWatcher, hasRollout } from './codex'
+import { AntigravityLogWatcher, antigravityLogPath, hasConversation } from './antigravity'
 
 type Handle = {
   proc: pty.IPty
@@ -20,6 +21,8 @@ function resolveCli(command: string): string {
   const exts = isWindows ? ['.exe', '.cmd', '.bat', ''] : ['']
   const dirs = (process.env.PATH || '').split(delimiter)
   dirs.push(join(homedir(), '.local', 'bin')) // Claude Code の標準インストール先
+  // #14 Antigravity CLI の標準インストール先。インストール直後は PATH に反映されていないことがある。
+  if (process.env.LOCALAPPDATA) dirs.push(join(process.env.LOCALAPPDATA, 'agy', 'bin'))
   // launchd の PATH にないユーザー用コマンドの場所
   if (!isWindows) dirs.push('/opt/homebrew/bin', '/usr/local/bin')
   for (const dir of dirs) {
@@ -34,6 +37,7 @@ function resolveCli(command: string): string {
 
 const CLAUDE = resolveCli('claude')
 const CODEX = resolveCli('codex')
+const AGY = resolveCli('agy')
 
 /** #13 親の Codex が設定した実行状態を子に継承させない。 */
 const INHERITED_CODEX_VARS = [
@@ -41,6 +45,14 @@ const INHERITED_CODEX_VARS = [
   'CODEX_SANDBOX',
   'CODEX_SANDBOX_NETWORK_DISABLED',
   'CODEX_INTERNAL_ORIGINATOR_OVERRIDE',
+]
+
+/** #14 親の Antigravity が設定した会話と接続先を子に継承させない。 */
+const INHERITED_ANTIGRAVITY_VARS = [
+  'ANTIGRAVITY_CONVERSATION_ID',
+  'ANTIGRAVITY_PROJECT_ID',
+  'ANTIGRAVITY_LS_ADDRESS',
+  'ANTIGRAVITY_CSRF_TOKEN',
 ]
 
 /** KAN-90 cmd と bat はコマンドプロセッサーを介して実行する。 */
@@ -193,21 +205,25 @@ export class PtyManager {
   private handles = new Map<string, Handle>()
   /** KAN-73 Claude のセッション ID と端末 ID を対応付け、終了した端末には通知しない。 */
   private sessions = new Map<string, string>()
-  /** #13 Codex の会話 ID は起動後に分かるため、分かった時点で通知する。 */
-  private onCodexSession: (ptyId: string, sessionId: string) => void = () => {}
-  private codexWatcher = new CodexSessionWatcher((id, sessionId) => this.onCodexSession(id, sessionId))
+  /** #13 #14 Codex と Antigravity の会話 ID は起動後に分かるため、分かった時点で通知する。 */
+  private onAgentSession: (ptyId: string, sessionId: string) => void = () => {}
+  private codexWatcher = new CodexSessionWatcher((id, sessionId) => this.onAgentSession(id, sessionId))
+  /** #14 Antigravity の会話 ID もログから分かった時点で通知する。会話を切り替えたときも通知する。 */
+  private antigravityWatcher = new AntigravityLogWatcher((id, sessionId) => this.onAgentSession(id, sessionId))
 
   spawn(
     opts: {
       path: string; resumeId?: string; shell?: boolean; sessionId?: string
       /** #13 Claude の代わりに Codex を起動する。 */
       codex?: boolean
+      /** #14 Claude の代わりに Antigravity CLI（agy）を起動する。 */
+      antigravity?: boolean
       /** KAN-41 エージェントから要求された起動であることを記録し、再帰起動を防ぐ。 */
       agentSpawned?: boolean
     },
     onData: (id: string, d: string) => void,
     onExit: (id: string, code: number) => void,
-    onCodexSession?: (ptyId: string, sessionId: string) => void,
+    onAgentSession?: (ptyId: string, sessionId: string) => void,
   ): string {
     // シェルの分岐より前に引数を検証する。
     for (const key of ['resumeId', 'sessionId'] as const) {
@@ -240,8 +256,12 @@ export class PtyManager {
     }
 
     if (opts.codex) {
-      if (onCodexSession) this.onCodexSession = onCodexSession
+      if (onAgentSession) this.onAgentSession = onAgentSession
       return this.spawnCodex(id, opts.path, opts.resumeId, onData, onExit)
+    }
+    if (opts.antigravity) {
+      if (onAgentSession) this.onAgentSession = onAgentSession
+      return this.spawnAntigravity(id, opts.path, opts.resumeId, onData, onExit)
     }
 
     // resumeId は会話の再開用、sessionId は新規作成時に指定する ID。
@@ -325,8 +345,41 @@ export class PtyManager {
     return id
   }
 
+  private spawnAntigravity(
+    id: string, path: string, resumeId: string | undefined,
+    onData: (id: string, d: string) => void,
+    onExit: (id: string, code: number) => void,
+  ): string {
+    // 会話が削除されていた場合は、エラーにせず新しい会話を始める。
+    const resume = resumeId && hasConversation(resumeId) ? resumeId : undefined
+    const log = antigravityLogPath(id)
+    const agyArgs = ['--log-file', log]
+    if (resume) agyArgs.push('--conversation', resume)
+    const { file, args } = cliCommand(AGY, agyArgs)
+    const env = agentEnv()
+    for (const k of INHERITED_ANTIGRAVITY_VARS) delete env[k]
+
+    let proc: pty.IPty
+    try {
+      proc = pty.spawn(file, args, { name: env.TERM, cwd: path, cols: 80, rows: 24, env })
+    } catch (err) {
+      const msg = `\r\n\x1b[31mFailed to launch Antigravity: ${(err as Error).message}\x1b[0m\r\nTried: ${AGY}\r\n`
+      queueMicrotask(() => { onData(id, msg); onExit(id, 1) })
+      return id
+    }
+    proc.onData((d) => onData(id, d))
+    proc.onExit(({ exitCode }) => {
+      onExit(id, exitCode)
+      this.forget(id)
+    })
+    this.handles.set(id, { proc })
+    this.antigravityWatcher.add(id, log, resume)
+    return id
+  }
+
   private forget(id: string) {
     this.codexWatcher.remove(id)
+    this.antigravityWatcher.remove(id)
     const session = this.handles.get(id)?.sessionId
     if (session && this.sessions.get(session) === id) this.sessions.delete(session)
     this.handles.delete(id)

@@ -267,3 +267,15 @@ describe('Codex タブ', () => {
     expect(closeReason(['codex', 'claude'])).toContain('1 個は Codex セッションが実行中')
   })
 })
+
+describe('Antigravity タブ', () => {
+  const agy = { view: 'terminal' as const, terminalKind: 'antigravity' as const, ptyId: 'p1' }
+  it('終了していなければ確認する', () => {
+    expect(closeRisk(agy, new Map([['p1', 'waiting']]))).toBe('antigravity')
+    expect(closeRisk(agy, new Map([['p1', 'stopped']]))).toBe('none')
+  })
+  it('確認文に Antigravity と出す', () => {
+    expect(closeReason(['antigravity'])).toContain('この Antigravity セッションはまだ実行中です')
+    expect(closeReason(['antigravity', 'codex'])).toContain('1 個は Antigravity セッションが実行中')
+  })
+})

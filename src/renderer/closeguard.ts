@@ -2,7 +2,7 @@
 
 import type { ClaudeState, PtyStatus, TabView, TerminalKind } from '../shared/types'
 
-export type CloseRisk = 'none' | 'claude' | 'codex' | 'shell'
+export type CloseRisk = 'none' | 'claude' | 'codex' | 'antigravity' | 'shell'
 
 /** 判定に必要なタブ情報だけを受け取る。 */
 export type Closeable = {
@@ -24,6 +24,8 @@ export function closeRisk(
   if (t.terminalKind === 'shell') return busy.get(t.ptyId) === false ? 'none' : 'shell'
   // #13 Codex は状態を報告しないため、終了するまで常に確認する。
   if (t.terminalKind === 'codex') return 'codex'
+  // #14 Antigravity も状態を報告しないため、Codex と同じく常に確認する。
+  if (t.terminalKind === 'antigravity') return 'antigravity'
   return claudeState.get(t.ptyId) === 'idle' ? 'none' : 'claude'
 }
 
@@ -31,10 +33,12 @@ export function closeRisk(
 const phraseOf = (risks: readonly CloseRisk[]): string => {
   const c = risks.filter((r) => r === 'claude').length
   const x = risks.filter((r) => r === 'codex').length
+  const a = risks.filter((r) => r === 'antigravity').length
   const s = risks.filter((r) => r === 'shell').length
   const parts: string[] = []
   if (c) parts.push(`${c} 個は Claude セッションが実行中`)
   if (x) parts.push(`${x} 個は Codex セッションが実行中`)
+  if (a) parts.push(`${a} 個は Antigravity セッションが実行中`)
   if (s) parts.push(`${s} 個はターミナルが動作中`)
   return parts.join('、')
 }
@@ -43,8 +47,8 @@ const phraseOf = (risks: readonly CloseRisk[]): string => {
 export function closeReason(risks: readonly CloseRisk[]): string | null {
   const live = risks.filter((r) => r !== 'none')
   if (!live.length) return null
-  if (risks.length === 1 && live[0] === 'codex')
-    return 'この Codex セッションはまだ実行中です。タブを閉じると現在の処理が中断され、スクロールバックは保存されません。'
+  if (risks.length === 1 && (live[0] === 'codex' || live[0] === 'antigravity'))
+    return `この ${live[0] === 'codex' ? 'Codex' : 'Antigravity'} セッションはまだ実行中です。タブを閉じると現在の処理が中断され、スクロールバックは保存されません。`
   if (risks.length === 1)
     return live[0] === 'claude'
       ? 'この Claude セッションはまだ実行中です。タブを閉じると現在のターンが中断され、スクロールバックは保存されません。'

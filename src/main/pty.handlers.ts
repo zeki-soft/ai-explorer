@@ -31,7 +31,7 @@ export function registerPtyHandlers(getWindow: () => BrowserWindow | null) {
   const send = (ch: string, ...args: unknown[]) => getWindow()?.webContents.send(ch, ...args);
 
   ipcMain.handle(CH.ptySpawn, (_e, opts: {
-    path: string; resumeId?: string; shell?: boolean; sessionId?: string; codex?: boolean
+    path: string; resumeId?: string; shell?: boolean; sessionId?: string; codex?: boolean; antigravity?: boolean
     agentSpawned?: boolean // ここでは転送のみ。制約は spawn で適用する。
   }) =>
     mgr.spawn(opts, (id, d) => send(CH.ptyData, id, d), (id, code) => send(CH.ptyExit, id, code),

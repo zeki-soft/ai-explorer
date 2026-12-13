@@ -118,6 +118,8 @@ export interface Api {
     agentSpawned?: boolean
     /** #13 Claude の代わりに Codex を起動する。 */
     codex?: boolean
+    /** #14 Claude の代わりに Antigravity CLI（agy）を起動する。 */
+    antigravity?: boolean
   }): Promise<string> // 端末 ID を返す。
   ptyWrite(ptyId: string, data: string): void
   ptyResize(ptyId: string, cols: number, rows: number): void
