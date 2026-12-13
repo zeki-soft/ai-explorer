@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { attentionNeeded } from '../src/renderer/attention'
-import type { ClaudeState } from '../src/shared/types'
+import type { AgentState } from '../src/shared/types'
 
 /**
  * KAN-78. `attentionNeeded` is brand new — there is no equivalent on `main` at
@@ -25,7 +25,7 @@ import type { ClaudeState } from '../src/shared/types'
  * from the real implementation produces.
  */
 
-const state = (entries: Array<[string, ClaudeState]>) => new Map(entries)
+const state = (entries: Array<[string, AgentState]>) => new Map(entries)
 
 describe('attentionNeeded', () => {
   it('false when nothing is tracked at all', () => {
@@ -34,7 +34,7 @@ describe('attentionNeeded', () => {
   })
 
   it('false for working, idle or stopped — only awaiting-input counts, focus aside', () => {
-    for (const s of ['working', 'idle', 'stopped'] as const) {
+    for (const s of ['working', 'idle', 'exited'] as const) {
       expect(attentionNeeded(state([['p1', s]]), false, null)).toBe(false)
       expect(attentionNeeded(state([['p1', s]]), true, 'p1')).toBe(false)
     }

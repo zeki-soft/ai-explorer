@@ -12,8 +12,8 @@
 // this is a DOM-state test in disguise, but because a diagnostic run proved
 // `.xterm-rows`'s text freezes solid the instant its pane goes `hidden` and
 // does not move again until it is shown (see the note above `statesFor`),
-// so pane text is the wrong instrument once backgrounded. `.tab-status`,
-// `.tab.needs-input` and `.spacemenu-flag` are unaffected — they are driven
+// so pane text is the wrong instrument once backgrounded. the tab indicator
+// `.tab-status` and `.spacemenu-flag` are unaffected — they are driven
 // by the same React state as `claude:state` itself, not by xterm's renderer —
 // and stay DOM reads throughout.
 //
@@ -76,12 +76,10 @@ async function goTo(win, dir) {
 const TRUST = /1\. Yes, I trust this folder/i;
 const READY = /Tips for getting started|Welcome back/i;
 
-/** The Claude tab's own dot. `.tab-status` is unique in this app's markup —
- *  only a Claude terminal tab renders one — so this stays valid whether or
- *  not that tab is currently active, and whether or not it has spawned yet
- *  (an unspawned Claude tab still renders the bare, classless dot). */
-const dotClass = (win) => win.locator('.tab-status').getAttribute('class').catch(() => null);
-const dotTab = (win) => win.locator('.tab:has(.tab-status)');
+/** The Claude tab's own indicator, or null when it has none. #15: an unspawned
+ *  tab shows no indicator, so the tab itself is found by its agent icon. */
+const dotClass = (win) => win.evaluate(() => document.querySelector('.tab-status')?.getAttribute('class') ?? null);
+const dotTab = (win) => win.locator('.tab', { has: win.locator('svg text', { hasText: 'Cl' }) });
 
 /** Text of a SPECIFIC pty's pane, regardless of whether its tab/space is
  *  currently on screen — xterm keeps writing into its row divs even while an
@@ -227,12 +225,7 @@ await win.waitForTimeout(800);
     !!tabCls && !tabCls.includes('active'), tabCls ?? '(not found)');
 
   const cls = await dotClass(win);
-  // The bug this proves: TabBar.tsx:425's `status.get(t.ptyId!) ?? 'running'`
-  // renders `tab-status running` for a tab with NO pty at all. The fix has no
-  // state-suffixed class here because `claudeState.get(undefined)` is never
-  // consulted — `t.ptyId` is checked first.
-  check('its dot has NO running/working class — dormant, not a guessed state',
-    !!cls && !/\brunning\b|\bworking\b/.test(cls), cls ?? '(none)');
+  check('it shows NO status indicator — dormant, not a guessed state', cls === null, cls ?? '(none)');
 }
 
 // Activate it now, for real, for §2/§3.
@@ -256,7 +249,7 @@ await waitPaneFor(win, ptyId, (t) => READY.test(t), 60_000);
 // call that "resting". Wait out that window explicitly (up to 15s) rather
 // than accept the first stable-looking read, so §2's "before" is a value
 // typing could ACTUALLY move away from.
-const resting = await waitUntil(() => dotClass(win), (c) => c !== 'tab-status running', 15_000);
+const resting = await waitUntil(() => dotClass(win), (c) => c === 'tab-status ready', 15_000);
 check('the dot reached a resting class before being tested', !!resting, resting ?? '(none)');
 
 // ============================================================================
@@ -361,7 +354,7 @@ if (SKIP_MARKERS) {
       afterSubmit = await waitStates(win, ptyId, (s) => s.length > before, 15_000);
     }
     if (afterSubmit.length > before) sentAny = true;
-    const seen = await waitStates(win, ptyId, (s) => s.includes('awaiting-input') || s.at(-1) === 'idle', 180_000);
+    const seen = await waitStates(win, ptyId, (s) => s.includes('awaiting-input') || s.at(-1) === 'done', 180_000);
     if (seen.includes('awaiting-input')) { asked = true; break; }
   }
   check('the tool-use prompt was submitted to the (backgrounded) Claude tab', sentAny);
@@ -394,9 +387,7 @@ if (SKIP_MARKERS) {
     // than closing and reopening.
     await homeRow.first().click();
     await win.waitForTimeout(300);
-    check('the tab itself carries a marker distinct from the dot (KAN-76 #1)',
-      (await win.locator('.tab.needs-input').count()) > 0);
-    check('and the dot is specifically awaiting-input, not just "working"',
+    check('the indicator is specifically awaiting-input, not just "working"',
       /\bawaiting-input\b/.test(await dotClass(win)), await dotClass(win));
 
     // Back to "Other" — focus alone must not have cleared it.

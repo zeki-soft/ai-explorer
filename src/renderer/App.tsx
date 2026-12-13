@@ -28,7 +28,7 @@ import { spaceColorStyle } from '../shared/spacecolor';
 import { closeReason, closeRisk, moveTabReason, type CloseRisk } from './closeguard';
 import type { ConfirmRequest } from './opresult';
 import type {
-  ClaudeState, ControlRequest, ControlResult, GridCell, GridLayout, Space, SpawnConfirmRequest, TabGroup,
+  AgentState, ControlRequest, ControlResult, GridCell, GridLayout, Space, SpawnConfirmRequest, TabGroup,
 } from '../shared/types';
 import {
   DEFAULT_SPACE_KEYBINDS, isTextBox, isTypingTarget, modsMatch, pinnedSpaceIndex, primaryMods, resolveSpaceKeybinds,
@@ -55,6 +55,8 @@ import { LONE_MIME, TAB_MIME, TabBar, type GroupActions, type SplitActions } fro
 
 const basename = (p: string) => p.split(/[\\/]/).pop() || p;
 
+/** #15 再起動ボタンを出す状態。 */
+const ENDED: ReadonlySet<AgentState | undefined> = new Set(['exited', 'crashed'] as const);
 /** KAN-100 空のマップは全シェルの状態が不明なことを示す。 */
 const NO_BUSY: ReadonlyMap<string, boolean> = new Map();
 
@@ -107,8 +109,8 @@ export function App() {
   /** KAN-66 スペース間移動の確認は閉じる確認と別に保持する。 */
   const [pendingMove, setPendingMove] = useState<ConfirmRequest | null>(null);
   const status = usePtyStatus();
-  // KAN-73 Claude の状態は一か所で共有する。フックから報告されない場合もある。
-  const claudeState = useClaudeState();
+  // KAN-73 エージェントの状態は一か所で共有する。フックから報告されない場合もある。
+  const [claudeState, reportAgentState] = useClaudeState();
   useEffect(() => window.api.onClaudeSession((ptyId, sessionId) => {
     setTabs(ts => ts.map(t => t.ptyId === ptyId && t.terminalKind !== 'shell' ? { ...t, sessionId } : t));
   }), []);
@@ -754,12 +756,12 @@ export function App() {
   };
 
   /** KAN-77 状態遷移時に通知音、デスクトップ通知、自動切り替えを処理する。 */
-  const prevClaudeState = useRef<ReadonlyMap<string, ClaudeState>>(new Map());
+  const prevClaudeState = useRef<ReadonlyMap<string, AgentState>>(new Map());
   useEffect(() => {
     const prev = prevClaudeState.current;
     prevClaudeState.current = claudeState;
     if (prev === claudeState) return;
-    const entered: Array<[string, ClaudeState]> = [];
+    const entered: Array<[string, AgentState]> = [];
     for (const [ptyId, state] of claudeState) {
       if (enteredAwaitingInput(prev.get(ptyId), state)) entered.push([ptyId, state]);
     }
@@ -777,6 +779,7 @@ export function App() {
         notifyIfEnteredAwaitingInput(prev.get(ptyId), state, !s.notifySound);
         if (shouldToast({ notifyDesktop: s.notifyDesktop, appFocused, tabVisible })) {
           showToast({
+            agent: tab.terminalKind === 'codex' ? 'Codex' : tab.terminalKind === 'antigravity' ? 'Antigravity' : 'Claude',
             spaceName: space?.name ?? 'AI Explorer',
             folder: basename(tab.cwd),
             onClick: () => {
@@ -1451,9 +1454,16 @@ export function App() {
         {tabs.map((t) =>
           t.view === 'terminal' && t.ptyId ? (
             <div key={t.id} {...paneProps(t)} hidden={!visibleIds.has(t.id)}>
+              {/* #15 終了したエージェントは、同じ会話で起動し直せる。 */}
+              {t.terminalKind !== 'shell' && ENDED.has(claudeState.get(t.ptyId)) && (
+                <button className="restart-chip" onClick={() => update(t.id, { ptyId: undefined })}>
+                  <Icon name="refresh" size={14} />再起動
+                </button>
+              )}
               <Terminal
                 ptyId={t.ptyId}
                 kind={t.terminalKind}
+                onAgentState={reportAgentState}
                 keybinds={keybinds}
                 active={t.id === active && !showSettings && !pendingClose && !pendingMove && !spawnAsk && !showNotifSetup}
               />

@@ -7,7 +7,7 @@ export function applyAttention(win: BrowserWindow, needsAttention: boolean): voi
     case 'win32':
       win.setOverlayIcon(
         needsAttention ? badgeIcon() : null,
-        needsAttention ? 'A Claude session needs your input' : '',
+        needsAttention ? 'An agent session needs your input' : '',
       )
       // 入力待ちだけを通知対象とし、通常の処理中は点滅させない。
       win.flashFrame(needsAttention)

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { closeRisk, closeReason, deleteSpaceReason, moveTabReason, type Closeable, type CloseRisk } from '../src/renderer/closeguard'
-import type { ClaudeState, PtyStatus } from '../src/shared/types'
+import type { AgentState, PtyStatus } from '../src/shared/types'
 
 const statusMap = (entries: Array<[string, PtyStatus]> = []) => new Map(entries)
 
@@ -51,7 +51,7 @@ describe('closeRisk', () => {
 // "still running" when there was no turn. `claudeState`, sourced from Claude
 // Code's own hooks, is what actually answers the question.
 describe('closeRisk: an idle Claude session is not "still running" (KAN-75)', () => {
-  const claudeMap = (entries: Array<[string, ClaudeState]> = []) => new Map(entries)
+  const claudeMap = (entries: Array<[string, AgentState]> = []) => new Map(entries)
 
   it('clears a Claude tab whose session is idle at the prompt, even though the pty is still alive', () => {
     // The pty is 'waiting' (bytes went quiet), which is precisely the signal
@@ -113,7 +113,7 @@ describe('closeRisk: an idle Claude session is not "still running" (KAN-75)', ()
 // bytes: a silent long-running child reads as quiet and must still warn.
 describe('closeRisk: a shell at an idle prompt is not "still running" (KAN-100)', () => {
   const busyMap = (entries: Array<[string, boolean]> = []) => new Map(entries)
-  const claudeMap = (entries: Array<[string, ClaudeState]> = []) => new Map(entries)
+  const claudeMap = (entries: Array<[string, AgentState]> = []) => new Map(entries)
   // 'waiting' throughout: an idle prompt and a silent child are INDISTINGUISHABLE
   // on `status`, so pinning it here is what makes each case below about `busy`
   // and nothing else.
@@ -277,5 +277,25 @@ describe('Antigravity タブ', () => {
   it('確認文に Antigravity と出す', () => {
     expect(closeReason(['antigravity'])).toContain('この Antigravity セッションはまだ実行中です')
     expect(closeReason(['antigravity', 'codex'])).toContain('1 個は Antigravity セッションが実行中')
+  })
+})
+
+describe('#15 状態ごとの閉じる確認', () => {
+  const running = new Map([['p1', 'waiting' as const]])
+  const risk = (kind: 'claude' | 'codex', s: AgentState) =>
+    closeRisk({ view: 'terminal', terminalKind: kind, ptyId: 'p1' }, running, new Map([['p1', s]]))
+
+  it('ターンを終えた Claude は閉じる確認を省略する', () => {
+    for (const s of ['done', 'idle', 'failed'] as const) {
+      expect(risk('claude', s)).toBe('none')
+      expect(risk('codex', s)).toBe('codex')
+    }
+  })
+
+  it('報告がまだない状態と、処理中の状態は確認する', () => {
+    for (const s of ['ready', 'working', 'awaiting-input'] as const) {
+      expect(risk('claude', s)).toBe('claude')
+      expect(risk('codex', s)).toBe('codex')
+    }
   })
 })

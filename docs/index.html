@@ -420,7 +420,8 @@ npm run dev         # or: live development</code></pre>
 <tr><td>Files or viewer tab</td><td class="c">No</td></tr>
 <tr><td>Terminal whose process already exited</td><td class="c">No</td></tr>
 <tr><td>Plain shell</td><td>Only if it is running something. A shell sitting idle at its prompt closes silently.</td></tr>
-<tr><td>Claude session</td><td>Unless the session reports itself <b>idle</b>. Working or awaiting-input asks; so does an unknown state.</td></tr>
+<tr><td>Claude session</td><td>Unless its turn is over (<b>done</b>, <b>idle</b> or <b>failed</b>). AI Explorer asks before closing a Claude session that is working, waiting for input, or has yet to report its state.</td></tr>
+<tr><td>Codex or Antigravity session</td><td>Yes, while the process is still running.</td></tr>
 </tbody>
 </table></div>
 <p>Closing several tabs at once asks once, naming how many are live. Deleting a space always asks &mdash; and tells you which of its tabs are live and how many pinned tabs will go with it, since deleting a space closes pinned tabs too.</p>
@@ -510,23 +511,26 @@ npm run dev         # or: live development</code></pre>
 <section id="awareness">
 <h2><span class="n">13</span>Session awareness</h2>
 
-<p>AI Explorer injects HTTP hooks into the sessions it launches, so a session reports its own state instead of the app guessing from terminal output.</p>
+<p>AI Explorer passes hooks to Claude Code on the command line and reads OSC 7501 status reports from Codex and Antigravity. Your CLI configuration files stay as they are.</p>
 
 <div class="tw"><table>
 <thead><tr><th>State</th><th>Means</th></tr></thead>
 <tbody>
-<tr><td class="c"><b>working</b></td><td>A prompt was submitted, or a tool is running.</td></tr>
-<tr><td class="c"><b>awaiting-input</b></td><td>Claude is blocked on you &mdash; usually a permission prompt.</td></tr>
-<tr><td class="c"><b>idle</b></td><td>The turn finished; the session is waiting for your next prompt.</td></tr>
-<tr><td class="c"><b>stopped</b></td><td>The process exited. Derived from the process itself, never reported by it.</td></tr>
+<tr><td class="c"><b>working</b></td><td>A prompt was submitted, or a tool is running. Shown as a spinner.</td></tr>
+<tr><td class="c"><b>awaiting-input</b></td><td>The session is blocked on you &mdash; a permission prompt or a question. Shown as an orange &ldquo;?&rdquo;.</td></tr>
+<tr><td class="c"><b>done</b></td><td>The turn finished. Green dot; it turns grey after 30 minutes.</td></tr>
+<tr><td class="c"><b>failed</b></td><td>The turn was interrupted or ended on an error. Red dot.</td></tr>
+<tr><td class="c"><b>idle</b></td><td>Waiting, with nothing to report. Grey dot.</td></tr>
+<tr><td class="c"><b>exited</b></td><td>The process ended (red dot if it crashed). The terminal offers a restart button.</td></tr>
 </tbody>
 </table></div>
 
-<p>An <em>unknown</em> state is never treated as any of these. Sessions Claude itself spawned, and sessions started with agent control switched off, run without hooks and simply report nothing.</p>
+<p>Plain shells have no indicator. Live Claude Code sessions need hooks to show their status. Codex and Antigravity need a CLI version that supports OSC 7501.</p>
+<p>Codex 0.177.4 can report idle after Esc interrupts a turn. AI Explorer marks this transition as interrupted when the tab was working. Antigravity 1.5.30 reports cancellation in its per-session log, which the app also reads.</p>
 
 <h4>Where state shows up</h4>
 <ul>
-  <li>A coloured dot on the tab, with a distinct marker &mdash; not just a colour &mdash; when a session needs you.</li>
+  <li>An indicator on the tab, before the agent's icon.</li>
   <li>A flag on the spaces button when a session in another space needs you, and on that space's row in the menu.</li>
 </ul>
 

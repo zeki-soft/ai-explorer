@@ -3,7 +3,8 @@ import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { isWindows } from '../../shared/pathutil';
-import type { TerminalKind } from '../../shared/types';
+import type { AgentState, TerminalKind } from '../../shared/types';
+import { stateFromOsc } from '../claudestate';
 import { DEFAULT_SPACE_KEYBINDS, pinnedSpaceIndex, primaryMod, spaceCycle, spaceIndex, tabIndexKey, type SpaceKeybinds } from '../keys';
 
 const terminalTheme = { background: '#0c0c0c', foreground: '#cccccc', cursor: '#ffffff' };
@@ -27,8 +28,11 @@ const SETTLE_MS = 120;
 const MAX_HOLD_MS = 250;
 
 export function Terminal({
-  ptyId, kind, keybinds = DEFAULT_SPACE_KEYBINDS, active,
-}: { ptyId: string; kind?: TerminalKind; keybinds?: SpaceKeybinds; active: boolean }) {
+  ptyId, kind, keybinds = DEFAULT_SPACE_KEYBINDS, active, onAgentState,
+}: {
+  ptyId: string; kind?: TerminalKind; keybinds?: SpaceKeybinds; active: boolean;
+  onAgentState?: (ptyId: string, state: AgentState, source: 'codex' | 'antigravity') => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const terminal = useRef<XTerm | null>(null);
   // KAN-83 端末を作り直さずに最新のキー設定を参照する。
@@ -48,6 +52,13 @@ export function Terminal({
     term.open(ref.current);
     terminal.current = term;
 
+    if (kind === 'codex' || kind === 'antigravity') {
+      term.parser.registerOscHandler(7501, (data) => {
+        const state = stateFromOsc(data, kind);
+        if (state) onAgentState?.(ptyId, state, kind);
+        return !!state;
+      });
+    }
     const offData = window.api.onPtyData((id, d) => { if (id === ptyId) term.write(d); });
     const offExit = window.api.onPtyExit((id) => { if (id === ptyId) term.write('\r\n[セッションが終了しました]\r\n'); });
     term.onData((d) => window.api.ptyWrite(ptyId, d));
@@ -156,7 +167,7 @@ export function Terminal({
       offData(); offExit(); ro.disconnect(); term.dispose();
     };
     // KAN-23 端末の種類で貼り付け処理が変わるため依存に含める。
-  }, [ptyId, kind]);
+  }, [ptyId, kind, onAgentState]);
 
   useEffect(() => {
     if (active && isAgent(kind)) terminal.current?.focus();

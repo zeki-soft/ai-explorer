@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer, clipboard } from 'electron';
 import { CH } from '../shared/ipc';
 import type { Api } from '../shared/ipc';
 import type {
-  SearchHit, SearchDone, TrashWarn, ControlRequest, SpawnConfirmRequest, ClaudeState,
+  SearchHit, SearchDone, TrashWarn, ControlRequest, SpawnConfirmRequest, AgentState,
 } from '../shared/types';
 
 const api: Api = {
@@ -117,7 +117,7 @@ const api: Api = {
   },
   // KAN-73 セッション状態
   onClaudeState: (cb) => {
-    const h = (_e: unknown, ptyId: string, state: ClaudeState) => cb(ptyId, state);
+    const h = (_e: unknown, ptyId: string, state: AgentState) => cb(ptyId, state);
     ipcRenderer.on(CH.claudeState, h);
     return () => ipcRenderer.off(CH.claudeState, h);
   },
